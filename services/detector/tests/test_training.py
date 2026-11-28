@@ -12,13 +12,50 @@ spec.loader.exec_module(train)
 
 class TrainingTests(unittest.TestCase):
     def test_licences_decide_which_datasets_may_be_used(self):
-        self.assertEqual(train.parse_dataset("pio=a.json:imgs", False)[0], "PIO")
-        self.assertEqual(train.parse_dataset("FARM=a.json:imgs", False)[0], "FARM")
+        self.assertEqual(train.parse_dataset("pio=yolo:/data/pio", False)[:2], ("PIO", "yolo"))
+        self.assertEqual(train.parse_dataset("FARM=coco:a.json:imgs", False)[:2], ("FARM", "coco"))
+        self.assertEqual(train.parse_dataset("FARM=a.json:imgs", False)[2], (Path("a.json"), Path("imgs")), "the older form still means COCO")
         with self.assertRaises(SystemExit):
-            train.parse_dataset("CHICKENVERSE=a.json:imgs", False)
-        self.assertEqual(train.parse_dataset("CHICKENVERSE=a.json:imgs", True)[0], "CHICKENVERSE")
+            train.parse_dataset("CHICKENVERSE=coco:a.json:imgs", False)
+        self.assertEqual(train.parse_dataset("CHICKENVERSE=coco:a.json:imgs", True)[0], "CHICKENVERSE")
         with self.assertRaises(SystemExit):
-            train.parse_dataset("RANDOM=a.json:imgs", True)
+            train.parse_dataset("RANDOM=yolo:/x", True)
+        with self.assertRaises(SystemExit):
+            train.parse_dataset("PIO=yolo:", False)
+
+    def test_crowded_pens_get_enough_queries(self):
+        self.assertEqual(train.queries_for(100), 312, "never fewer than RF-DETR's 300, rounded to its 13 groups")
+        self.assertEqual(train.queries_for(1000), 1001)
+        self.assertEqual(train.queries_for(1300) % 13, 0)
+
+    def test_yolo_lines_are_cleaned_to_one_bird_class(self):
+        self.assertEqual(train.yolo_bird_lines("0 0.5 0.5 0.1 0.1\n3 0.2 0.2 0.05 0.05\nbad\n0 1.5 0.5 0.1 0.1\n0 0.5 0.5 0 0.1"),
+                         ["0 0.500000 0.500000 0.100000 0.100000", "0 0.200000 0.200000 0.050000 0.050000"])
+
+    def test_a_yolo_dataset_keeps_its_splits(self):
+        with TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for split, names in (("train", ["a", "b"]), ("val", ["c"])):
+                (tmp / "pio" / "images" / split).mkdir(parents=True)
+                (tmp / "pio" / "labels" / split).mkdir(parents=True)
+                for n in names:
+                    (tmp / "pio" / "images" / split / f"{n}.jpg").write_bytes(b"\xff\xd8\xff")
+                    (tmp / "pio" / "labels" / split / f"{n}.txt").write_text("0 0.5 0.5 0.1 0.1\n0 0.2 0.2 0.1 0.1\n")
+            (tmp / "pio" / "images" / "train" / "unlabelled.jpg").write_bytes(b"\xff\xd8\xff")
+            counts = train.add_yolo(tmp / "pio", "PIO", tmp / "work")
+            self.assertEqual(counts, {"train": 2, "valid": 1})
+            self.assertTrue((tmp / "work" / "valid" / "images" / "PIO_c.jpg").is_file())
+            self.assertEqual(len((tmp / "work" / "train" / "labels" / "PIO_a.txt").read_text().splitlines()), 2)
+
+    def test_a_single_split_gets_a_held_out_share(self):
+        with TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "d" / "images" / "all").mkdir(parents=True)
+            (tmp / "d" / "labels" / "all").mkdir(parents=True)
+            for i in range(20):
+                (tmp / "d" / "images" / "all" / f"p{i}.jpg").write_bytes(b"\xff\xd8\xff")
+                (tmp / "d" / "labels" / "all" / f"p{i}.txt").write_text("0 0.5 0.5 0.1 0.1\n")
+            self.assertEqual(train.add_yolo(tmp / "d", "FARM", tmp / "work"), {"train": 17, "valid": 3})
 
     def test_coco_boxes_become_yolo_labels_with_a_held_out_set(self):
         with TemporaryDirectory() as tmp:
@@ -30,11 +67,15 @@ class TrainingTests(unittest.TestCase):
                 images.append({"id": i, "file_name": f"p{i}.jpg", "width": 200, "height": 100})
             coco = {"images": images, "annotations": [{"image_id": 0, "bbox": [50, 25, 20, 10]}, {"image_id": 0, "bbox": [0, 0, 0, 5]}]}
             (tmp / "a.json").write_text(json.dumps(coco))
-            out = tmp / "work" / "PIO"
-            trained, held = train.coco_to_yolo(tmp / "a.json", tmp / "imgs", out)
-            self.assertEqual((trained, held), (8, 2))
-            labels = {p.name: p.read_text() for p in (tmp / "work" / "labels").rglob("*.txt")}
-            self.assertEqual(labels["PIO_p0.txt"], "0 0.300000 0.300000 0.100000 0.100000\n", "centre and size as fractions; empty boxes dropped")
+            counts = train.add_coco(tmp / "a.json", tmp / "imgs", "FARM", tmp / "work")
+            self.assertEqual(counts, {"train": 9, "valid": 1})
+            labels = {p.name: p.read_text() for p in (tmp / "work").rglob("labels/*.txt")}
+            self.assertEqual(labels["FARM_p0.txt"], "0 0.300000 0.300000 0.100000 0.100000\n", "centre and size as fractions; empty boxes dropped")
+
+    def test_count_errors(self):
+        self.assertIsNone(train.count_errors([]))
+        self.assertEqual(train.count_errors([(95, 100), (110, 100), (0, 0)]),
+                         {"pictures": 3, "meanMiss": 5.0, "meanMissPercent": 7.5, "within10Percent": 100, "bias": 1.7})
 
 
 if __name__ == "__main__":

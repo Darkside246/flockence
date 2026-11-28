@@ -124,7 +124,28 @@ There is no ready-made chicken counter that Flockence may simply download and se
    - compare against the farm's labelled checks in Farm Vision → Accuracy
    - only then turn on `VISION_DETECTOR`
 
-**Licence warning:** `services/detector` and `scripts/train-bird-detector.py` currently use the `ultralytics` package. It is AGPL-3.0, which is not free for a closed commercial service without an Ultralytics Enterprise licence. Before the detector is used for paying farms, switch the trainer and the service to an Apache 2.0 model (RT-DETRv2 or RF-DETR), or buy that licence.
+**Model licence:** `services/detector` and `scripts/train-bird-detector.py` use RF-DETR (`rfdetr` 1.12.1, Apache 2.0) since 28 Nov 2026. That replaced ultralytics YOLO, which is AGPL-3.0. Install plain `rfdetr`, never `rfdetr[plus]`; the XL, 2XL and smallest sizes carry Roboflow's platform licence.
+
+**Training run, step by step** (on a rented graphics card; a few hours for PIO):
+
+1. **Rent a machine** with an NVIDIA card of 16 GB or more and Python 3.10 or later.
+2. **Get the code and packages:**
+   ```sh
+   git clone https://github.com/Darkside246/flockence.git
+   pip install -r flockence/services/detector/requirements.txt
+   ```
+3. **Download and unpack PIO** (`data.rar`, 1.5 GB) from Zenodo 10.5281/zenodo.16686320:
+   ```sh
+   sudo apt install libarchive-tools
+   bsdtar -xf data.rar -C /data/pio
+   ```
+4. **Train on PIO:**
+   ```sh
+   python3 flockence/scripts/train-bird-detector.py --out runs/birds --dataset PIO=yolo:/data/pio/data --epochs 60
+   ```
+   Add `--dataset CHICKENVERSE=coco:<instances_Train.json>:<images/Train> --chickenverse-commercial-licence` once the authors' written permission arrives.
+5. **Read `runs/birds/report.json`** for the count error on the held-out pictures.
+6. **Copy the weights** (`runs/birds/train/checkpoint_best_total.pth`) to the detector machine and set `DETECTOR_WEIGHTS` there.
 
 ## Not done yet
 
