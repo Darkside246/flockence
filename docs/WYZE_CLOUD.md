@@ -36,5 +36,13 @@ Wyze describes these keys as personal, tied to the account that made them. Befor
 ## Limits
 
 - **Picture timing:** Wyze replaces a camera's cloud picture only when the camera records an event. Pictures can be hours old, and old ones are skipped, as described above.
-- **Live video:** not part of the cloud sign-in. Use the Wyze website, or the on-farm bridge in [CAMERA_GATEWAY.md](CAMERA_GATEWAY.md).
+- **Live video:** on the Cameras page, each Wyze camera on the connected account has **Watch live**. It works the way the Wyze web app does:
+  - Flockence asks Wyze (`webrtc.api.wyze.com`) for a signed, short-lived address for that camera's video relay on Amazon Kinesis Video Streams, plus the relay servers for that one session.
+  - The browser connects to the relay itself and plays the camera over WebRTC. No video passes through the Flockence server.
+  - Only `wss://*.kinesisvideo.*.amazonaws.com` addresses and `stun:`/`turn:` servers are passed to the browser.
+  - Each view stops by itself after 5 minutes.
+  - Starts are limited to 20 per person per 10 minutes.
+  - Anyone allowed to view cameras can watch.
+
+  Models Wyze does not stream to its web viewer can't be watched this way either. The bridge lists V1, Pan Pro, the outdoor and battery cams, and the older doorbells. Those need the on-farm bridge in [CAMERA_GATEWAY.md](CAMERA_GATEWAY.md).
 - **Unofficial interface:** the request shapes follow the open-source [docker-wyze-bridge](https://github.com/mrlt8/docker-wyze-bridge) and [wyze-sdk](https://github.com/shauntarves/wyze-sdk) clients. They are not a published Wyze camera API, so a Wyze change can stop them working. The card then shows Wyze's message, and the rest of Flockence carries on.

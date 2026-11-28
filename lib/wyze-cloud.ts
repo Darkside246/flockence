@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/farm-scope";
 import { boundedBody } from "@/lib/camera-gateway-http";
 import {
-  freshEnough, AUTH_API, WYZE_API, PENDING_MINUTES, appHeaders, appPayload, authAppHeaders, hashPassword, loginHeaders, newPhoneId,
+  freshEnough, readLiveSignal, WEBRTC_API, AUTH_API, WYZE_API, PENDING_MINUTES, appHeaders, appPayload, authAppHeaders, hashPassword, loginHeaders, newPhoneId,
   readCameraList, readLogin, readWyzeAnswer, safeThumbnailUrl, seal, unseal, uniqueNames, wyzeDeviceKey, type WyzeCloudCamera,
 } from "@/lib/wyze-cloud-rules.mjs";
 
@@ -162,4 +162,40 @@ export async function wyzeCloudSnapshot(deviceKey: string, maxBytes: number, now
   const bytes = await boundedBody(response, maxBytes);
   if (!bytes || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
   return { bytes, takenAt: camera.thumbnailAt ? new Date(camera.thumbnailAt) : null };
+}
+
+/**
+ * Start watching one Wyze camera live, the way the Wyze web app does: Wyze returns a signed, short-lived address for its
+ * video relay and the browser connects to it directly. Nothing of the video passes through this server.
+ */
+export async function wyzeLiveSignal(deviceKey: string) {
+  if (!wyzeCloudEnabled()) return null;
+  let connection = await readSetting<Connection>(CONNECTION);
+  if (!connection) return null;
+  const camera = (await wyzeCloudCameras()).find((c) => wyzeDeviceKey(c.mac) === deviceKey);
+  if (!camera) return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch(WEBRTC_API + encodeURIComponent(camera.mac) + "?use_trickle=true", {
+      headers: { ...appHeaders(), authorization: "Bearer " + connection.accessToken }, redirect: "error", signal: timeout(15_000),
+    });
+    const raw = await boundedBody(response, 256 * 1024);
+    let json: unknown = null;
+    try { json = raw ? JSON.parse(raw.toString("utf8")) : null; } catch { json = null; }
+    const answer = response.ok ? readWyzeAnswer(json)
+      : { ok: false as const, expired: response.status === 401, message: `Wyze live view answered ${response.status}.` };
+    if (answer.ok) {
+      const signal = readLiveSignal(json, connection.phoneId);
+      if (!signal) throw new Error("Wyze did not offer live view for this camera.");
+      return { ...signal, name: camera.name };
+    }
+    if (!answer.expired) throw new Error(answer.message);
+    connection = await refreshed(connection);
+    if (!connection) throw new Error("The Wyze sign-in has expired. A farm owner signs in again under Settings → Camera connections → Wyze.");
+  }
+  return null;
+}
+
+/** Cameras for the live view list: name, model, and the id the browser asks for. */
+export async function wyzeLiveCameras() {
+  return (await wyzeCloudCameras()).map((c) => ({ id: wyzeDeviceKey(c.mac), name: c.name, model: c.model }));
 }

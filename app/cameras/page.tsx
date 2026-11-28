@@ -5,6 +5,7 @@ import "../camera-recordings.css";
 import { VisionIntelligence } from "@/components/vision-intelligence";
 import { BlinkSettings } from "@/components/blink-settings";
 import { CameraGateways } from "@/components/camera-gateways";
+import { WyzeLiveCameras } from "@/components/wyze-live-view";
 import { BlinkConnectCard, NetworkCameraSetup, cameraApi as api, cameraJson as json, type Camera, type Status } from "@/components/camera-connection-controls";
 
 type Clip = { id: string; camera: string; source: "blink" | "rtsp" | "import" | "archive"; createdAt: string; media: string; thumbnail: string | null };
@@ -325,6 +326,7 @@ export default function CamerasPage() {
       <button type="button" className="button" onClick={() => void load()}>Check connection again</button>
       {error.includes("requires Flockence Premium") && <p><a href="/settings/plan">View your farm plan</a></p>}
     </div>}
+    <WyzeLiveCameras />
     {status && !status.available && <section className="section card">
       <h2>Camera connection unavailable</h2>
       <p>Ask your Flockence administrator to start this farm’s private camera service. The Blink sign-in form appears here when the service is ready.</p>
@@ -356,6 +358,7 @@ export default function CamerasPage() {
           )}
         </div>
         {provider === "blink" && status?.connected && <p>Blink is connected to this farm.</p>}
+        {provider === "wyze" && <p>Sign in to your Wyze account under <a href="/settings#cameras">Settings → Camera connections → Wyze</a> to watch Wyze cameras here and use them in Farm Vision.</p>}
         {provider === "wyze" && <p><a href="https://my.wyze.com/live" target="_blank" rel="noopener noreferrer">Open Wyze Web View</a> to sign in to Wyze and watch live. To send snapshots to Flockence, check <a href="https://support.wyze.com/hc/en-us/articles/360026245231-Wyze-Cam-RTSP" target="_blank" rel="noopener noreferrer">which Wyze models support RTSP</a>.</p>}
         {provider === "network" && !status?.networkCameras && <p>Use a private farm gateway to send snapshots from a compatible camera.</p>}
       </section>

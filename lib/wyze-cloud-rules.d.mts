@@ -24,3 +24,7 @@ export function seal(value: unknown, authSecret: string): string;
 export function unseal(sealed: string, authSecret: string): any;
 export function validCode(code: unknown): code is string;
 export function freshEnough(takenAt: string | null | undefined, now?: number, maxMinutes?: number): boolean;
+export const WEBRTC_API: string;
+export const LIVE_MAX_SECONDS: number;
+export type LiveSignal = { signalingUrl: string; servers: { urls: string[]; username?: string; credential?: string }[]; clientId: string };
+export function readLiveSignal(json: unknown, clientId: string): LiveSignal | null;
