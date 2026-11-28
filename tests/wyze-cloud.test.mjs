@@ -83,3 +83,24 @@ test("wyze: old or undated cloud pictures are skipped so a still picture never l
   assert.equal(freshEnough("2026-11-28T13:00:00Z", now, 180), false);
   assert.ok(validCode("123456") && validCode(" 0123 ") && !validCode("12ab56") && !validCode("123"));
 });
+
+import { readLiveSignal } from "../lib/wyze-cloud-rules.mjs";
+
+test("wyze live: only Amazon's video relay and stun/turn servers reach the browser", () => {
+  const relay = "wss://v-1a2b3c4d.kinesisvideo.us-west-2.amazonaws.com/?X-Amz-ChannelARN=arn%3Aaws%3Akinesisvideo&X-Amz-ClientId=phone-1&X-Amz-Signature=abc";
+  const signal = readLiveSignal({ results: { signalingUrl: encodeURIComponent(relay), servers: [
+    { urls: "stun:stun.kinesisvideo.us-west-2.amazonaws.com:443" },
+    { url: ["turn:1-2-3-4.t-abc.kinesisvideo.us-west-2.amazonaws.com:443?transport=udp"], username: "u", credential: "c" },
+    { urls: "http://evil.example/turn" },
+  ] } }, "phone-1");
+  assert.equal(signal.signalingUrl.startsWith("wss://v-1a2b3c4d.kinesisvideo.us-west-2.amazonaws.com/"), true);
+  assert.deepEqual(signal.servers, [
+    { urls: ["stun:stun.kinesisvideo.us-west-2.amazonaws.com:443"] },
+    { urls: ["turn:1-2-3-4.t-abc.kinesisvideo.us-west-2.amazonaws.com:443?transport=udp"], username: "u", credential: "c" },
+  ]);
+  assert.equal(signal.clientId, "phone-1");
+  for (const bad of ["wss://evil.example/socket", "ws://v-1.kinesisvideo.us-west-2.amazonaws.com/", "https://v-1.kinesisvideo.us-west-2.amazonaws.com/", "wss://kinesisvideo.us-west-2.amazonaws.com.evil.example/", ""]) {
+    assert.equal(readLiveSignal({ results: { signalingUrl: bad, servers: [] } }, "p"), null, bad);
+  }
+  assert.equal(readLiveSignal(null, "p"), null);
+});
