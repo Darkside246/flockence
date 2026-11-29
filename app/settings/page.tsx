@@ -128,6 +128,7 @@ export default function SettingsPage() {
       </nav>
       <div className="settings-content">
 
+      {(section === "account" || section === "farm") && <OriyaConnection />}
       {section === "account" && <section className="section card">
         <h2>Account &amp; security</h2>
         {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}
@@ -136,7 +137,6 @@ export default function SettingsPage() {
       </section>}
 
       {section === "farm" && <>
-        <OriyaConnection />
         <section className="section card">
           <h2>Farm profile</h2>
           {farm && <p>{farm.name} · {farm.currency}</p>}

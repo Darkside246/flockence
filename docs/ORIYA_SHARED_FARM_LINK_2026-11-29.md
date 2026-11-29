@@ -2,8 +2,9 @@
 
 Source candidate only. No production database changes, service restart, merge or deployment performed.
 Separate review branches: `fix/oriya-flockence-existing-farm-2026-11-29` in both repositories.
-Oriya base: `3603490e` (`build/property-operations-os`). Flockence base: `ca1d464`;
-its integration files matched the fetched main at `e80c7c7`. A release directory without Git metadata
+Oriya base: `3603490e` (`build/property-operations-os`). Flockence candidate base: current GitHub main `e80c7c7` (the initial
+diagnostic baseline was `ca1d464`; relevant integration files were unchanged). The candidate was
+rebased onto current main and its complete 263-test suite rerun to preserve newer features. A release directory without Git metadata
 still needs artifact/revision verification before deployment. This does not claim every newer feature is present.
 
 ## What changed
@@ -24,7 +25,7 @@ still needs artifact/revision verification before deployment. This does not clai
   so renaming either application workspace does not change it.
 - Oriya's Open Flockence URL names the intended business. State/PKCE and a signed cookie preserve it;
   a different current Oriya business is refused, with instructions to select the linked business.
-  Flockence Settings > Farm profile shows the shared label and an Open Oriya link. A different current
+  Flockence Settings > Account or Farm profile shows the shared label and an Open Oriya link. A different current
   Oriya business shows a mismatch message instead of presenting its farm as the requested connection.
 - SSO accepts a legacy physical farm ID only when it exactly matches the persisted verified association.
   Every employee retains their individual Oriya account and mapped role; current membership is still
@@ -47,7 +48,7 @@ per-farm push/operation scheduling remains a separate acceptance check.
 ## Verification
 
 - Oriya focused setup/link UI tests: 14 passed; full TypeScript check passed.
-- Flockence complete Node test suite: 218 passed; full TypeScript check passed after isolated Prisma generation.
+- Flockence complete Node test suite: 263 passed; full TypeScript check passed after isolated Prisma generation.
 - Isolated synthetic PostgreSQL association tests: 13 passed (signed/stale requests, conflicting and
   concurrent claims, preservation, retry, verified SSO identity, uniqueness, scoped reads, old protocol refusal).
 - First concurrency test run exposed a fixture assumption about which request wins; corrected to assert
@@ -80,3 +81,16 @@ per-farm push/operation scheduling remains a separate acceptance check.
 
 Remaining: live artifact builds, approved production rollout, browser SSO, employee permissions, per-farm operations
 and scheduling, independent security review. No claim that the entire integration is already live or fully accepted.
+
+## Reproducing the isolated checks
+
+Use Node 22 and `npm ci`, `npx prisma generate`, `npm test`, `npm run typecheck`. For
+`npm run test:oriya-link`, supply an empty, disposable local PostgreSQL database named
+`farm_link_fixture...` on `127.0.0.1`; push the schema into that database and apply
+`scripts/sql/oriya-farm-binding.sql` first. Set only synthetic `AUTH_SECRET`,
+`ORIYA_PLATFORM_SECRET`, `ORIYA_LINK_KEY_ID` (`cop_` plus 24 allowed characters),
+`ORIYA_LINK_SECRET`, `ORIYA_URL=https://oriya.si`, and `FARM_ID=fixture-legacy-farm`;
+unset `FARM_RLS_DATABASE_URL` for this owner/schema fixture. Long synthetic secrets must
+meet the existing minimum length rules. The script refuses other database hosts/names,
+creates canary records, and does not reset any database. Never substitute live credentials
+or a production database. Separate restricted-login production acceptance remains pending.
