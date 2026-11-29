@@ -5,13 +5,19 @@
   python3 scripts/train-bird-detector.py --out runs/birds \\
       --dataset PIO=yolo:/data/pio/data \\
       --dataset FARM=coco:/data/farm/labels.json:/data/farm/images \\
+      --dataset CHICKS4FREEID=parquet:/data/chicks4freeid/full-dataset \\
       --epochs 60
 
-Each --dataset is NAME=yolo:<folder with images/<split> and labels/<split>> or NAME=coco:<annotations.json>:<images>
-(the older NAME=<annotations.json>:<images> still means COCO). A YOLO dataset keeps its own train / val / test split;
+Each --dataset is NAME=yolo:<folder with images/<split> and labels/<split>>, NAME=coco:<annotations.json>:<images>
+(the older NAME=<annotations.json>:<images> still means COCO), or for Chicks4FreeID NAME=parquet:<folder of its
+full-dataset parquet files>, downloaded on the training machine with
+  huggingface-cli download dariakern/Chicks4FreeID --repo-type dataset --include "full-dataset/*" --local-dir /data/chicks4freeid
+(about 22 GB; do not git clone the whole repository, which holds every configuration and is far larger). A YOLO dataset keeps its own train / val / test split;
 anything without one gets a seeded 15% held out. Licences decide what may be used:
   PIO           CC BY 4.0: allowed, with credit
   FARM          the owner's own labelled pictures: allowed
+  CHICKS4FREEID CC BY 4.0: allowed, with credit (top-down backyard coops; hens and roosters count as birds,
+                ducks are left out)
   CHICKENVERSE  CC BY-NC-SA 4.0: only with --chickenverse-commercial-licence (pass it once the authors' written
                 permission is in hand)
 Other names are refused.
@@ -29,7 +35,13 @@ import shutil
 import sys
 from pathlib import Path
 
-ALLOWED = {"PIO": "CC BY 4.0 (PIO, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320)", "FARM": "The farm's own labelled pictures"}
+ALLOWED = {
+    "PIO": "CC BY 4.0 (PIO, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320)",
+    "FARM": "The farm's own labelled pictures",
+    "CHICKS4FREEID": "CC BY 4.0 (Chicks4FreeID, D. Kern et al., Animals 15(1):1 (2025), doi:10.57967/hf/2345)",
+}
+# Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
+CHICKS_BIRD_CATEGORIES = {0, 2}
 NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used under the authors' written commercial permission"}
 SIZES = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium", "large": "RFDETRLarge"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
@@ -67,6 +79,74 @@ def held_out(items, seed=42, share=0.15):
     random.Random(seed).shuffle(items)
     cut = max(1, int(len(items) * share)) if len(items) > 1 else 0
     return items[cut:], items[:cut]
+
+
+def yolo_line_from_box(box, width, height):
+    """A YOLO line for one pixel box (left, top, right, bottom), or None when it is empty or outside the picture."""
+    if not box or width <= 0 or height <= 0:
+        return None
+    left, top, right, bottom = (max(0, min(v, lim)) for v, lim in zip(box, (width, height, width, height)))
+    if right <= left or bottom <= top:
+        return None
+    return f"0 {(left + right) / 2 / width:.6f} {(top + bottom) / 2 / height:.6f} {(right - left) / width:.6f} {(bottom - top) / height:.6f}"
+
+
+def is_held_out(key, share=0.15):
+    """A fixed held-out choice per picture, the same on every run."""
+    import zlib
+    return zlib.crc32(key.encode()) % 1000 < int(share * 1000)
+
+
+def image_suffix(data):
+    return ".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
+
+
+def chicks_bird_boxes(instances, box_of):
+    """The bird boxes of one Chicks4FreeID picture: hens and roosters, not ducks. box_of(mask_bytes) gives the
+    pixel box around a mask (the training script uses PIL's getbbox)."""
+    boxes = []
+    for animal in instances or []:
+        if animal.get("animal_category") not in CHICKS_BIRD_CATEGORIES:
+            continue
+        mask = (animal.get("instance_mask") or {}).get("bytes")
+        box = box_of(mask) if mask else None
+        if box:
+            boxes.append(box)
+    return boxes
+
+
+def add_chicks4freeid(folder, prefix, work):
+    """Chicks4FreeID's full-dataset parquet files: each picture with one mask per animal. Hens and roosters become
+    bird boxes (the box around each mask); ducks are left out. About 15% of pictures are held out, the same each run."""
+    import io
+    import pyarrow.parquet as pq
+    from PIL import Image
+
+    def box_of(mask_bytes):
+        with Image.open(io.BytesIO(mask_bytes)) as mask:
+            return mask.convert("L").getbbox()
+
+    files = sorted(Path(folder).glob("*.parquet"))
+    if not files:
+        raise SystemExit(f"{folder}: no parquet files. Download the full-dataset configuration of dariakern/Chicks4FreeID.")
+    counts = {"train": 0, "valid": 0}
+    for file in files:
+        for row_number, batch in enumerate(pq.ParquetFile(file).iter_batches(batch_size=4, columns=["image", "instances"])):
+            for n, row in enumerate(batch.to_pylist()):
+                data = (row.get("image") or {}).get("bytes")
+                if not data:
+                    continue
+                with Image.open(io.BytesIO(data)) as picture:
+                    width, height = picture.size
+                lines = [line for line in (yolo_line_from_box(b, width, height) for b in chicks_bird_boxes(row.get("instances"), box_of)) if line]
+                name = f"{prefix}_{file.stem}_{row_number:04d}_{n}"
+                split = "valid" if is_held_out(name) else "train"
+                (work / split / "images").mkdir(parents=True, exist_ok=True)
+                (work / split / "labels").mkdir(parents=True, exist_ok=True)
+                (work / split / "images" / (name + image_suffix(data))).write_bytes(data)
+                (work / split / "labels" / (name + ".txt")).write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+                counts[split] += 1
+    return counts
 
 
 def write_example(work, split, name, image, lines):
@@ -128,7 +208,12 @@ def parse_dataset(text, chickenverse_ok):
     if name in NEEDS_LICENCE and not chickenverse_ok:
         raise SystemExit(f"{name} is {NEEDS_LICENCE[name].split(';')[0]}: pass --chickenverse-commercial-licence once the written permission is in hand.")
     if name not in ALLOWED and name not in NEEDS_LICENCE:
-        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM or CHICKENVERSE.")
+        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID or CHICKENVERSE.")
+    if rest.startswith("parquet:"):
+        folder = rest[len("parquet:"):]
+        if not folder:
+            raise SystemExit("A parquet dataset is NAME=parquet:<folder>")
+        return name, "parquet", (Path(folder),)
     if rest.startswith("yolo:"):
         folder = rest[len("yolo:"):]
         if not folder:
@@ -175,7 +260,9 @@ def main():
     credits = []
     for text in args.dataset:
         name, kind, paths = parse_dataset(text, args.chickenverse_commercial_licence)
-        counts = add_yolo(paths[0], name, work) if kind == "yolo" else add_coco(paths[0], paths[1], name, work)
+        counts = (add_yolo(paths[0], name, work) if kind == "yolo"
+                  else add_chicks4freeid(paths[0], name, work) if kind == "parquet"
+                  else add_coco(paths[0], paths[1], name, work))
         credits.append({"dataset": name, "licence": ALLOWED.get(name) or NEEDS_LICENCE[name], **counts})
         print(f"{name}: " + ", ".join(f"{v} {k}" for k, v in counts.items()))
     (work / "data.yaml").write_text("names:\n  - bird\nnc: 1\ntrain: train/images\nval: valid/images\n" + ("test: test/images\n" if (work / "test").exists() else ""), encoding="utf-8")

@@ -72,6 +72,38 @@ class TrainingTests(unittest.TestCase):
             labels = {p.name: p.read_text() for p in (tmp / "work").rglob("labels/*.txt")}
             self.assertEqual(labels["FARM_p0.txt"], "0 0.300000 0.300000 0.100000 0.100000\n", "centre and size as fractions; empty boxes dropped")
 
+    def test_chicks4freeid_is_allowed_and_read_from_parquet(self):
+        self.assertEqual(train.parse_dataset("chicks4freeid=parquet:/data/c4f/full-dataset", False),
+                         ("CHICKS4FREEID", "parquet", (Path("/data/c4f/full-dataset"),)))
+        with self.assertRaises(SystemExit):
+            train.parse_dataset("CHICKS4FREEID=parquet:", False)
+        self.assertIn("CC BY 4.0", train.ALLOWED["CHICKS4FREEID"])
+
+    def test_chicks4freeid_hens_and_roosters_are_birds_ducks_are_not(self):
+        boxes = {b"hen": (10, 20, 30, 60), b"duck": (0, 0, 5, 5), b"rooster": (50, 50, 90, 100)}
+        instances = [
+            {"animal_category": 0, "instance_mask": {"bytes": b"hen"}},
+            {"animal_category": 1, "instance_mask": {"bytes": b"duck"}},
+            {"animal_category": 2, "instance_mask": {"bytes": b"rooster"}},
+            {"animal_category": 0, "instance_mask": None},
+        ]
+        self.assertEqual(train.chicks_bird_boxes(instances, boxes.get), [(10, 20, 30, 60), (50, 50, 90, 100)])
+        self.assertEqual(train.chicks_bird_boxes(None, boxes.get), [])
+
+    def test_mask_boxes_become_yolo_lines(self):
+        self.assertEqual(train.yolo_line_from_box((10, 20, 30, 60), 100, 200), "0 0.200000 0.200000 0.200000 0.200000")
+        self.assertEqual(train.yolo_line_from_box((90, 0, 150, 10), 100, 100), "0 0.950000 0.050000 0.100000 0.100000", "clipped to the picture")
+        self.assertIsNone(train.yolo_line_from_box(None, 100, 100))
+        self.assertIsNone(train.yolo_line_from_box((5, 5, 5, 9), 100, 100))
+
+    def test_held_out_choice_is_fixed_and_about_15_percent(self):
+        names = [f"CHICKS4FREEID_train-{i:05d}_0000_{j}" for i in range(50) for j in range(4)]
+        first = [train.is_held_out(n) for n in names]
+        self.assertEqual(first, [train.is_held_out(n) for n in names])
+        self.assertTrue(0.08 < sum(first) / len(first) < 0.25)
+        self.assertEqual(train.image_suffix(b"\x89PNG\r\n\x1a\n...."), ".png")
+        self.assertEqual(train.image_suffix(b"\xff\xd8\xff...."), ".jpg")
+
     def test_count_errors(self):
         self.assertIsNone(train.count_errors([]))
         self.assertEqual(train.count_errors([(95, 100), (110, 100), (0, 0)]),
