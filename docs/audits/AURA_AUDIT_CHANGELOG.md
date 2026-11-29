@@ -1,3 +1,10 @@
+## 2026-11-29: include farm association index in coordinated release
+
+- Change: the existing Flockence release runner now includes the canonical association index through a transactional SQL wrapper, after its verified database backup and before the service switch.
+- Security: duplicate historical business mappings stop the release; no records, credentials or permissions are overwritten. Existing build/backup/switch/rollback gates remain.
+- Personal data: no new data access or logging. AI: no effect.
+- Checks: SQL wrapper/index checked in an isolated PostgreSQL transaction; Bash syntax and complete Node tests checked before publication. Production execution remains owner-run.
+
 ## 2026-11-29: verified farm association and shared Farm Link ID
 
 - Changed: resolve an existing farm by signed per-farm ownership proof before protocol-2 provisioning. Preserve physical IDs, records, names and working keys. New-farm retries reuse an encrypted automatic retry key ID (migration 1662); no legacy-key rotation. Common public display ID and business-specific opening added in both apps.

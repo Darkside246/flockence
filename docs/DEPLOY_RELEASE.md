@@ -18,6 +18,8 @@ the final switch.
    4. `add-suppliers-feed-catalogue.sql`
    5. `add-vision-findings.sql` (from Vision Intelligence phase 1)
 
+   6. `add-oriya-farm-binding.sql` (shared Oriya association uniqueness; refuses historical duplicate mappings)
+
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
    also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary.
 5. **Switch.** It writes `/etc/systemd/system/flockence.service.d/zz-release.conf`, which sets the new

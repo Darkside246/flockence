@@ -63,8 +63,9 @@ per-farm push/operation scheduling remains a separate acceptance check.
 1. Confirm current source/artifact revisions and service configuration on both servers. Preserve unrelated
    local changes, environment files, volumes and protected credentials. Do not Git-pull a release with no Git metadata.
 2. Take and verify database backups; record existing farm IDs, names and record counts privately before changes.
-3. On Flockence, run `scripts/sql/oriya-farm-binding.sql` as its schema owner. Duplicate historical associations
-   make this fail; stop and review, never delete rows to make the index pass.
+3. The Flockence release runner now applies `ops/postgres/add-oriya-farm-binding.sql` (the canonical
+   `scripts/sql/oriya-farm-binding.sql`) after verifying its database backup and before switching the app.
+   Duplicate historical associations make this fail; stop and review, never delete rows to make the index pass.
 4. Deploy the Flockence candidate first. Protocol 2 refuses the old provisioning client; pause setup attempts
    during the short coordinated window. Existing valid canonical SSO has its persisted business association.
 5. On Oriya, build the reviewed candidate, run migrations including 1662 successfully, then recreate app-server
