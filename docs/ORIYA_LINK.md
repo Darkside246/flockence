@@ -1,3 +1,11 @@
+## 2026-11-29 candidate: shared farm identity
+
+New signed `/api/integrations/oriya/resolve` proves existing credentials before adopting a physical workspace.
+New provisioning requires protocol 2 and returns verified business/farm IDs and a public Farm Link ID.
+Protected `ORIYA_BUSINESS_ID` settings and a partial unique index own the association. Settings > Farm profile
+shows the common ID and Open Oriya link. Read `ORIYA_SHARED_FARM_LINK_2026-11-29.md` before rollout.
+No production update has been performed by this change.
+
 # Flockence and Oriya: Oriya is the brain
 
 Owner's decision (2026-11-01): **Flockence collects the farm data and the Blink pictures; Oriya processes them into

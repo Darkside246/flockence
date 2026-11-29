@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { OriyaConnection } from "@/components/oriya-connection";
 import { FeedSettings } from "@/components/feed-settings";
 import { DashboardSettings } from "@/components/dashboard-settings";
 import Link from "next/link";
@@ -135,6 +136,7 @@ export default function SettingsPage() {
       </section>}
 
       {section === "farm" && <>
+        <OriyaConnection />
         <section className="section card">
           <h2>Farm profile</h2>
           {farm && <p>{farm.name} · {farm.currency}</p>}
