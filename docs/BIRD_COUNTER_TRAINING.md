@@ -10,8 +10,18 @@ This guide takes the bird counter from "built, switched off" to counting the far
 Read [POULTRY_VISION_DATASETS.md](POULTRY_VISION_DATASETS.md) for the datasets and their licences, and the
 "Bird counter" section of [CAMERA_VISION.md](CAMERA_VISION.md) for how the counter fits into a Farm Vision check.
 
-**What it costs:** one evening of labelling, plus a training run of a few hours on a card at $0.76 an hour.
-Budget **$5 to $15** for training, as long as the machine is destroyed straight afterwards.
+**What it costs** (estimates, not yet measured; record the real figures after the first run):
+
+| Part | Your time | Machine time | Cost |
+| --- | --- | --- | --- |
+| First run, PIO only (steps 3 to 7) | about 1 hour, mostly waiting | 3 to 5 hours of droplet | about $2.50 to $4 |
+| Boxing farm pictures (steps 1 and 2) | 2 to 4 minutes a picture once pre-labelled; 100 pictures is 3 to 7 hours | — | Roboflow free tier; check whether pre-labelling uses credits |
+| Second run, PIO and farm pictures | about 1 hour | 3 to 5 hours | about $2.50 to $4 |
+| Running the counter on the VPS (step 8) | about 1 hour, once | runs on the VPS | nothing extra |
+
+Budget **$10 to $15** in DigitalOcean charges for both runs plus a spare, as long as the droplet is destroyed straight
+after each run. Crowded broiler pictures take longest to box, so start with a PIO-only run, measure it against the
+Accuracy labels, and box farm pictures only if the counts are off.
 
 ## Why the Accuracy labels are not enough on their own
 
