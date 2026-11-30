@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { useSession } from "@/components/auth-gate";
+import { TeamPenAccess } from "@/components/team-pen-access";
 
 import { canInviteRole, farmRoleLabels as roleLabels, type FarmRole as UserRole, type InviteRole } from "@/lib/farm-roles";
 
@@ -111,12 +112,9 @@ export default function TeamPage() {
   }
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Farm team</h1><p>Manage access to production and business records.</p></div><span className="badge">ACCESS CONTROL</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Farm team</h1><p>Manage access to production and business records. Give each person the access they need to do their work, without giving everyone control of the farm.</p></div><span className="badge">ACCESS CONTROL</span></div></header>
     <Nav/>
-    <main className="main">
-      <section className="dashboard-head">
-        <div><div className="hero-kicker">Workspace administration</div><h2>People and permissions</h2><p>Give each person the access they need to do their work, without giving everyone control of the farm.</p></div>
-      </section>
+    <main id="main" tabIndex={-1} className="main">
       {error && <section className="section card" role="alert"><strong>Could not complete that action</strong><p>{error}</p></section>}
       {message && <section className="section card" role="status"><strong>{message}</strong></section>}
 
@@ -145,6 +143,8 @@ export default function TeamPage() {
         </div>}
       </section>
 
+      <TeamPenAccess members={members}/>
+
       <section className="section card">
         <div className="section-head"><div><div className="hero-kicker">Invite securely</div><h3>Invite a team member</h3><p>Send a single-use link. The recipient enters their name and sets a password to join this farm.</p></div></div>
         <form className="form grid2" onSubmit={createInvite}>
@@ -171,7 +171,7 @@ export default function TeamPage() {
         <div className="grid2">
           <div><strong>Owner</strong><p className="muted">Full farm access, including team roles, settings, financial configuration, stock setup and operational records.</p></div>
           <div><strong>Supervisor</strong><p className="muted">Manage most farm setup and operations. Can invite Farm Hands and Read Only users. Owner and Supervisor role changes require an Owner.</p></div>
-          <div><strong>Farm Hand</strong><p className="muted">Record daily flock checks, mortality, weights, feed usage, egg collections and routine operational events.</p></div>
+          <div><strong>Farm Hand</strong><p className="muted">Record daily flock checks, mortality, weights, feed usage, egg collections and routine operational events. Can be limited to the pens they work in.</p></div>
           <div><strong>Read Only</strong><p className="muted">Review records and reports without submitting changes.</p></div>
         </div>
       </section>

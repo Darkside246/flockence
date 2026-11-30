@@ -840,8 +840,23 @@ test("recording checks: one clip per part of the day, filed at its filming time,
   const camera = { name: `Rec cam ${stamp}`, source: "blink", deviceKey: "k" };
   await runAsFarm(A, () => saveCameraPen(camera, pen.id, owner.id));
   const now = new Date();
-  const at = (hoursAgo) => new Date(now.getTime() - hoursAgo * 3_600_000).toISOString();
-  const clips = [1, 6, 11, 16].map((h, i) => ({ id: `blink:c${i}-${stamp}`, camera: camera.name, createdAt: at(h), source: "blink", media: `/api/v1/c${i}` }));
+  // One clip in each of four different parts of the farm's day (Barbados time), all in the last 24 hours. Fixed
+  // "hours ago" offsets landed two clips in the same part at some times of day (e.g. CI after 00:00 UTC), and the rule
+  // then rightly keeps only the one nearest the middle of that part, so the test failed overnight.
+  const { FARM_TIME_ZONE } = await import("../lib/poultry-metrics.mjs");
+  const farmHour = (d) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: FARM_TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(d));
+  const nowHour = farmHour(now);
+  const partHours = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9, 10], [11, 12, 13, 14], [15, 16, 17, 18]];   // night, morning, midday, afternoon
+  const clipTimes = partHours.map((hours) => {
+    const hour = hours.find((h) => h !== nowHour);
+    for (let back = 1; back < 24; back += 1) {
+      const t = new Date(now.getTime() - back * 3_600_000);
+      if (farmHour(t) === hour) return t;
+    }
+    throw new Error("no clip time for farm hour " + hour);
+  });
+  const clips = clipTimes.map((t, i) => ({ id: `blink:c${i}-${stamp}`, camera: camera.name, createdAt: t.toISOString(), source: "blink", media: `/api/v1/c${i}` }));
+  const oldest = clips.reduce((a, b) => (Date.parse(a.createdAt) <= Date.parse(b.createdAt) ? a : b));
   const inspected = [];
   const deps = {
     visionCameras: async () => [camera],
@@ -853,7 +868,7 @@ test("recording checks: one clip per part of the day, filed at its filming time,
   assert.equal(first.used, 1, "never more than the remaining daily budget");
   assert.equal(inspected.length, 1);
   assert.equal(inspected[0].recording.frames.length, 3);
-  assert.equal(inspected[0].recording.clipAt.toISOString(), clips[3].createdAt, "the oldest part of the day first, filed at filming time");
+  assert.equal(inspected[0].recording.clipAt.toISOString(), oldest.createdAt, "the oldest part of the day first, filed at filming time");
   assert.equal(inspected[0].automatic, true);
 
   const second = await runAsFarm(A, () => runRecordingChecks([camera.name], 10, now, deps));
@@ -997,4 +1012,91 @@ test("real bird counts: kept per camera, a correction replaces the earlier answe
   for (let i = 3; i <= 14; i++) await runAsFarm(A, () => addCountSample(cam, { counted: 80, actual: 92, observationId: `o${i}` }));
   assert.equal((await runAsFarm(A, () => countSamples(cam))).length, 10);
   assert.deepEqual(await runAsFarm(B, () => countSamples(cam)), [], "farm B's camera of the same name has its own counts");
+});
+
+test("farm deletion: a due request removes the farm and everything in it, and nothing of another farm", async () => {
+  const { runDueFarmDeletions, farmLockedForDeletion, DELETION_KEY } = await import("../lib/farm-deletion.ts");
+  const D = "iso-farm-delete";
+  await runUnscoped(async () => { await prisma.farm.deleteMany({ where: { id: D } }); await prisma.farm.create({ data: { id: D, name: "Farm to delete" } }); });
+  const keepA = await runAsFarm(A, () => prisma.batch.create({ data: batchData("A keeps this") }));
+  await runAsFarm(D, async () => {
+    await prisma.user.create({ data: { name: "D owner", email: `d-${Date.now()}@d.test`, role: "OWNER" } });
+    const batch = await prisma.batch.create({ data: batchData("D flock") });
+    const product = await prisma.product.create({ data: { name: "Eggs L", unit: "egg" } });
+    const item = await prisma.inventoryItem.create({ data: { productId: product.id, quantity: 30 } });
+    const run = await prisma.eggPackRun.create({ data: { date: new Date(), grade: "LARGE", packSize: 30, packCount: 1, totalEggs: 30, packCode: `D-${Date.now()}`, packedAt: new Date() } });
+    await prisma.eggPackInput.create({ data: { packRunId: run.id, inventoryItemId: item.id, quantityEggs: 30 } });
+    await prisma.feedPurchase.create({ data: { batchId: batch.id, date: new Date(), feedType: "Grower", bagSizeKg: 25, quantityBags: 2, unitCostMinor: 5600 } });
+    await prisma.visionMedia.create({ data: { storageKey: `del-${Date.now()}.jpg`, mimeType: "image/jpeg", byteSize: 10 } });
+    const requestedAt = new Date(Date.now() - 31 * 86_400_000);
+    await prisma.setting.create({ data: { key: DELETION_KEY, value: JSON.stringify({ requestedAt: requestedAt.toISOString(), deleteAfter: new Date(requestedAt.getTime() + 30 * 86_400_000).toISOString(), requestedBy: "x" }) } });
+  });
+  // Checked inside the farm's request scope, as lib/current-user.ts does on every signed-in request.
+  assert.equal(await runAsFarm(D, () => farmLockedForDeletion(D)), true, "locked while pending");
+  assert.equal(await runAsFarm(A, () => farmLockedForDeletion(A)), false, "other farms are not locked");
+  const results = await runDueFarmDeletions("/nonexistent-test-dir");
+  assert.deepEqual(results.filter((r) => r.farmId === D), [{ farmId: D, deleted: true }]);
+  assert.equal(await runUnscoped(() => prisma.farm.count({ where: { id: D } })), 0);
+  for (const table of ["user", "batch", "product", "eggPackRun", "visionMedia", "setting", "feedPurchase"]) {
+    assert.equal(await runUnscoped(() => prisma[table].count({ where: { farmId: D } })), 0, table + " left behind");
+  }
+  assert.ok(await runAsFarm(A, () => prisma.batch.findUnique({ where: { id: keepA.id } })), "another farm's records stay");
+});
+
+test("pen access: a Farm Hand limited to some pens records only for flocks placed in them", async () => {
+  const { penRecordDenied, savePenAssignment, penAssignment } = await import("../lib/pen-access.ts");
+  const hand = { id: "pen-hand", role: "WORKER" };
+  await runAsFarm(A, async () => {
+    await prisma.user.deleteMany({ where: { id: hand.id } });
+    await prisma.user.create({ data: { id: hand.id, name: "Pen hand", email: "pen-hand@example.test", role: "WORKER" } });
+    const north = await prisma.setting.create({ data: { key: "PEN::pen-hand::north", value: JSON.stringify({ name: "North pen" }) } });
+    const south = await prisma.setting.create({ data: { key: "PEN::pen-hand::south", value: JSON.stringify({ name: "South pen" }) } });
+    const inNorth = await prisma.batch.create({ data: { ...batchData("North flock"), placementHouse: "North pen" } });
+    const inSouth = await prisma.batch.create({ data: { ...batchData("South flock"), placementHouse: "South pen" } });
+    const unplaced = await prisma.batch.create({ data: batchData("Unplaced flock") });
+
+    // No assignment: every pen, as before.
+    assert.equal(await penRecordDenied(hand, { batchId: inSouth.id }), null);
+    assert.deepEqual(await savePenAssignment(hand.id, [north.id, "not-a-pen"]), [north.id]);
+    assert.deepEqual(await penAssignment(hand.id), [north.id]);
+    assert.equal(await penRecordDenied(hand, { batchId: inNorth.id }), null);
+    assert.equal((await penRecordDenied(hand, { batchId: inSouth.id }))?.status, 403);
+    assert.equal((await penRecordDenied(hand, { batchId: unplaced.id }))?.status, 403);
+    assert.equal((await penRecordDenied(hand, {}))?.status, 403);
+    assert.equal(await penRecordDenied(hand, {}, true), null);
+    assert.equal((await penRecordDenied(hand, { penId: south.id }))?.status, 403);
+    // Supervisors and owners are never limited.
+    assert.equal(await penRecordDenied({ id: hand.id, role: "MANAGER" }, { batchId: inSouth.id }), null);
+    // Clearing the assignment gives every pen back.
+    assert.deepEqual(await savePenAssignment(hand.id, []), []);
+    assert.equal(await penAssignment(hand.id), null);
+    assert.equal(await penRecordDenied(hand, { batchId: inSouth.id }), null);
+  });
+  // Another farm never sees this farm's assignment.
+  await runAsFarm(A, () => savePenAssignment(hand.id, []));
+  assert.equal(await runAsFarm(B, () => penAssignment(hand.id)), null);
+});
+
+test("two-factor sign-in: turn on with a code, no code twice, recovery codes once each, off again", async () => {
+  process.env.AUTH_SECRET ??= "t".repeat(40);
+  const tf = await import("../lib/two-factor.ts");
+  const { codeForStep, stepAt } = await import("../lib/totp.mjs");
+  const user = await runAsFarm(A, () => prisma.user.create({ data: { name: "2FA", email: `tf-${Date.now()}@a.test`, role: "WORKER" } }));
+  const now = Date.now();
+  const { secret } = await runAsFarm(A, () => tf.startTwoFactor(user.id, user.email));
+  assert.equal(await runAsFarm(A, () => tf.twoFactorEnabled(user.id)), false, "not on until confirmed");
+  assert.equal(await runAsFarm(A, () => tf.confirmTwoFactor(user.id, "000000", now)), null);
+  const recovery = await runAsFarm(A, () => tf.confirmTwoFactor(user.id, codeForStep(secret, stepAt(now)), now));
+  assert.equal(recovery.length, 10);
+  assert.equal(await runAsFarm(A, () => tf.twoFactorEnabled(user.id)), true);
+  const next = codeForStep(secret, stepAt(now) + 1);
+  assert.equal(await runAsFarm(A, () => tf.checkSecondFactor(user.id, next, now)), true);
+  assert.equal(await runAsFarm(A, () => tf.checkSecondFactor(user.id, next, now)), false, "a code works once");
+  assert.equal(await runAsFarm(A, () => tf.checkSecondFactor(user.id, recovery[0], now)), true);
+  assert.equal(await runAsFarm(A, () => tf.checkSecondFactor(user.id, recovery[0], now)), false, "a recovery code works once");
+  assert.equal((await runAsFarm(A, () => tf.twoFactorStatus(user.id))).recoveryLeft, 9);
+  const row = await runAsFarm(A, () => prisma.setting.findUnique({ where: { farmId_key: { farmId: A, key: "TWO_FACTOR_V1::" + user.id } } }));
+  assert.ok(!row.value.includes(secret), "the secret is stored encrypted");
+  await runAsFarm(A, () => tf.disableTwoFactor(user.id));
+  assert.equal(await runAsFarm(A, () => tf.twoFactorEnabled(user.id)), false);
 });

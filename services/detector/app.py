@@ -6,8 +6,12 @@ three JPEG pictures; the service returns one box per bird it finds in each, as f
 
 Env:
   DETECTOR_TOKEN    shared secret, 32+ characters (the app sends it as a Bearer token)
-  DETECTOR_WEIGHTS  path to the trained model weights (scripts/train-bird-detector.py); without it the service says so
+  DETECTOR_WEIGHTS  the trained RF-DETR checkpoint (checkpoint_best_total.pth from scripts/train-bird-detector.py);
+                    without it the service says so
   DETECTOR_MIN_SCORE (optional, default 0.25)
+
+The model is RF-DETR (Roboflow, Apache 2.0: commercially usable). Sizes Nano to Large only; the larger "plus" sizes
+carry a different licence and are not used.
 
 Run:  uvicorn app:app --host 127.0.0.1 --port 8090   (behind HTTPS if it is on another machine)
 The model is loaded only when weights are set, so nothing heavy is needed to run the tests.
@@ -38,13 +42,14 @@ _model = None
 
 
 def model():
-    """The trained detector, loaded on first use (ultralytics YOLO; see scripts/train-bird-detector.py)."""
+    """The trained detector, loaded on first use (RF-DETR; see scripts/train-bird-detector.py)."""
     global _model
     if _model is None:
         if not WEIGHTS or not os.path.isfile(WEIGHTS):
             raise HTTPException(503, "No trained weights are set (DETECTOR_WEIGHTS).")
-        from ultralytics import YOLO  # only on the detector machine
-        _model = YOLO(WEIGHTS)
+        from rfdetr import RFDETR  # only on the detector machine
+        # The checkpoint records its own size, resolution and query count (how many birds it can find at once).
+        _model = RFDETR.from_checkpoint(WEIGHTS)
     return _model
 
 
@@ -67,12 +72,12 @@ def detect(body: DetectRequest):
     except ValueError as error:
         raise HTTPException(400, str(error))
     import io
-    from PIL import Image  # installed with ultralytics
+    from PIL import Image  # installed with rfdetr
     detector = model()
     started = time.time()
     frames = []
     for data in pictures:
         image = Image.open(io.BytesIO(data)).convert("RGB")
-        result = detector.predict(image, verbose=False, conf=MIN_SCORE, max_det=3000)[0]
-        frames.append({"boxes": boxes_from(result.boxes.xyxy.tolist(), result.boxes.conf.tolist(), image.width, image.height, MIN_SCORE)})
+        found = detector.predict(image, threshold=MIN_SCORE, include_source_image=False)
+        frames.append({"boxes": boxes_from(found.xyxy.tolist(), found.confidence.tolist(), image.width, image.height, MIN_SCORE)})
     return {"model": os.path.basename(WEIGHTS)[:80], "frames": frames, "ms": round((time.time() - started) * 1000)}

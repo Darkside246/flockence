@@ -6,6 +6,8 @@ import { DashboardSettings } from "@/components/dashboard-settings";
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { SettingsCameraProviders } from "@/components/settings-camera-providers";
+import { FarmDeletionCard } from "@/components/farm-deletion-card";
+import { SettingsEmailTemplates } from "@/components/settings-email-templates";
 import { useSession } from "@/components/auth-gate";
 import { farmRoleLabels, type FarmRole } from "@/lib/farm-roles";
 import { useTheme } from "@/components/theme-provider";
@@ -18,6 +20,7 @@ const sections = [
   ["team", "Team & permissions"],
   ["devices", "Devices & plan"],
   ["cameras", "Camera connections"],
+  ["email", "Email"],
   ["appearance", "Appearance"],
   ["storage", "Storage & sync"],
 ] as const;
@@ -116,11 +119,13 @@ export default function SettingsPage() {
   return <div className="shell">
     <header className="topbar"><div className="brand"><div><h1>Settings</h1><p>Manage your account and farm preferences.</p></div></div></header>
     <Nav />
-    <main className="main">
-      <nav aria-label="Settings categories" className="section card quick">
-        {visibleSections.map(([key, label]) => <a key={key} className={section === key ? "button button-primary" : "button"} href={"#" + key}
+    <main id="main" tabIndex={-1} className="main">
+      <div className="settings-layout">
+      <nav aria-label="Settings categories" className="settings-nav">
+        {visibleSections.map(([key, label]) => <a key={key} href={"#" + key}
           onClick={() => { setSection(key); setNotice(null); }} aria-current={section === key ? "location" : undefined}>{label}</a>)}
       </nav>
+      <div className="settings-content">
 
       {section === "account" && <section className="section card">
         <h2>Account &amp; security</h2>
@@ -144,6 +149,7 @@ export default function SettingsPage() {
           </fieldset>
           {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save location"}</button>}
         </form>
+        {editable && <FarmDeletionCard />}
       </>}
 
       {section === "operations" && <><form className="section card form" onSubmit={(event) => save(event, costFields.map(({ key }) => key))}>
@@ -190,6 +196,8 @@ export default function SettingsPage() {
 
       {section === "cameras" && <SettingsCameraProviders />}
 
+      {section === "email" && <SettingsEmailTemplates />}
+
       {section === "appearance" && <>
         <section className="section card">
           <h2>Visual style</h2>
@@ -226,6 +234,8 @@ export default function SettingsPage() {
           loadSettings().catch(() => setNotice({ message: "Settings could not be loaded.", error: true }));
         }}>Reload settings</button>}
       </div>}
+      </div>
+      </div>
     </main>
   </div>;
 }

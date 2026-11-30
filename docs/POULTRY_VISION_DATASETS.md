@@ -84,8 +84,72 @@ pictures still need their own test.
 ChickenVerse is CC BY-NC-SA 4.0. The owner approved this test while the commercial licence is arranged
 (2026-11-27). The test only measures; it does not train anything.
 
+## Licence status (checked 28 Nov 2026 on the Zenodo records)
+
+| Dataset | Zenodo record | Licence on the record | May Flockence use it commercially? |
+| --- | --- | --- | --- |
+| PIO | 10.5281/zenodo.16686320 | `cc-by-4.0` | Yes, with credit: "PIO: A Large-Scale Dataset for Broiler Chicken Detection under Real Poultry Farming Conditions, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320, CC BY 4.0". |
+| ChickenVerse | 10.5281/zenodo.20672799 | `cc-by-nc-sa-4.0` | Only with written permission. The owner is writing to the authors (University of Tennessee). Until then it is for measuring only, as approved on 27 Nov. |
+
+## Bird-count test on PIO
+
+`scripts/pio-count-test.mjs` runs the same test as the ChickenVerse one, on PIO, and writes the same report, so the two can be compared. The report adds a split by commercial and prototype house.
+
+- **The archive:** PIO comes as a single 1.5 GB RAR (`data.rar`) laid out the YOLO way, with `data/images/<split>/<name>.jpg` and `data/labels/<split>/<name>.txt`, one line per boxed bird.
+- **Download and cache:** it is downloaded once, in 16 MB pieces over several connections (resumable), and kept in `~/.cache/flockence-pio`.
+- **Splits:** a held-out split (test or val) is used when the archive has one; otherwise every labelled picture is used.
+- **bsdtar:** reading RAR needs bsdtar. On the VPS run `sudo apt install libarchive-tools` once.
+- **Disk space:** about 3 GB is needed while the archive is put together.
+
+```sh
+cd "$(systemctl show -p WorkingDirectory --value flockence)"
+sudo -u flockence -H node --env-file=.env --experimental-strip-types scripts/pio-count-test.mjs --pictures 5 --dry-run
+sudo -u flockence -H node --env-file=.env --experimental-strip-types scripts/pio-count-test.mjs --pictures 40 --max-cost-usd 1 --out /tmp/pio-count-1
+```
+
+The dry run downloads and checks the pictures and makes no paid calls. Each picture in a real run is one paid vision call, and the run stops at `--max-cost-usd`.
+
+## Where the bird detector comes from
+
+There is no ready-made chicken counter that Flockence may simply download and sell with. One is made in four steps:
+
+1. **Start from a general detector that is free for commercial use.** RT-DETRv2 and RF-DETR (sizes Nano to Large) are both Apache 2.0. ChickenVerse's own authors used a ChickenDet-trained RT-DETRv2 to find birds for ChickenAct, so it is known to work on broilers.
+2. **Teach it chickens:**
+   - with PIO (CC BY 4.0, allowed now)
+   - with the farm's own labelled pictures from Farm Vision → Accuracy
+   - with ChickenVerse, if the authors give commercial permission
+3. **Train on a rented graphics card** for a few hours, then copy the resulting weights file to the detector machine (`DETECTOR_WEIGHTS`).
+4. **Measure before switching on:**
+   - run the PIO test split
+   - compare against the farm's labelled checks in Farm Vision → Accuracy
+   - only then turn on `VISION_DETECTOR`
+
+**Model licence:** `services/detector` and `scripts/train-bird-detector.py` use RF-DETR (`rfdetr` 1.12.1, Apache 2.0) since 28 Nov 2026. That replaced ultralytics YOLO, which is AGPL-3.0. Install plain `rfdetr`, never `rfdetr[plus]`; the XL, 2XL and smallest sizes carry Roboflow's platform licence.
+
+**Training run, step by step** (on a rented graphics card; a few hours for PIO):
+
+1. **Rent a machine** with an NVIDIA card of 16 GB or more and Python 3.10 or later.
+2. **Get the code and packages:**
+   ```sh
+   git clone https://github.com/Darkside246/flockence.git
+   pip install -r flockence/services/detector/requirements.txt
+   ```
+3. **Download and unpack PIO** (`data.rar`, 1.5 GB) from Zenodo 10.5281/zenodo.16686320:
+   ```sh
+   sudo apt install libarchive-tools
+   bsdtar -xf data.rar -C /data/pio
+   ```
+4. **Train on PIO:**
+   ```sh
+   python3 flockence/scripts/train-bird-detector.py --out runs/birds --dataset PIO=yolo:/data/pio/data --epochs 60
+   ```
+   Add `--dataset CHICKENVERSE=coco:<instances_Train.json>:<images/Train> --chickenverse-commercial-licence` once the authors' written permission arrives.
+5. **Read `runs/birds/report.json`** for the count error on the held-out pictures.
+6. **Copy the weights** (`runs/birds/train/checkpoint_best_total.pth`) to the detector machine and set `DETECTOR_WEIGHTS` there.
+
 ## Not done yet
 
 - No dataset has been downloaded into Flockence's production systems, and no model has been trained.
+- The PIO test has not been run on the VPS yet. A local dry run stopped because the PC's disk was full, so it was not verified end to end; the file pairing and counting are unit-tested on PIO's real layout.
 - The licences above are as listed on their pages and are not legal advice.
 - The new checklist, earlier-picture comparison and still-bird flag have not yet been measured on real farm pictures.

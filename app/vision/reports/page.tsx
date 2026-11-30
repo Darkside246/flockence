@@ -43,7 +43,7 @@ export default function VisionReportsPage() {
   return <div className="shell">
     <header className="topbar"><div className="brand"><div><h1>Vision reports</h1><p>Every check, quick to scan; open one for the full report.</p></div></div></header>
     <Nav />
-    <main className="main">
+    <main id="main" tabIndex={-1} className="main">
       <p><a href="/vision">← Back to Farm Vision</a></p>
       {error && <p role="alert" className="notice">{error}</p>}
       {!items && !error && <p>Loading reports…</p>}

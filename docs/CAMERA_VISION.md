@@ -331,10 +331,13 @@ behaviour against the right target for their age.
 
 ## Bird counter (Vision Intelligence phase 2, 2026-11-27): built, switched off
 
-- A separate detector service (`services/detector`, FastAPI + an ultralytics YOLO model) finds each bird in a picture
+- A separate detector service (`services/detector`, FastAPI + an RF-DETR model, Apache 2.0) finds each bird in a picture
   and returns boxes. It runs on its own machine (ideally with a graphics card), so counting scales apart from the web
-  app. Train it with `scripts/train-bird-detector.py` on PIO (CC BY 4.0) and the farm's own labelled pictures;
-  ChickenVerse only with `--chickenverse-commercial-licence`. The report lists each dataset's credit.
+  app.
+- **Training:** train it with `scripts/train-bird-detector.py` on PIO (CC BY 4.0) and the farm's own labelled pictures. ChickenVerse is added only with `--chickenverse-commercial-licence`, once the authors' written permission is in hand.
+- **Crowded pens:** the model is built to find up to 1,000 birds in one picture (`--max-birds`).
+- **Report:** gives each dataset's credit and the count error on the held-out pictures.
+- **Why RF-DETR:** it replaced ultralytics YOLO on 28 Nov 2026, because YOLO is AGPL-3.0. Only the Apache 2.0 sizes, Nano to Large, are used.
 - **Off until set up.** It runs only when the server has `VISION_DETECTOR=on`, `DETECTOR_URL` (https, or http on this
   machine) and `DETECTOR_TOKEN` (32+ characters), and the owner has switched it on for the farm (Cameras → Vision →
   Bird counter).
@@ -348,8 +351,9 @@ To switch it on later, on the detector machine:
 
 ```sh
 pip install -r services/detector/requirements.txt
-python3 scripts/train-bird-detector.py --out runs/birds --dataset PIO=/data/pio/annotations.json:/data/pio/images
-DETECTOR_TOKEN=<secret> DETECTOR_WEIGHTS=runs/birds/train/weights/best.pt uvicorn app:app --app-dir services/detector --host 127.0.0.1 --port 8090
+# PIO's data.rar unpacked so /data/pio/data holds images/<split> and labels/<split>
+python3 scripts/train-bird-detector.py --out runs/birds --dataset PIO=yolo:/data/pio/data --epochs 60
+DETECTOR_TOKEN=<secret> DETECTOR_WEIGHTS=runs/birds/train/checkpoint_best_total.pth uvicorn app:app --app-dir services/detector --host 127.0.0.1 --port 8090
 ```
 
 then on the Flockence server add `VISION_DETECTOR=on`, `DETECTOR_URL` and the same `DETECTOR_TOKEN` to the settings.
