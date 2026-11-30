@@ -6,6 +6,7 @@ import { DashboardSettings } from "@/components/dashboard-settings";
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { SettingsCameraProviders } from "@/components/settings-camera-providers";
+import { DashboardCameraChoice } from "@/components/dashboard-camera-choice";
 import { FarmDeletionCard } from "@/components/farm-deletion-card";
 import { SettingsEmailTemplates } from "@/components/settings-email-templates";
 import { useSession } from "@/components/auth-gate";
@@ -194,7 +195,7 @@ export default function SettingsPage() {
         <div className="quick"><Link href="/settings/plan" className="button">View plan and devices</Link><a href="#cameras" className="button">Set up cameras</a></div>
       </section>}
 
-      {section === "cameras" && <SettingsCameraProviders />}
+      {section === "cameras" && <><SettingsCameraProviders /><DashboardCameraChoice /></>}
 
       {section === "email" && <SettingsEmailTemplates />}
 
