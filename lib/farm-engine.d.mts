@@ -1,10 +1,12 @@
 export type ValueStatus = "MEASURED" | "RECORDED" | "CALCULATED" | "CALCULATED_PARTIAL" | "ESTIMATED" | "FORECAST" | "UNVERIFIED" | "MISSING";
-export type BirdEventType = "ADDITION" | "MORTALITY" | "CULL" | "SLAUGHTER" | "MISSING" | "TRANSFER_IN" | "TRANSFER_OUT";
+export type BirdEventType = "ADDITION" | "MORTALITY" | "CULL" | "SLAUGHTER" | "MISSING" | "TRANSFER_IN" | "TRANSFER_OUT"
+  | "LIVE_SALE" | "HOUSEHOLD" | "LINEAGE_OUT" | "LINEAGE_IN" | "FARM_TRANSFER_OUT" | "FARM_TRANSFER_IN" | "SLAUGHTER_RETURN";
 export type BirdEvent = { type: BirdEventType | string; quantity: number; date: string | Date; createdAt?: string | Date; house?: string | null; fromHouse?: string | null; toHouse?: string | null };
 export type HeadCount = { count: number; date: string | Date; createdAt?: string | Date };
 export type BalanceStep = { label: string; change: number; balance: number; date: string | null };
 export type BirdBalance = {
   ok: boolean; error?: string; status?: ValueStatus; opening?: number; additions?: number; mortality?: number; culls?: number; slaughtered?: number; missing?: number; transfers?: number;
+  liveSales?: number; household?: number; lineageOut?: number; lineageIn?: number; farmTransfersOut?: number; farmTransfersIn?: number; slaughterReturns?: number;
   bookBalance?: number; live?: number; unaccounted?: number;
   lastHeadCount?: { date: string; counted: number; expected: number; unaccounted: number } | null;
   observations?: { date: string; counted: number; expected: number; unaccounted: number }[];
