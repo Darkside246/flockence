@@ -99,7 +99,28 @@ The proposal's "Phase 1 and 2" largely exists. It must be extended, not rebuilt.
     - **Government:** no buyer or partner has been identified. BARMIS already covers marketplace and farm management on paper.
     - **Positioning:** a data and technology partner to BARMIS and the census, not a rival registry.
     - **First step:** before a national build, a letter of intent or a pilot agreement with the Ministry or the Barbados Agricultural Development and Marketing Corporation, plus a written methodology the statistical service has seen.
-15. **Census status could not be checked.** The GIS Barbados announcement about the 2025 census pilot blocked automated reading on 2026-11-30. BARMIS's own page lists the marketplace as phase one, and market information and farm management as phase two, with no dates or API. Verify both with the Ministry before positioning against them.
+15. **The census (from the Ministry's fact sheet and the GIS notice the owner supplied).**
+    - **Status:** the 2025 Census of Agriculture pilot ran 14 to 17 July 2025, to test the questionnaire and IT before
+      the full national count. The last census was in 1989. The FAO supports it; the Ministry (or statistical office)
+      runs it.
+    - **Confidentiality:** answers are confidential, published only in aggregate, and "never shared nor sold". So
+      Flockence will never receive census data, and census lists cannot be used to measure Flockence's coverage.
+      Coverage has to be measured against published census totals once they appear, by parish and type of holding.
+    - **It is compulsory.** Refusing or giving wrong information is an offence. The questions overlap with what
+      Flockence already records:
+      - animals by age and sex
+      - animal housing capacity
+      - buildings and their condition
+      - land use
+      - household and employee labour
+    - **The opportunity:** a "census-ready farm summary" that a farmer can print or show the enumerator, built from
+      their own records. It is useful on day one, needs no data sharing, and supports the Ministry's census rather than
+      competing with it.
+    - **Position:** the census is the national structural snapshot every ten years. Flockence is the continuous
+      operational record in between. Results and the full-rollout date still need confirming with the Ministry
+      (535-5100).
+    - **BARMIS:** its page lists the marketplace as phase one, and market information and farm management as phase
+      two, with no dates or API.
 
 ### D. Problems with the build prompt itself
 
@@ -138,6 +159,8 @@ Three milestones, each one PR, each shippable on its own behind `AGRIDATA_ENABLE
   - what would be suppressed if shared
   - This view is useful to the farmer on day one.
 - **Aggregation library:** count and dominance suppression, publication delay, a participant-versus-national label and a methodology version, with tests. It is used by an admin-only preview, not published.
+
+**Also early, needing no sharing:** a census-ready farm summary for each farm, built from its own records (see 2C, point 15).
 
 **Not in the first release:**
 - import and foreign-exchange data
@@ -225,4 +248,5 @@ docs/AGRIDATA_EXCHANGE_BRIEF.md "Status" listing done, not done, and decisions o
 - 2026-11-30: brief written. Nothing built.
 - **Legal:** review not started.
 - **Ministry:** not contacted.
-- **Census:** the 2025 census status is not verified.
+- **Census:** pilot held July 2025 (Ministry fact sheet and GIS notice). Full rollout date and results not yet confirmed.
+- **Milestone 1a:** PR #99.
