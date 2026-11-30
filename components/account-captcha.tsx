@@ -9,13 +9,25 @@ type Recaptcha = {
   execute?: (siteKey: string, options: { action: CaptchaAction }) => Promise<string>;
   render: (element: HTMLElement, options: {
     sitekey: string;
-    size: "compact";
+    size: "normal" | "compact";
+    theme: "light" | "dark";
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": () => void;
   }) => number;
   reset: (id: number) => void;
 };
+
+/** Dark when the page's own surface colour is dark, so the box matches the chosen Flockence theme. */
+function pageTheme(): "light" | "dark" {
+  try {
+    const colour = getComputedStyle(document.documentElement).getPropertyValue("--bg-surface").trim() || getComputedStyle(document.body).backgroundColor;
+    const hex = colour.match(/^#([0-9a-f]{6})/i)?.[1];
+    const rgb = hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : (colour.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    if (rgb.length < 3) return "light";
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 128 ? "dark" : "light";
+  } catch { return "light"; }
+}
 
 function recaptcha() {
   return (window as Window & { grecaptcha?: Recaptcha }).grecaptcha;
@@ -44,7 +56,9 @@ export function useAccountCaptcha(siteKey: string | null, mode: CaptchaMode, act
     try {
       captchaWidget.current = widget.render(captchaElement.current, {
         sitekey: siteKey ?? "",
-        size: "compact",
+        // The wide box (304 x 78) lines up with the form fields; the square "compact" one did not.
+        size: "normal",
+        theme: pageTheme(),
         callback: (response) => { setCaptchaToken(response); setCaptchaError(""); },
         "expired-callback": () => setCaptchaToken(""),
         "error-callback": captchaUnavailable,
@@ -100,7 +114,7 @@ export function useAccountCaptcha(siteKey: string | null, mode: CaptchaMode, act
   const renderParam = mode === "v3" ? encodeURIComponent(siteKey ?? "") : "explicit";
   const widget = siteKey === null ? null : <>
     {siteKey && <>
-      {mode === "v2" && <div ref={captchaElement} />}
+      {mode === "v2" && <div className="auth-captcha"><div ref={captchaElement} className="auth-captcha-box" /></div>}
       <Script src={`https://www.google.com/recaptcha/api.js?render=${renderParam}`} onReady={waitForCaptcha} onError={captchaUnavailable} />
     </>}
     {(!siteKey || captchaError) && <p className="auth-message auth-error" role="alert">{captchaError || "Account security check is temporarily unavailable."}</p>}
