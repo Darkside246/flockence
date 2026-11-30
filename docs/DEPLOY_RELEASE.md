@@ -17,6 +17,7 @@ the final switch.
    3. `add-feed-water-eggs.sql`
    4. `add-suppliers-feed-catalogue.sql`
    5. `add-vision-findings.sql` (from Vision Intelligence phase 1)
+   6. `add-record-integrity.sql` (AgriData 1a: provenance, and cancelled records kept in `VoidedRecord`)
 
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
    also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary.

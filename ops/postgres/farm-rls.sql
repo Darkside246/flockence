@@ -35,6 +35,7 @@ BEGIN
       ('CameraPenLink', 'farmId', NULL),
       ('BirdMovement', 'farmId', NULL),
       ('WaterReading', 'farmId', NULL),
+      ('VoidedRecord', 'farmId', NULL),
       ('FeedProduct', 'farmId', NULL),
       ('FeedProductSupplier', 'farmId', NULL),
       ('FeedMeasure', 'farmId', NULL),

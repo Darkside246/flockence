@@ -220,6 +220,7 @@ model Farm {
   inventoryMovements InventoryMovement[]
   manureRecords ManureRecord[]
   visionMedia VisionMedia[]
+  voidedRecords VoidedRecord[]
   eggCollections EggCollection[]
   eggPackRuns EggPackRun[]
   layerStageEvents LayerStageEvent[]
@@ -476,6 +477,8 @@ model MortalityEvent {
   notes String?
   /// Set when the quantity or kind was corrected; the before/after is in AuditLog.
   correctedAt DateTime?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   createdAt DateTime @default(now())
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   @@index([batchId, date])
@@ -492,6 +495,8 @@ model FeedPurchase {
   quantityBags Decimal @db.Decimal(10,3)
   unitCostMinor Int
   supplierId String?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   batch Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
   supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
@@ -520,6 +525,8 @@ model FeedUsage {
   penId String?
   costMinor Int
   note String?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   createdAt DateTime @default(now())
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   @@index([batchId, date])
@@ -622,6 +629,8 @@ model SlaughterEvent {
   dressedDefinition String?
   chillingCompletedAt DateTime?
   notes String?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   processingOutputs ProcessingOutput[]
   transportEvents TransportEvent[]
@@ -1334,4 +1343,23 @@ model CameraPenLink {
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, cameraName, fromAt])
   @@index([farmId, penId, fromAt])
+}
+
+/// A farm record cancelled because it was entered by mistake. The record is moved here whole (snapshot), with who
+/// cancelled it, when and why, so every total that reads the live tables stays right and nothing is lost.
+/// entity: MortalityEvent, FeedPurchase or FeedUsage (lib/record-integrity-rules.mjs VOIDABLE).
+model VoidedRecord {
+  id String @id @default(cuid())
+  farmId String
+  entity String
+  entityId String
+  batchId String?
+  /// The record as it was, as JSON (Decimal values as strings, dates as ISO text).
+  snapshot Json
+  reason String
+  voidedByUserId String?
+  voidedAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([farmId, entity, entityId])
+  @@index([farmId, voidedAt])
 }

@@ -3,6 +3,7 @@ import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { feedLabel } from "@/lib/feed-catalogue";
+import { wasVoided } from "@/lib/record-void";
 
 /**
  * A feed purchase: bags of a size, at a price per bag. How feed is bought is kept apart from how it is used: buying
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
     if (id) {
       const again = await prisma.feedPurchase.findUnique({ where: { id } });
       if (again) return NextResponse.json({ ...again, repeated: true });
+      // A replay of a purchase that was since cancelled must not bring it back.
+      if (await wasVoided(prisma, "FeedPurchase", id)) return NextResponse.json({ error: "This purchase was cancelled after it was saved, so it was not added again." }, { status: 409 });
     }
     const row = await prisma.$transaction(async tx => {
       const created = await tx.feedPurchase.create({ data: { ...(id ? { id } : {}), farmId, batchId: input.batchId || null, date: new Date(input.date), feedType, feedProductId: product?.id ?? null, bagSizeKg, quantityBags, unitCostMinor, supplierId: input.supplierId || null } });
