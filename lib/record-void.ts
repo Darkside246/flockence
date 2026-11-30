@@ -7,8 +7,12 @@ import { snapshotOf, voidReason, voidRefusal, type VoidableEntity } from "@/lib/
 
 type Tx = Prisma.TransactionClient;
 
+export type VoidCode = "NOT_VOIDABLE" | "BAD_ID" | "DAILY_CHECK" | "REASON" | "NOT_FOUND" | "LEDGER";
+
+// No constructor parameter properties: the database tests run this file with Node's type stripping, which refuses them.
 export class VoidError extends Error {
-  constructor(public code: "NOT_VOIDABLE" | "BAD_ID" | "DAILY_CHECK" | "REASON" | "NOT_FOUND" | "LEDGER", message?: string) { super(message ?? code); }
+  code: VoidCode;
+  constructor(code: VoidCode, message?: string) { super(message ?? code); this.code = code; }
 }
 
 /**
