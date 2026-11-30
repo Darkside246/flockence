@@ -124,3 +124,15 @@ html[data-theme] .shell .dash .cx-kpi .cx-foot { grid-column: 1 / -1; font-size:
 
 /* Crystal uppercases every table heading; row headers in data tables are names, not labels. */
 html[data-theme] .main .ds-table tbody th { text-transform: none; letter-spacing: 0; font-size: var(--text-sm); }
+
+/* Settings → Dashboard: one tick card per camera, in an even grid. */
+.dash-cam-choices { margin: 8px 0 0; padding: 14px 16px 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); display: grid; gap: 10px; }
+.dash-cam-choices legend { padding: 0 6px; font-weight: 700; }
+.dash-cam-choices p { margin: 0; }
+.dash-cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.dash-cam-choice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; margin: 0; padding: 8px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); background: var(--ds-surface); cursor: pointer; }
+.dash-cam-choice.is-on { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
+.dash-cam-choice input { margin: 0; accent-color: var(--ds-accent); }
+.dash-cam-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; text-transform: uppercase; font-size: 13px; letter-spacing: 0.02em; }
+.dash-cam-source { padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--ds-border); background: var(--ds-surface); font-size: 11px; font-weight: 700; color: var(--ds-text-2); }
+.dash-cam-choices:disabled { opacity: 0.6; }

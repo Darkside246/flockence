@@ -10,7 +10,7 @@ const enc = encodeURIComponent;
 const time = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /** Real camera previews from the camera service. Never simulates footage and shows LIVE only for an active stream. */
-export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?: (s: CameraWallStatus) => void }) {
+export function CameraWall({ limit = 4, onStatus, hidden }: { limit?: number; onStatus?: (s: CameraWallStatus) => void; hidden?: string[] }) {
   const [cams, setCams] = useState<Cam[] | null>(null);
   const [error, setError] = useState("");
   const [stamp, setStamp] = useState(() => Date.now());
@@ -37,7 +37,9 @@ export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?:
 
   useEffect(() => { void load(); }, [load]);
 
-  const shown = (cams ?? []).slice(0, limit);
+  // Cameras the owner chose to keep off the dashboard (Settings → Dashboard) are left out here, not on the Cameras page.
+  const visible = (cams ?? []).filter((c) => !hidden?.includes(c.name));
+  const shown = visible.slice(0, limit);
 
   return <div>
     <div className="cx-section-head">
@@ -50,6 +52,7 @@ export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?:
     {error && <div className="card cx-empty" role="status"><strong>Cameras unavailable</strong>{error} Start the camera service, then press Refresh.</div>}
     {!error && cams === null && <div className="cx-cams" role="status" aria-busy="true" aria-label="Connecting to cameras">{[0, 1, 2, 3].slice(0, limit).map((i) => <div key={i} className="card cx-cam cx-skel" />)}</div>}
     {!error && cams?.length === 0 && <div className="card cx-empty"><strong>No cameras connected</strong>Add a network (RTSP) camera or connect a Blink account on the Cameras page.</div>}
+    {!error && (cams?.length ?? 0) > 0 && visible.length === 0 && <div className="card cx-empty"><strong>Every camera is hidden from the dashboard</strong>Choose which cameras show here in Settings → Dashboard. They stay on the Cameras page.</div>}
     {shown.length > 0 && <div className="cx-cams">
       {shown.map((c) => <Link key={c.name} className="card cx-cam" href={`/cameras?camera=${enc(c.name)}`} aria-label={`Open ${c.name}`}>
         {!failed[c.name] && !loadedAt[c.name] && <div className="cx-cam-wait cx-skel" aria-hidden="true" />}
@@ -65,6 +68,6 @@ export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?:
         </div>
       </Link>)}
     </div>}
-    {(cams?.length ?? 0) > limit && <p className="cx-sub" style={{ marginTop: 10 }}>{(cams?.length ?? 0) - limit} more on the Cameras page.</p>}
+    {visible.length > limit && <p className="cx-sub" style={{ marginTop: 10 }}>{visible.length - limit} more on the Cameras page.</p>}
   </div>;
 }

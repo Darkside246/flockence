@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ensureFarm, currentFarmId } from "@/lib/operations";
 import { authError, requireCurrentUser, currentUserOrRoleResponse } from "@/lib/current-user";
-import { farmPreferenceKeys, isFarmPreferenceKey } from "@/lib/farm-preferences";
+import { farmPreferenceKeys, isFarmPreferenceKey, isNameList } from "@/lib/farm-preferences";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -19,6 +19,7 @@ const updatesSchema = z.object({
 });
 
 function validValue(key: string, value: string) {
+  if (key === "dashboard_hidden" || key === "dashboard_cameras_hidden") return isNameList(value);
   if (key === "weather_location_name") return true;
   if (key === "weather_latitude" || key === "weather_longitude") {
     const limit = key === "weather_latitude" ? 90 : 180;
