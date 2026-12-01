@@ -83,7 +83,9 @@ export function Nav() {
   }
   const session = useSession();
   const canManage = session?.role === "OWNER" || session?.role === "MANAGER";
-  const visibleGroups = useMemo(() => [...groups, managementGroup(canManage)], [canManage]);
+  // AgriData movements (split/merge, farm transfers, feed counts) appear only when the server switches them on.
+  const movements = Boolean(session?.agridata) && canManage;
+  const visibleGroups = useMemo(() => [...groups.map(g => g.label === "Daily operations" && movements ? { ...g, items: [...g.items, ["Movements", "/movements", "trace"] as NavItem] } : g), managementGroup(canManage)], [canManage, movements]);
   const visibleItems = useMemo(() => visibleGroups.flatMap(group => group.items), [visibleGroups]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
