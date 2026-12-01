@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { prisma } from "@/lib/prisma";
 import { verifyOriyaSignature } from "@/lib/oriya-link.mjs";
-import { runAsFarm } from "@/lib/farm-scope";
-import { platformSecret, saveFarmLink } from "@/lib/oriya-farm-link";
+import { platformSecret } from "@/lib/oriya-farm-link";
+import { FarmBindingError, provisionFarm } from "@/lib/oriya-farm-binding";
 import { readProvisionRequest } from "@/lib/oriya-account.mjs";
 
 export const runtime = "nodejs";
 
 /**
  * Oriya sets up a farm here (one account for Oriya and Flockence, 2026-11-02). Signed with the platform secret over
- * the exact body (5-minute window), each request id once, at most 10 a minute. Creates or renames the farm for the
- * Oriya business and keeps its link key (encrypted). Answers with the farm id only.
+ * the exact body (5-minute window), idempotent by business association, at most 10 a minute. Creates a new farm for the
+ * Oriya business and keeps its link key (encrypted). Answers with verified business/farm IDs and a display link ID.
  */
 export async function POST(request: Request) {
   const secret = platformSecret();
@@ -26,17 +25,9 @@ export async function POST(request: Request) {
   try { body = JSON.parse(raw.toString("utf8")); } catch { return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 }); }
   const ask = readProvisionRequest(body);
   if (!ask) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
-  return runAsFarm(ask.farmId, async () => {
-    // Each setup request once (kept per farm).
-    const seen = await prisma.setting.findUnique({ where: { farmId_key: { farmId: ask.farmId, key: `ORIYA_PROVISION::${ask.requestId}` } } }).catch(() => null);
-    if (seen) return NextResponse.json({ error: "ALREADY_RECEIVED" }, { status: 409 });
-    await prisma.farm.upsert({ where: { id: ask.farmId }, create: { id: ask.farmId, name: ask.farmName, currency: "BBD" }, update: { name: ask.farmName } });
-    await prisma.setting.create({ data: { farmId: ask.farmId, key: `ORIYA_PROVISION::${ask.requestId}`, value: new Date().toISOString() } });
-    await prisma.setting.upsert({
-      where: { farmId_key: { farmId: ask.farmId, key: "ORIYA_BUSINESS_ID" } },
-      create: { farmId: ask.farmId, key: "ORIYA_BUSINESS_ID", value: ask.businessId }, update: { value: ask.businessId },
-    });
-    if (!(await saveFarmLink(ask.link))) return NextResponse.json({ error: "NOT_SET_UP" }, { status: 503 });
-    return NextResponse.json({ farmId: ask.farmId }, { status: 201, headers: { "Cache-Control": "no-store" } });
-  });
+  try {
+    return NextResponse.json(await provisionFarm(ask), {status: 200, headers: {"Cache-Control": "no-store"}});
+  } catch (error) {
+    return NextResponse.json({error: error instanceof FarmBindingError ? error.message : "SETUP_FAILED"}, {status: 409, headers: {"Cache-Control": "no-store"}});
+  }
 }

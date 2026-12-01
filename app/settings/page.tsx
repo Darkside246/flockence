@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { OriyaConnection } from "@/components/oriya-connection";
 import { FeedSettings } from "@/components/feed-settings";
 import { DashboardSettings } from "@/components/dashboard-settings";
 import Link from "next/link";
@@ -127,6 +128,7 @@ export default function SettingsPage() {
       </nav>
       <div className="settings-content">
 
+      {(section === "account" || section === "farm") && <OriyaConnection />}
       {section === "account" && <section className="section card">
         <h2>Account &amp; security</h2>
         {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}

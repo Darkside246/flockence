@@ -26,8 +26,11 @@ export async function GET(request: Request) {
   const ip = accountClientIp(request) || "unknown";
   const limit = await checkRateLimit("oriya-sso:start:" + ip, 30, 10 * 60_000);
   if (!limit.allowed) return NextResponse.json({ error: "Too many sign-in attempts. Please wait a few minutes." }, { status: 429 });
-  const attempt = newSignIn();
+  const businessId = new URL(request.url).searchParams.get("business_id");
+  if (businessId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(businessId)) return NextResponse.json({error: "INVALID_REQUEST"}, {status: 400});
+  const attempt = {...newSignIn(), ...(businessId ? {businessId} : {})};
   const target = new URL("/flockence/open", base);
+  if (businessId) target.searchParams.set("business_id", businessId);
   target.searchParams.set("state", attempt.state);
   target.searchParams.set("code_challenge", attempt.challenge);
   target.searchParams.set("code_challenge_method", "S256");
