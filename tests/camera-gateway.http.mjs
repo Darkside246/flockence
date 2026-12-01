@@ -297,13 +297,19 @@ try {
 
   const { collectOriyaCameraTemperatures, currentClimate, currentFlockCheck } = await import("../lib/oriya.ts");
   const { withProtectedFarmData } = await import("../lib/farm-database.ts");
+  const isolationFlocks = [];
   for (const [index, farmId] of farms.entries()) {
-    await runAsFarm(farmId, () => prisma.batch.create({
-      data: { farmId, name: "Isolation flock " + index, status: "ACTIVE", initialChicks: 20 + index, chickCostMinor: 0, startDate: new Date() },
-    }));
+    isolationFlocks.push(await runAsFarm(farmId, () => prisma.batch.create({
+      data: { farmId, name: "Isolation flock " + index, status: "ACTIVE", initialChicks: 20 + index, chickCostMinor: 0, startDate: new Date(Date.now() - 86_400_000) },
+    })));
   }
+  // Oriya's live-bird figure follows the flock ledger, bird movements included (AgriData 1b): +5 added, -3 sold live.
+  await runAsFarm(farms[0], async () => {
+    await prisma.birdMovement.create({ data: { batchId: isolationFlocks[0].id, date: new Date(Date.now() - 3_600_000), type: "ADDITION", quantity: 5 } });
+    await prisma.birdMovement.create({ data: { batchId: isolationFlocks[0].id, date: new Date(Date.now() - 1_800_000), type: "LIVE_SALE", quantity: 3, referenceType: "SALE_ITEM", reference: "oriya-test" } });
+  });
   const checks = await Promise.all(farms.map((farmId) => runAsFarm(farmId, () => currentFlockCheck("Test house"))));
-  assert.deepEqual(checks.map((check) => check.birds.alive), [20, 21]);
+  assert.deepEqual(checks.map((check) => check.birds.alive), [22, 21]);
   await assert.rejects(runAsFarm(farms[0], () => withProtectedFarmData("oriya", (tx) => tx.customer.findMany())), /permission denied|denied access/i);
   console.log("PostgreSQL RLS isolated customer writes and Oriya summary reads.");
 

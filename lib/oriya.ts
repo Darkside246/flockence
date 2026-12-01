@@ -14,7 +14,8 @@ import { loadReferenceFrame, saveReferenceFrame } from "@/lib/frame-store";
 import { pollSwitchbot, storeReadings } from "@/lib/thermometers";
 import { farmLinkConfig } from "@/lib/oriya-farm-link";
 import { camerasBelongToThisFarm } from "@/lib/camera-guard";
-import { reconcileLiveBirdsFromSnapshot } from "@/lib/poultry-metrics.mjs";
+import { birdBalance } from "@/lib/farm-engine.mjs";
+import { PROJECTION_PREFIX, toBirdEvents } from "@/lib/flock-ledger";
 
 /**
  * Flockence's side of "Oriya is the brain" (docs/ORIYA_LINK.md). Flockence collects the farm numbers and Blink
@@ -150,9 +151,10 @@ export async function currentFlockCheck(house: string) {
       where: { farmId: currentFarmId(), status: "ACTIVE" },
       select: {
         id: true, initialChicks: true, startDate: true,
-        birdCounts: { where: { date: { lte: now } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 1, select: { liveCount: true, date: true, createdAt: true } },
+        birdCounts: { where: { date: { lte: now } }, select: { liveCount: true, date: true, createdAt: true, note: true } },
         mortalityEvents: { select: { quantity: true, date: true, reason: true, createdAt: true } },
         slaughterEvents: { select: { sentQuantity: true, date: true, createdAt: true } },
+        birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } },
       },
     });
     const batchIds = batches.map((b) => b.id);
@@ -170,11 +172,16 @@ export async function currentFlockCheck(house: string) {
   let oldestDays: number | undefined;
   for (const batch of batches) {
     const dead = batch.mortalityEvents.reduce((sum, m) => sum + m.quantity, 0);
-    // The same count Flockence shows: the last head count (or the starting birds) minus deaths and birds sent since.
-    alive += reconcileLiveBirdsFromSnapshot(batch.initialChicks, batch.birdCounts[0] ?? null, [
-      ...batch.mortalityEvents.map((m) => ({ quantity: m.quantity, date: m.date, createdAt: m.createdAt })),
-      ...batch.slaughterEvents.map((e) => ({ quantity: e.sentQuantity, date: e.date, createdAt: e.createdAt })),
-    ], now) ?? Math.max(0, batch.initialChicks - dead);
+    // The same count Flockence shows (lib/flock-ledger.ts): placed and every recorded event (deaths, slaughter, birds
+    // added, sold live, household, transfers, splits and merges), with real head counts as observations. Before
+    // AgriData 1b this left out bird movements, so added, sold or transferred birds were missing from Oriya's figure.
+    const balance = birdBalance({
+      initialBirds: batch.initialChicks,
+      events: toBirdEvents(batch.mortalityEvents.map((m) => ({ ...m, kind: "DIED" })), batch.slaughterEvents, batch.birdMovements),
+      headCounts: batch.birdCounts.filter((c) => !c.note || (!c.note.startsWith(PROJECTION_PREFIX) && c.note !== "Initial count")).map((c) => ({ count: c.liveCount, date: c.date, createdAt: c.createdAt })),
+      asOf: now,
+    });
+    alive += balance.ok ? (balance.live as number) : Math.max(0, batch.initialChicks - dead);
     for (const m of batch.mortalityEvents) {
       if (m.date < since) continue;
       deaths += m.quantity;

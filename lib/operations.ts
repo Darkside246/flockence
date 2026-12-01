@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { snapshotMovements } from "@/lib/flock-ledger";
 import { DEFAULT_FARM_ID, currentFarmId, currentFarmIdOrNull } from "./farm-scope";
 import { alerts, farmScore } from "./insights";
 import { calculateIntervalFcr, calculateLiveBirdsAtDate, hasCompleteDailyFeedCoverage, reconcileLiveBirdsFromSnapshot, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
@@ -58,17 +59,20 @@ export async function dashboardData() {
   const active = batches.filter(batch => batch.status === "ACTIVE");
   const activeIds = active.map(b => b.id);
   // live birds only for the flocks still on the farm
-  const [snapshots, activeDeaths, activeSent] = activeIds.length ? await Promise.all([
+  const [snapshots, activeDeaths, activeSent, activeMoves] = activeIds.length ? await Promise.all([
     prisma.birdCount.findMany({ where: { batchId: { in: activeIds }, date: { lte: new Date() } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], distinct: ["batchId"] }),
     prisma.mortalityEvent.findMany({ where: { batchId: { in: activeIds } }, select: { batchId: true, quantity: true, date: true, createdAt: true } }),
     prisma.slaughterEvent.findMany({ where: { batchId: { in: activeIds } }, select: { batchId: true, sentQuantity: true, date: true, createdAt: true } }),
-  ]) : [[], [], []];
+    // Birds added, sold live, household, transfers, splits and merges (AgriData 1b), as the flock ledger counts them.
+    prisma.birdMovement.findMany({ where: { batchId: { in: activeIds }, voidedAt: null }, select: { batchId: true, type: true, quantity: true, date: true, createdAt: true } }),
+  ]) : [[], [], [], []];
   const liveCount = (batch: typeof batches[number]) => reconcileLiveBirdsFromSnapshot(
     batch.initialChicks,
     snapshots.find(s => s.batchId === batch.id) ?? null,
     [
       ...activeDeaths.filter(e => e.batchId === batch.id).map(event => ({ quantity: event.quantity, date: event.date, createdAt: event.createdAt })),
       ...activeSent.filter(e => e.batchId === batch.id).map(event => ({ quantity: event.sentQuantity, date: event.date, createdAt: event.createdAt })),
+      ...snapshotMovements(activeMoves.filter(m => m.batchId === batch.id)),
     ],
   ) ?? 0;
   const isLayer = (batch: typeof batches[number]) =>
@@ -100,13 +104,14 @@ export async function dashboardData() {
 }
 
 export async function batchSummary(id: string) {
-  const batch = await prisma.batch.findUnique({ where: { id }, include: { birdCounts: true, mortalityEvents: true, feedPurchases: true, feedUsage: true, beddingPurchases: true, expenses: true, slaughterEvents: true, weights: true, sales: true, householdUses: true, processingOutputs: true } });
+  const batch = await prisma.batch.findUnique({ where: { id }, include: { birdCounts: true, birdMovements: true, mortalityEvents: true, feedPurchases: true, feedUsage: true, beddingPurchases: true, expenses: true, slaughterEvents: true, weights: true, sales: true, householdUses: true, processingOutputs: true } });
   if (!batch) return null;
   const mortality = batch.mortalityEvents.reduce((s, x) => s + x.quantity, 0);
   const latestSnapshot = [...batch.birdCounts].filter(row => row.date <= new Date()).sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
   const movements = [
     ...batch.mortalityEvents.map(event => ({ quantity: event.quantity, date: event.date, createdAt: event.createdAt })),
     ...batch.slaughterEvents.map(event => ({ quantity: event.sentQuantity, date: event.date, createdAt: event.createdAt })),
+    ...snapshotMovements(batch.birdMovements.filter(m => m.voidedAt === null)),
   ];
   const survival = reconcileLiveBirdsFromSnapshot(batch.initialChicks, latestSnapshot, movements) ?? 0;
   const feedPurchase = batch.feedPurchases.reduce((s, x) => s + Number(x.quantityBags) * x.unitCostMinor, 0); const feedUsage = batch.feedUsage.reduce((s, x) => s + x.costMinor, 0); const feedCost = feedUsage || feedPurchase;

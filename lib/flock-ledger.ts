@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { birdBalance, type BirdEvent } from "./farm-engine.mjs";
+import { BIRD_EVENT_TYPES, birdBalance, type BirdEvent } from "./farm-engine.mjs";
 
 /**
  * The one place that works out how many birds a flock has, from the recorded events:
@@ -53,6 +53,15 @@ export function toBirdEvents(deaths: Death[], sent: Sent[], moves: Move[]): Bird
         ]
       : [{ type: m.type, quantity: m.quantity, date: m.date, createdAt: m.createdAt, house: m.toHouse ?? m.fromHouse }]),
   ];
+}
+
+/**
+ * Bird movements in the shape the snapshot helpers (reconcileLiveBirdsFromSnapshot, calculateLiveBirdsAtDate) take:
+ * house transfers are left out (the flock total does not change) and add: true marks birds joining the flock.
+ */
+export function snapshotMovements(moves: Array<{ type: string; quantity: number; date: Date; createdAt: Date }>) {
+  return moves.filter((m) => m.type !== "TRANSFER" && (BIRD_EVENT_TYPES as Record<string, number>)[m.type] !== undefined)
+    .map((m) => ({ quantity: m.quantity, date: m.date, createdAt: m.createdAt, add: (BIRD_EVENT_TYPES as Record<string, number>)[m.type] > 0 }));
 }
 
 /** Every bird event of a flock (no head counts), for figures that work out the population day by day. */

@@ -16,7 +16,12 @@ There is no second running total anywhere.
 - feed per bird and feed conversion (`lib/feed-ledger.ts`)
 - flock insights (`lib/flock-insights.ts`)
 
-Before 1b, feed per bird and flock insights each built their own population from additions only.
+- Oriya's farm summary (`lib/oriya.ts`, under its restricted database role, which can now read `BirdMovement`)
+- the dashboard's live birds and the flock summary (`lib/operations.ts`), and flock performance
+  (`lib/poultry-performance.ts`), through `snapshotMovements()`
+
+Before 1b, feed per bird and flock insights counted additions only. Oriya, the dashboard and flock performance counted
+deaths and slaughter only, with no bird movements at all.
 
 | Event | Record | Effect |
 | --- | --- | --- |
