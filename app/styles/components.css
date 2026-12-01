@@ -438,3 +438,60 @@
 .record-action { display: flex; justify-content: flex-end; text-align: right; }
 .record-action .button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
 @media (max-width: 640px) { .record-row { grid-template-columns: minmax(0, 1fr) auto; } .record-date { grid-column: 1 / -1; } }
+
+/* Platform console: AgriData partners and programmes. */
+.agri-admin { display: grid; gap: 14px; }
+.agri-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.agri-admin-grid .form { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); }
+.agri-datasets { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.agri-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.agri-actions .button { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+.agri-preview { display: grid; gap: 8px; }
+@media (max-width: 900px) { .agri-admin-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Farm Performance Intelligence: one card per flock, figures in an even grid, each saying how it was made. */
+.fpi { display: grid; gap: 14px; }
+.fpi-flock { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); }
+.fpi-flock header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fpi-flock h4 { margin: 0; }
+.fpi-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.fpi-figure { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); background: var(--ds-surface); }
+.fpi-figure strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.fpi-figure small { color: var(--ds-text-2); font-size: 12px; line-height: 1.4; }
+.fpi-figure.is-missing { background: var(--ds-surface-2); border-style: dashed; }
+.fpi-figure.is-assoc { border-color: color-mix(in srgb, var(--status-warning) 40%, var(--ds-border)); }
+.fpi-name { display: flex; justify-content: space-between; gap: 8px; color: var(--ds-text-2); font-size: 13px; font-weight: 600; }
+.fpi-level { padding: 0 8px; border-radius: var(--radius-pill); border: 1px solid var(--ds-border); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.fpi-trend { margin: 0; }
+.fpi-trend svg { width: 100%; height: 120px; display: block; }
+.fpi-line { fill: none; stroke: var(--ds-accent); stroke-width: 2; }
+.fpi-death { fill: var(--status-danger); opacity: 0.75; }
+.fpi-hot { fill: var(--status-warning); opacity: 0.12; }
+.fpi-trend figcaption { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--ds-text-2); font-size: 12px; }
+.fpi-key { display: inline-block; width: 12px; height: 8px; border-radius: 2px; vertical-align: middle; }
+.fpi-key.line { background: var(--ds-accent); }
+.fpi-key.death { background: var(--status-danger); }
+.fpi-key.hot { background: color-mix(in srgb, var(--status-warning) 30%, transparent); }
+.fpi-foot { margin: 0; font-size: 12px; }
+
+/* Flock cycles: warnings first, then one card per cycle with six headline figures and details on demand. */
+.fcy { display: grid; gap: 14px; }
+.fcy-warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fcy-warning { display: grid; gap: 2px; padding: 10px 14px; border-left: 4px solid var(--status-warning); border-radius: var(--radius-md); background: color-mix(in srgb, var(--status-warning) 10%, var(--ds-surface)); }
+.fcy-warning.is-urgent { border-left-color: var(--status-danger); background: color-mix(in srgb, var(--status-danger) 10%, var(--ds-surface)); }
+.fcy-warning small { color: var(--ds-text-2); }
+.fcy-list { display: grid; gap: 12px; }
+.fcy-cycle { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); }
+.fcy-cycle header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.fcy-cycle h4 { margin: 0; }
+.fcy-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.fcy-stats div { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); }
+.fcy-stats dt { color: var(--ds-text-2); font-size: 12px; }
+.fcy-stats dd { margin: 0; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fcy-more summary { cursor: pointer; font-weight: 600; }
+.fcy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 10px; align-items: start; }
+.fcy-grid caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+.fcy-grid > div { display: grid; gap: 12px; }
+@media (max-width: 1000px) { .fcy-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .fcy-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fcy-grid { grid-template-columns: minmax(0, 1fr); } }
+.fcy .mv-off { color: var(--status-warning); font-weight: 700; }
+.fcy .fd-total th, .fcy .fd-total td { font-weight: 800; }
