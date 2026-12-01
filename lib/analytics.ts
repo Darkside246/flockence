@@ -48,11 +48,14 @@ async function rebuildFlock(tx: Tx, farmId: string, batch: { id: string; initial
 /** Rebuilds the analysis area for active flocks and flocks closed in the last 120 days, when stale or when forced. */
 export async function rebuildAnalysisArea(force = false, now = new Date()) {
   const farmId = currentFarmId();
-  const flocks = await prisma.batch.findMany({ where: { farmId, OR: [{ status: "ACTIVE" }, { actualSlaughter: { gte: new Date(now.getTime() - 120 * DAY) } }, { updatedAt: { gte: new Date(now.getTime() - 120 * DAY) } }] }, select: { id: true, initialChicks: true, startDate: true, status: true, actualSlaughter: true } });
+  // Active flocks, and finished ones from the last two years (for cycle reports and comparisons with past flocks).
+  const flocks = await prisma.batch.findMany({ where: { farmId, OR: [{ status: "ACTIVE" }, { actualSlaughter: { gte: new Date(now.getTime() - 730 * DAY) } }, { updatedAt: { gte: new Date(now.getTime() - 730 * DAY) } }] }, select: { id: true, initialChicks: true, startDate: true, status: true, actualSlaughter: true } });
   let rebuilt = 0;
   for (const f of flocks) {
     const last = await prisma.flockDayFact.findFirst({ where: { batchId: f.id }, orderBy: { builtAt: "desc" }, select: { builtAt: true, version: true } });
-    if (!force && last && last.version === FLOCK_DAY_VERSION && now.getTime() - last.builtAt.getTime() < REBUILD_AFTER_MS) continue;
+    // A finished flock's records rarely change: built once (Recalculate forces it). An active one every 6 hours.
+    const fresh = last && last.version === FLOCK_DAY_VERSION && (f.status !== "ACTIVE" || now.getTime() - last.builtAt.getTime() < REBUILD_AFTER_MS);
+    if (!force && fresh) continue;
     rebuilt += await prisma.$transaction((tx) => rebuildFlock(tx, farmId, f, now), { timeout: 60_000 });
   }
   return { flocks: flocks.length, daysRebuilt: rebuilt };

@@ -6,6 +6,7 @@ import { runPeopleRetention } from "@/lib/vision-people";
 import { runDueFarmDeletions } from "@/lib/farm-deletion";
 import { visionStorageDir } from "@/lib/vision-inspection";
 import { runAllFarmAlerts } from "@/lib/farm-alerts";
+import { runAllWeather } from "@/lib/weather";
 
 export const runtime = "nodejs";
 export const maxDuration = 900;
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   const given = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
   const digest = (value: string) => createHash("sha256").update(value).digest();
   if (!timingSafeEqual(digest(given), digest(expected))) return NextResponse.json({ error: "Not allowed." }, { status: 401, headers });
+  // Outside weather for farms that pinned their location, at most hourly (AgriData 1e), for the analysis area.
+  const weather = await runAllWeather().catch(() => ({ farms: 0, fetched: 0 }));
   const results = await runVisionRounds();
   const dailyReports = await runDailyReports().catch((error) => [{ farmId: "*", sent: 0, skipped: `error: ${error instanceof Error ? error.name : "unknown"}` }]);
   // Farm alerts from the farm's own records (missed checks, low feed, withdrawals...), for people who ticked Farm alerts.
@@ -30,5 +33,5 @@ export async function POST(request: Request) {
   const peopleRemoved = await runPeopleRetention().catch(() => 0);
   // Farms whose 30-day deletion grace period is over (lib/farm-deletion.ts).
   const farmDeletions = await runDueFarmDeletions(visionStorageDir()).catch(() => []);
-  return NextResponse.json({ farms: results.length, results, dailyReports, farmAlerts, peopleRemoved, farmDeletions }, { headers });
+  return NextResponse.json({ farms: results.length, results, weather, dailyReports, farmAlerts, peopleRemoved, farmDeletions }, { headers });
 }

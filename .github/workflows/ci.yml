@@ -81,6 +81,7 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/ledger-gaps.db.mjs 2>&1 | tee ci-ledger-gaps.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/data-sharing.db.mjs 2>&1 | tee ci-data-sharing.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/analytics.db.mjs 2>&1 | tee ci-analytics.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/flock-cycle.db.mjs 2>&1 | tee ci-flock-cycle.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/studio.db.mjs 2>&1 | tee ci-studio.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs 2>&1 | tee ci-official.log
 
@@ -150,6 +151,7 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/ledger-gaps.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/data-sharing.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/analytics.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/flock-cycle.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/studio.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-gateway.http.mjs
