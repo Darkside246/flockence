@@ -7,6 +7,7 @@ import { BlinkSettings } from "@/components/blink-settings";
 import { CameraGateways } from "@/components/camera-gateways";
 import { WyzeLiveCameras } from "@/components/wyze-live-view";
 import { BlinkConnectCard, NetworkCameraSetup, cameraApi as api, cameraJson as json, type Camera, type Status } from "@/components/camera-connection-controls";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Clip = { id: string; camera: string; source: "blink" | "rtsp" | "import" | "archive"; createdAt: string; media: string; thumbnail: string | null };
 type Provider = "blink" | "wyze" | "network";
@@ -265,7 +266,7 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
     try { localStorage.setItem("flockence.clips.autoNext", on ? "1" : "0"); } catch { /* storage unavailable */ }
   }
   async function removeImported(clip: Clip) {
-    if (!confirm(`Remove this imported clip from ${clip.camera}? The file is deleted from this farm's storage.`)) return;
+    if (!(await confirmBox({ title: "Remove this clip?", detail: `The imported clip from ${clip.camera} is deleted from this farm's storage.`, confirm: "Remove clip", danger: true }))) return;
     try { await json(api(clip.media), { method: "DELETE" }); setPlaying(null); setRefresh((n) => n + 1); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not remove the clip"); }
   }

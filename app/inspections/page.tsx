@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth-gate";
 import { Nav } from "@/components/nav";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Inspection = {
   id: string;
@@ -38,7 +39,7 @@ export default function InspectionsPage() {
   }, []);
 
   async function removePhoto(id: string) {
-    if (removing || !window.confirm("Remove the inspection photo? The written inspection will stay in farm history.")) return;
+    if (removing || !(await confirmBox({ title: "Remove the inspection photo?", detail: "The written inspection stays in farm history.", confirm: "Remove photo", danger: true }))) return;
     setRemoving(true);
     setPhotoNotice("");
     try {
