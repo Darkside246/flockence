@@ -6,6 +6,7 @@ import { runPeopleRetention } from "@/lib/vision-people";
 import { runDueFarmDeletions } from "@/lib/farm-deletion";
 import { visionStorageDir } from "@/lib/vision-inspection";
 import { runAllFarmAlerts } from "@/lib/farm-alerts";
+import { runAllSensorPolls } from "@/lib/sensor-accounts";
 import { runAllWeather } from "@/lib/weather";
 
 export const runtime = "nodejs";
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
   const given = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
   const digest = (value: string) => createHash("sha256").update(value).digest();
   if (!timingSafeEqual(digest(given), digest(expected))) return NextResponse.json({ error: "Not allowed." }, { status: 401, headers });
+  // Govee and SensorPush thermometers connected in Settings → Devices, read first so the round sees fresh temperatures.
+  const sensors = await runAllSensorPolls().catch(() => ({ farms: 0, stored: 0 }));
   // Outside weather for farms that pinned their location, at most hourly (AgriData 1e), for the analysis area.
   const weather = await runAllWeather().catch(() => ({ farms: 0, fetched: 0 }));
   const results = await runVisionRounds();
@@ -33,5 +36,5 @@ export async function POST(request: Request) {
   const peopleRemoved = await runPeopleRetention().catch(() => 0);
   // Farms whose 30-day deletion grace period is over (lib/farm-deletion.ts).
   const farmDeletions = await runDueFarmDeletions(visionStorageDir()).catch(() => []);
-  return NextResponse.json({ farms: results.length, results, weather, dailyReports, farmAlerts, peopleRemoved, farmDeletions }, { headers });
+  return NextResponse.json({ farms: results.length, results, sensors, weather, dailyReports, farmAlerts, peopleRemoved, farmDeletions }, { headers });
 }

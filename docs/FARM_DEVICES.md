@@ -47,3 +47,27 @@ python3 scripts/push-camera-frame.py --token-file /etc/flockence/camera.token --
 ```
 
 Start with official camera firmware. The go2rtc pilot still requires testing the exact model and software artifact on the farm. The old docker-wyze-bridge image and firmware mirrors are outside this integration.
+
+## Govee and SensorPush accounts (Settings → Devices, 2026-11-30)
+
+Owners connect their own sensor account in the app; nothing goes in `.env`.
+
+- **Govee:** the owner's own API key from the Govee Home app (Profile → Settings → About Us → Apply for API Key; Govee
+  emails it). This is the Govee Developer Platform API (`openapi.api.govee.com`). Govee has no sign-in for outside
+  apps; the Govee app's private email login (used by projects such as govee2mqtt and homebridge-govee) is not used,
+  because it is undocumented and Govee can block it at any time.
+- **SensorPush:** the owner's SensorPush email and password, through SensorPush's official Gateway Cloud API
+  (`api.sensorpush.com`). The account must have signed in once at dashboard.sensorpush.com to accept SensorPush's terms.
+- **Sensors:** Flockence lists the account's thermometers, and the owner ticks which to read.
+- **Polling:** the server's 10-minute timer (`flockence-vision-rounds.timer`) reads them at most every 5 minutes per
+  farm. Opening Settings → Devices, or pressing "Save and read now", reads them as well.
+- **Where readings go:** into `ThermometerReading` (source `GOVEE` or `SENSORPUSH`), alongside SwitchBot. Flock
+  insights, Farm Vision and Oriya read from there.
+- **Units:** both APIs report °F, which is converted to °C. Govee gives no reading time, so a Govee reading is stamped
+  when it is read.
+- **Storage:** the key, password and token are kept encrypted per farm (AES-256-GCM, key derived from `AUTH_SECRET`) in
+  `Setting` under `SENSOR_ACCOUNT_V1::<provider>`, and are never sent back to the browser.
+- **Limits:**
+  - Govee allows 30 state requests per minute per device.
+  - SensorPush allows one request per minute.
+  - Each poll makes one request per Govee sensor, and one request in total for SensorPush.
