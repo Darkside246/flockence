@@ -224,6 +224,8 @@ model Farm {
   flockLineages FlockLineage[]
   farmTransfers FarmTransfer[]
   feedStockCounts FeedStockCount[]
+  flockDayFacts FlockDayFact[]
+  sharingConsents SharingConsent[]
   eggCollections EggCollection[]
   eggPackRuns EggPackRun[]
   layerStageEvents LayerStageEvent[]
@@ -1398,6 +1400,10 @@ model FlockLineage {
   notes String?
   createdByUserId String?
   createdAt DateTime @default(now())
+  /// Set when the split or merge was reversed (only possible while nothing was recorded on its flocks since).
+  reversedAt DateTime?
+  reversedByUserId String?
+  reverseReason String?
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, date])
 }
@@ -1457,4 +1463,108 @@ model FeedStockCount {
   createdAt DateTime @default(now())
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, countedAt])
+}
+
+/// The analysis area (AgriData 1d): one flock on one calendar day (farm time), derived from the ledgers, daily checks,
+/// weighings, house sensors and outside weather by lib/analytics.ts. Never entered and never edited: thrown away and
+/// rebuilt at any time, so the operational records stay the only source of truth. Null = not recorded that day.
+model FlockDayFact {
+  id String @id @default(cuid())
+  farmId String
+  batchId String
+  day DateTime @db.Date
+  liveBirds Int?
+  deaths Int @default(0)
+  feedIssuedKg Decimal? @db.Decimal(12,3)
+  feedEatenKg Decimal? @db.Decimal(12,3)
+  waterL Decimal? @db.Decimal(12,3)
+  avgWeightKg Decimal? @db.Decimal(10,3)
+  houseTempMinC Decimal? @db.Decimal(6,2)
+  houseTempMaxC Decimal? @db.Decimal(6,2)
+  houseHumidityMean Decimal? @db.Decimal(6,2)
+  houseReadings Int @default(0)
+  outsideTempMaxC Decimal? @db.Decimal(6,2)
+  outsideTempMeanC Decimal? @db.Decimal(6,2)
+  outsideHumidityMean Decimal? @db.Decimal(6,2)
+  outsideReadings Int @default(0)
+  hotDay Boolean?
+  version Int
+  builtAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([batchId, day])
+  @@index([farmId, day])
+}
+
+/// An organisation that may one day receive agreed AgriData datasets (AgriData 1c): a ministry, statistics office,
+/// university, processor or industry body. Server-wide; farm sessions may read it, only the platform admin writes it.
+/// No partner can sign in yet: partner sign-in and the partner portal (PARTNER_PORTAL_HOST) come with the first agreement.
+model PartnerOrganisation {
+  id String @id @default(cuid())
+  name String
+  /// GOVERNMENT, STATISTICS, RESEARCH, PROCESSOR or INDUSTRY
+  kind String
+  /// DRAFT until an agreement is signed, then ACTIVE; SUSPENDED stops all access.
+  status String @default("DRAFT")
+  /// The signed agreement's reference (never the document itself).
+  agreementRef String?
+  contact String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  programmes SharingProgramme[]
+}
+
+/// A data-sharing programme: who receives which datasets, for what purpose, under which rules and policy version.
+/// Farms see only ACTIVE programmes, and a programme can be made ACTIVE only when AGRIDATA_EXTERNAL_SHARING=on.
+model SharingProgramme {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  partnerOrganisationId String
+  purpose String
+  /// lib/publishing-rules.mjs DATASET_KEYS the programme asks for; each farm chooses which of these to give.
+  datasets String[]
+  policyVersion String
+  policyText String
+  /// Publishing rules, never weaker than lib/publishing-rules.mjs programmeRules() allows.
+  minFarms Int @default(5)
+  dominanceShare Decimal @default(0.6) @db.Decimal(4,3)
+  publicationDelayDays Int @default(90)
+  /// DRAFT, ACTIVE or CLOSED
+  status String @default("DRAFT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  partner PartnerOrganisation @relation(fields: [partnerOrganisationId], references: [id], onDelete: Restrict)
+}
+
+/// One farm's permission for one programme (AgriData 1c). Never edited: a change is a new row, a withdrawal fills
+/// withdrawnAt, so the history shows exactly what was agreed, by whom and when.
+model SharingConsent {
+  id String @id @default(cuid())
+  farmId String
+  programmeId String
+  datasets String[]
+  policyVersion String
+  grantedByUserId String
+  grantedAt DateTime @default(now())
+  expiresAt DateTime?
+  withdrawnAt DateTime?
+  withdrawnByUserId String?
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@index([farmId, programmeId, grantedAt])
+}
+
+/// Every time a partner (or the platform admin preview) receives programme data: what, when and how much.
+/// Farms see the rows of programmes they agreed to. Server-wide; written only by the server.
+model PartnerAccessLog {
+  id String @id @default(cuid())
+  programmeId String
+  partnerOrganisationId String?
+  dataset String
+  /// PREVIEW (platform admin), VIEW, DOWNLOAD or API
+  action String
+  figures Int @default(0)
+  suppressed Int @default(0)
+  actor String
+  at DateTime @default(now())
+  @@index([programmeId, at])
 }
