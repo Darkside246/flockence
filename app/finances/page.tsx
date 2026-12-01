@@ -32,7 +32,8 @@ export default function Finances() {
   const [feed, setFeed] = useState({ date: initialDate, feedType: "", feedProductId: "", supplierId: "", bagSizeKg: "30", quantityBags: "", unitCost: "5600", batchId: "" });
   const [expense, setExpense] = useState({ date: initialDate, category: "Utilities", description: "", amount: "", batchId: "", supplierId: "" });
   useEffect(() => { fetch("/api/settings").then(r => r.ok ? r.json() : null).then(d => { const bag = (d?.settings ?? []).find((x: { key: string }) => x.key === "default_bag_kg")?.value; if (Number(bag) > 0) setFeed(f => (f.quantityBags ? f : { ...f, bagSizeKg: String(bag) })); }).catch(() => {}); }, []);
-  const [sale, setSale] = useState({ date: initialDate, customerName: "", description: "Whole chicken", quantity: "", unitPrice: "", amountPaid: "", batchId: "" });
+  const [home, setHome] = useState({ date: initialDate, live: true, product: "Live birds", quantity: "", value: "", batchId: "" });
+  const [sale, setSale] = useState({ date: initialDate, customerName: "", description: "Whole chicken", quantity: "", unitPrice: "", amountPaid: "", batchId: "", live: false });
 
   const load = useCallback(async () => {
     setStatus("");
@@ -100,12 +101,39 @@ export default function Finances() {
           const q = Number(sale.quantity);
           const p = Math.round(Number(sale.unitPrice) * 100);
           const amountReceivedBbd = sale.amountPaid.trim() ? Number(sale.amountPaid) : q * Number(sale.unitPrice);
-          const saved = await submit("/api/sales", { date: sale.date, customerName: sale.customerName, amountPaidMinor: Math.round(amountReceivedBbd * 100), items: [{ batchId: sale.batchId || null, description: sale.description, quantity: q, unitPriceMinor: p, totalMinor: Math.round(q * p) }] }, "Sale recorded.");
+          const saved = await submit("/api/sales", { date: sale.date, customerName: sale.customerName, amountPaidMinor: Math.round(amountReceivedBbd * 100), items: [{ batchId: sale.batchId || null, description: sale.description, quantity: q, unitPriceMinor: p, totalMinor: Math.round(q * p), liveBirds: sale.live }] }, sale.live ? "Sale recorded. The birds have left the flock." : "Sale recorded.");
           if (saved) setSale(v => ({ ...v, quantity: "", unitPrice: "", amountPaid: "" }));
         }}>
-          <div className="grid2"><label>Date<input type="date" value={sale.date} onChange={e => setSale({ ...sale, date: e.target.value })} /></label><label>Customer<input value={sale.customerName} onChange={e => setSale({ ...sale, customerName: e.target.value })} /></label><label>Product<input value={sale.description} onChange={e => setSale({ ...sale, description: e.target.value })} /></label><label>Quantity<input type="number" min="0.001" step="0.001" value={sale.quantity} onChange={e => setSale({ ...sale, quantity: e.target.value })} required /></label><label>Price each (BBD)<input type="number" min="0" step="0.01" value={sale.unitPrice} onChange={e => setSale({ ...sale, unitPrice: e.target.value })} required /></label><label>Amount received (BBD)<input type="number" min="0" step="0.01" value={sale.amountPaid} onChange={e => setSale({ ...sale, amountPaid: e.target.value })} /></label><label>Batch<select value={sale.batchId} onChange={e => setSale({ ...sale, batchId: e.target.value })}><option value="">Not assigned</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
+          <fieldset className="sale-kind">
+            <legend>What was sold?</legend>
+            <label className={!sale.live ? "is-on" : ""}><input type="radio" name="sale-kind" checked={!sale.live} onChange={() => setSale(v => ({ ...v, live: false, description: v.description === "Live birds" ? "Whole chicken" : v.description }))} /><span><strong>Meat or another product</strong><small>Comes out of stock.</small></span></label>
+            <label className={sale.live ? "is-on" : ""}><input type="radio" name="sale-kind" checked={sale.live} onChange={() => setSale(v => ({ ...v, live: true, description: "Live birds" }))} /><span><strong>Live birds from a flock</strong><small>They leave the flock&apos;s bird count.</small></span></label>
+          </fieldset>
+          <div className="grid2"><label>Date<input type="date" value={sale.date} onChange={e => setSale({ ...sale, date: e.target.value })} /></label><label>Customer<input value={sale.customerName} onChange={e => setSale({ ...sale, customerName: e.target.value })} /></label><label>Product<input value={sale.description} onChange={e => setSale({ ...sale, description: e.target.value })} /></label><label>{sale.live ? "Birds sold" : "Quantity"}<input type="number" min={sale.live ? "1" : "0.001"} step={sale.live ? "1" : "0.001"} value={sale.quantity} onChange={e => setSale({ ...sale, quantity: e.target.value })} required /></label><label>Price each (BBD)<input type="number" min="0" step="0.01" value={sale.unitPrice} onChange={e => setSale({ ...sale, unitPrice: e.target.value })} required /></label><label>Amount received (BBD)<input type="number" min="0" step="0.01" value={sale.amountPaid} onChange={e => setSale({ ...sale, amountPaid: e.target.value })} /></label><label>{sale.live ? "From flock" : "Batch"}<select value={sale.batchId} required={sale.live} onChange={e => setSale({ ...sale, batchId: e.target.value })}><option value="">{sale.live ? "Choose the flock" : "Not assigned"}</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
           <div className="stats"><div><span>Sale preview</span><strong>{money(Math.round(salePreview * 100))}</strong></div><div><span>Status</span><strong>Actual</strong></div><div><span>Currency</span><strong>BBD</strong></div><div><span>Inventory check</span><strong>Server-side</strong></div></div>
           <button className="button button-primary" type="submit">Record sale</button>
+        </form>
+      </section>
+      <section className="card" id="household">
+        <div className="section-head"><div><h3>Used at home</h3><p>Birds or products the household took. Recorded so the flock and stock stay right; no money changes hands.</p></div><span className="pill">HOUSEHOLD</span></div>
+        <form className="form" onSubmit={async e => {
+          e.preventDefault();
+          const saved = await submit("/api/household", { date: home.date, product: home.product, quantity: Number(home.quantity), batchId: home.batchId || null, liveBirds: home.live, estimatedValueMinor: home.value.trim() ? Math.round(Number(home.value) * 100) : 0 }, home.live ? "Recorded. The birds have left the flock." : "Recorded.");
+          if (saved) setHome(v => ({ ...v, quantity: "", value: "" }));
+        }}>
+          <fieldset className="sale-kind">
+            <legend>What was taken?</legend>
+            <label className={home.live ? "is-on" : ""}><input type="radio" name="home-kind" checked={home.live} onChange={() => setHome(v => ({ ...v, live: true, product: "Live birds" }))} /><span><strong>Live birds from a flock</strong><small>They leave the flock&apos;s bird count.</small></span></label>
+            <label className={!home.live ? "is-on" : ""}><input type="radio" name="home-kind" checked={!home.live} onChange={() => setHome(v => ({ ...v, live: false, product: v.product === "Live birds" ? "Whole dressed chicken" : v.product }))} /><span><strong>Meat, eggs or another product</strong><small>Comes out of stock.</small></span></label>
+          </fieldset>
+          <div className="grid2">
+            <label>Date<input type="date" value={home.date} onChange={e => setHome({ ...home, date: e.target.value })} required /></label>
+            {!home.live && <label>Product<input value={home.product} onChange={e => setHome({ ...home, product: e.target.value })} required /></label>}
+            <label>{home.live ? "Birds taken" : "Quantity"}<input type="number" min={home.live ? "1" : "0.001"} step={home.live ? "1" : "0.001"} value={home.quantity} onChange={e => setHome({ ...home, quantity: e.target.value })} required /></label>
+            <label>{home.live ? "From flock" : "Flock (optional)"}<select value={home.batchId} required={home.live} onChange={e => setHome({ ...home, batchId: e.target.value })}><option value="">{home.live ? "Choose the flock" : "Any"}</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+            <label>Value (BBD, optional)<input type="number" min="0" step="0.01" value={home.value} onChange={e => setHome({ ...home, value: e.target.value })} /></label>
+          </div>
+          <button className="button button-primary" type="submit">Record household use</button>
         </form>
       </section>
       </section>
