@@ -1512,6 +1512,8 @@ model PartnerOrganisation {
   updatedAt DateTime @updatedAt
   programmes SharingProgramme[]
   members PartnerMember[]
+  accounts PartnerAccount[]
+  domains PartnerDomain[]
 }
 
 /// A person who may use the AgriData Studio for a partner organisation (Studio partner sign-in). They sign in with their
@@ -1529,6 +1531,97 @@ model PartnerMember {
   revokedBy String?
   partner PartnerOrganisation @relation(fields: [partnerOrganisationId], references: [id], onDelete: Cascade)
   @@index([userId])
+  @@index([partnerOrganisationId])
+}
+
+/// A partner person with no farm: a separate identity from User, so a partner sign-in can never reach a farm route.
+/// Signs in with a one-time emailed link (no password is stored). INVITED (a steward named the address), PENDING
+/// (joined through a verified work domain, awaiting approval), ACTIVE, or REVOKED.
+model PartnerAccount {
+  id String @id @default(cuid())
+  partnerOrganisationId String
+  email String @unique
+  name String
+  /// VIEWER (dashboards and exports) or ANALYST (also the Data Explorer and its own dashboards)
+  role String @default("VIEWER")
+  status String @default("INVITED")
+  /// INVITE or DOMAIN
+  joinedVia String
+  invitedBy String?
+  decidedBy String?
+  decidedAt DateTime?
+  lastSignInAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  partner PartnerOrganisation @relation(fields: [partnerOrganisationId], references: [id], onDelete: Cascade)
+  sessions PartnerSession[]
+  @@index([partnerOrganisationId, status])
+}
+
+/// A work email domain an organisation controls, proven by a DNS TXT record. Only then can people at that domain ask to
+/// join; APPROVAL (default) means a steward approves each person, AUTO gives view-only access straight away.
+model PartnerDomain {
+  id String @id @default(cuid())
+  partnerOrganisationId String
+  domain String @unique
+  joinPolicy String @default("APPROVAL")
+  verifyToken String
+  verifiedAt DateTime?
+  addedBy String
+  createdAt DateTime @default(now())
+  partner PartnerOrganisation @relation(fields: [partnerOrganisationId], references: [id], onDelete: Cascade)
+  @@index([partnerOrganisationId])
+}
+
+/// One-time emailed links (sign in, or confirm an address to join). Only the token's hash is kept; 15 minutes, single use.
+model PartnerLink {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  email String
+  /// SIGN_IN or JOIN
+  purpose String
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([email, createdAt])
+}
+
+/// Partner sessions (their own cookie). Only the token's hash is kept; 8 hours at most, ended at once by a revocation.
+model PartnerSession {
+  id String @id @default(cuid())
+  accountId String
+  tokenHash String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  account PartnerAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId])
+}
+
+/// Partner account events: invitations, joins, approvals, sign-ins, domain changes. Who and what, never data.
+model PartnerAuthEvent {
+  id String @id @default(cuid())
+  partnerOrganisationId String?
+  accountId String?
+  action String
+  actor String
+  detail String?
+  at DateTime @default(now())
+  @@index([at])
+  @@index([partnerOrganisationId, at])
+}
+
+/// Saved Studio dashboards: layouts and checked queries only, never data. ownerKey is USER:<id> (a steward) or
+/// PARTNER:<accountId>. With partnerOrganisationId set, every member of that organisation can open it (read-only).
+model StudioDashboard {
+  id String @id @default(cuid())
+  ownerKey String
+  partnerOrganisationId String?
+  name String
+  body Json
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerKey])
   @@index([partnerOrganisationId])
 }
 

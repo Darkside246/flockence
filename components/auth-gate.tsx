@@ -27,6 +27,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [locked, setLocked] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
   const isPublicPath = PUBLIC_PATHS.has(pathname);
+  // The AgriData Studio and the partner pages check access themselves (a partner has no farm account), so they are
+  // not sent to the farm sign-in; every Studio API still refuses anyone without a steward or partner session.
+  const selfGated = pathname === "/partners" || pathname.startsWith("/partners/") || pathname === "/studio" || pathname.startsWith("/studio/");
 
   useEffect(() => {
     if (LOCAL_DEV_BYPASS) {
@@ -34,7 +37,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       if (isPublicPath) router.replace("/");
       return;
     }
-    if (isPublicPath) {
+    if (isPublicPath || selfGated) {
       setUser(null);
       return;
     }
@@ -59,14 +62,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       .catch(() => { if (active) setFailed(true); });
 
     return () => { active = false; };
-  }, [isPublicPath, pathname, router]);
+  }, [isPublicPath, selfGated, pathname, router]);
 
   if (LOCAL_DEV_BYPASS) {
     if (isPublicPath) return null;
     return <SessionContext.Provider value={LOCAL_DEV_USER}><ThemeProvider>{children}</ThemeProvider></SessionContext.Provider>;
   }
 
-  if (isPublicPath) return <ThemeProvider>{children}</ThemeProvider>;
+  if (isPublicPath || selfGated) return <ThemeProvider>{children}</ThemeProvider>;
   if (locked) return <main id="main" tabIndex={-1} className="auth-shell">
     <section className="auth-card" aria-live="polite">
       <div className="auth-brand"><div className="brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div>

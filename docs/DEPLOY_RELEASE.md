@@ -23,6 +23,7 @@ the final switch.
    9. `add-analysis-area.sql` (AgriData 1d: flock-day facts, derived and rebuildable)
    10. `add-ledger-defaults.sql` (reversing a split or merge)
    11. `add-official-and-partners.sql` (AgriData Studio: partner sign-in and official statistics; server-wide, no farm data)
+   12. `add-partner-onboarding.sql` (Studio partner accounts, emailed sign-in links, verified domains, shared dashboards; server-wide, no farm data)
 
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
    also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary. When it uses `ORIYA_RLS_DATABASE_URL`

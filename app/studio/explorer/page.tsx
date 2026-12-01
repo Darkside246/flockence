@@ -169,7 +169,7 @@ function Explorer() {
 /** Adds the current analysis to a saved dashboard (or a new one): the query and chart only, never the figures. */
 function SaveToDashboard({ query, chart, title, demo }: { query: Query; chart: ChartType; title: string; demo: boolean }) {
   const [open, setOpen] = useState(false), [list, setList] = useState<Dashboard[] | null>(null), [target, setTarget] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { if (open && !list) fetch("/api/studio/dashboards").then((r) => r.json()).then((d) => setList(d.dashboards ?? [])).catch(() => setList([])); }, [open, list]);
+  useEffect(() => { if (open && !list) fetch("/api/studio/dashboards").then((r) => r.json()).then((d) => setList((d.dashboards ?? []).filter((x: { mine?: boolean }) => x.mine !== false))).catch(() => setList([])); }, [open, list]);
   async function save() {
     setBusy(true); setMsg("");
     const base: Dashboard = list?.find((d) => d.id === target) ?? { id: null, name: "My analysis", widgets: [] };

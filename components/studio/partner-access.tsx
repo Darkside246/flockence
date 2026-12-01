@@ -29,7 +29,7 @@ export function PartnerAccess() {
     await fetch(`/api/studio/partners?id=${encodeURIComponent(id)}`, { method: "DELETE" }); setConfirmId(""); void load();
   }
   return <section className="st-card" style={{ marginTop: 20 }}>
-    <div className="st-card-head"><div className="st-card-title"><h2>Partner access</h2><p>Who may use the Studio for each partner organisation</p></div></div>
+    <div className="st-card-head"><div className="st-card-title"><h2>Linked farm accounts</h2><p>People who already have a Flockence farm account and also work for a partner organisation</p></div></div>
     <div className="st-card-body st-query">
       {error && <div className="st-alert is-error" role="alert"><Icon name="warning" /><span>{error}</span></div>}
       {!partners && !error && <div className="st-skeleton" style={{ height: 120 }} />}

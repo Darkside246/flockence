@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { runAsFarm, runUnscoped } from "@/lib/farm-scope";
+import { runUnscoped } from "@/lib/farm-scope";
 import { platformAdministrator } from "@/lib/platform-access";
+import { partnerFromRequest } from "@/lib/partner-accounts";
 import { currentUserOrResponse } from "@/lib/current-user";
 import { agridataEnabled } from "@/lib/agridata";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
@@ -17,8 +18,8 @@ import {
  * AgriData Intelligence Studio, server side. Every figure goes through lib/studio-rules.mjs runQuery, which applies the
  * 1c publishing rules; nothing here returns farm-level rows. The browser sends a checked query object, never SQL.
  *
- * Who: platform administrators (Flockence data stewards), with AGRIDATA_ENABLED on. Partner sign-in needs partner
- * accounts (a schema change awaiting the owner's approval); until then partners see figures through a steward.
+ * Who: platform administrators (Flockence data stewards), with AGRIDATA_ENABLED on, and partner people: partner
+ * accounts (lib/partner-accounts.ts, emailed links, no farm) or farm accounts linked to a partner (PartnerMember).
  * Scopes: INTERNAL (every farm, a steward's dry run: still suppressed by the rules, never published), or a programme
  * (only farms whose consent covers the measure's dataset). DEMO: invented rows, always labelled, never mixed with real.
  */
@@ -45,8 +46,14 @@ export async function studioAccess(request: Request, write = false, opts: { stew
   if (!agridataEnabled()) return deny("The AgriData Studio is not switched on.", 404);
   let access: StudioAccess | null = null;
   const admin = await platformAdministrator(request);
+  const partnerAccount = admin ? null : await partnerFromRequest(request);
   if (admin) access = { user: admin, kind: "STEWARD", role: "STEWARD", partner: null, scopes: "ALL" };
-  else {
+  else if (partnerAccount) {
+    // A partner account (no farm): its own session cookie, read only here.
+    access = { user: { id: "partner:" + partnerAccount.id, farmId: "", name: partnerAccount.name || partnerAccount.email, email: partnerAccount.email }, kind: "PARTNER",
+      role: partnerAccount.role === "ANALYST" ? "ANALYST" : "VIEWER", partner: { id: partnerAccount.partner.id, name: partnerAccount.partner.name },
+      scopes: [...partnerAccount.partner.programmes.map((p) => `PROGRAMME:${p.id}`), "DEMO"] };
+  } else {
     const session = await currentUserOrResponse(request);
     if (session.response) return { access: null, user: null, response: session.response };
     const member = await runUnscoped(() => prisma.partnerMember.findFirst({
@@ -188,37 +195,68 @@ export async function studioAsk(question: string, now = new Date()) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Saved dashboards: layouts and queries only (no data), per steward, in the steward's own farm settings.
-// Partner and organisation dashboards will need their own table (with the partner accounts).
+// Saved dashboards: layouts and queries only (no data), in StudioDashboard. Each person's own, plus the dashboards
+// shared with their partner organisation (read-only for them). Stewards may share with any organisation; a partner
+// analyst only with their own. Queries run under the viewer's own scopes, so sharing never widens what anyone sees.
 // ---------------------------------------------------------------------------------------------------------------
-const dashKey = (userId: string) => `STUDIO_DASHBOARDS::${userId}`;
-export async function listDashboards(user: { id: string; farmId: string }): Promise<Dashboard[]> {
-  return runAsFarm(user.farmId, async () => {
-    const row = await prisma.setting.findUnique({ where: { farmId_key: { farmId: user.farmId, key: dashKey(user.id) } }, select: { value: true } });
-    try { const list = JSON.parse(row?.value ?? "[]"); return Array.isArray(list) ? list.map((d) => checkDashboard(d).dashboard).filter(Boolean) as Dashboard[] : []; } catch { return []; }
+export type DashboardEntry = Dashboard & { id: string; sharedWith: { id: string; name: string } | null; mine: boolean; owner: string };
+const ownerKey = (access: StudioAccess) => access.kind === "STEWARD" || !access.user.id.startsWith("partner:") ? `USER:${access.user.id}` : `PARTNER:${access.user.id.slice(8)}`;
+
+export async function listDashboards(access: StudioAccess): Promise<DashboardEntry[]> {
+  const key = ownerKey(access);
+  return runUnscoped(async () => {
+    const rows = await prisma.studioDashboard.findMany({
+      where: access.partner ? { OR: [{ ownerKey: key }, { partnerOrganisationId: access.partner.id }] } : { ownerKey: key },
+      orderBy: { updatedAt: "desc" }, take: 60, select: { id: true, ownerKey: true, partnerOrganisationId: true, name: true, body: true, createdBy: true },
+    });
+    const orgIds = [...new Set(rows.map((r) => r.partnerOrganisationId).filter(Boolean))] as string[];
+    const orgs = orgIds.length ? await prisma.partnerOrganisation.findMany({ where: { id: { in: orgIds } }, select: { id: true, name: true } }) : [];
+    const orgName = new Map(orgs.map((o) => [o.id, o.name]));
+    const list: DashboardEntry[] = [];
+    for (const r of rows) {
+      const checked = checkDashboard({ ...(r.body as object), id: r.id, name: r.name });
+      if (!checked.dashboard) continue;
+      list.push({ ...checked.dashboard, id: r.id, mine: r.ownerKey === key, owner: r.createdBy, sharedWith: r.partnerOrganisationId ? { id: r.partnerOrganisationId, name: orgName.get(r.partnerOrganisationId) ?? "Partner" } : null });
+    }
+    return list;
   });
 }
-export async function saveDashboard(user: { id: string; farmId: string }, input: unknown) {
+
+export async function saveDashboard(access: StudioAccess, input: unknown) {
   const checked = checkDashboard(input);
   if (checked.error || !checked.dashboard) return { error: checked.error ?? "That dashboard could not be read." };
-  const list = await listDashboards(user);
-  const dashboard = { ...checked.dashboard, id: checked.dashboard.id ?? `d-${Date.now().toString(36)}` };
-  const next = [dashboard, ...list.filter((d) => d.id !== dashboard.id)];
-  if (next.length > 20) return { error: "Up to 20 dashboards. Delete one first." };
-  await runAsFarm(user.farmId, () => prisma.setting.upsert({
-    where: { farmId_key: { farmId: user.farmId, key: dashKey(user.id) } },
-    create: { farmId: user.farmId, key: dashKey(user.id), value: JSON.stringify(next) }, update: { value: JSON.stringify(next) },
-  }));
-  return { dashboard };
+  const share = (input as { shareWith?: unknown } | null)?.shareWith;
+  let partnerOrganisationId: string | null = null;
+  if (typeof share === "string" && share) {
+    if (access.kind === "STEWARD") {
+      const org = await runUnscoped(() => prisma.partnerOrganisation.findUnique({ where: { id: share }, select: { id: true } }));
+      if (!org) return { error: "Unknown partner organisation." };
+      partnerOrganisationId = org.id;
+    } else if (access.partner && share === access.partner.id) partnerOrganisationId = access.partner.id;
+    else return { error: "You can share only with your own organisation." };
+  }
+  const key = ownerKey(access);
+  const { id: _ignored, name, ...body } = checked.dashboard;
+  return runUnscoped(async () => {
+    const id = checked.dashboard!.id;
+    if (id) {
+      const existing = await prisma.studioDashboard.findUnique({ where: { id }, select: { ownerKey: true } });
+      if (existing) {
+        if (existing.ownerKey !== key) return { error: "Only the person who made this dashboard can change it. Save a copy instead." };
+        // No shareWith in the request (the Explorer adding a widget): the sharing stays as it was.
+        const row = await prisma.studioDashboard.update({ where: { id }, data: { name, body: body as object, ...(share === undefined ? {} : { partnerOrganisationId }) } });
+        return { dashboard: { ...checked.dashboard!, id: row.id } };
+      }
+    }
+    if (await prisma.studioDashboard.count({ where: { ownerKey: key } }) >= 30) return { error: "Up to 30 dashboards each. Delete one first." };
+    const row = await prisma.studioDashboard.create({ data: { ownerKey: key, partnerOrganisationId, name, body: body as object, createdBy: (access.user.name || access.user.email).slice(0, 200) } });
+    return { dashboard: { ...checked.dashboard!, id: row.id } };
+  });
 }
-export async function deleteDashboard(user: { id: string; farmId: string }, id: string) {
-  const list = await listDashboards(user);
-  const next = list.filter((d) => d.id !== id);
-  await runAsFarm(user.farmId, () => prisma.setting.upsert({
-    where: { farmId_key: { farmId: user.farmId, key: dashKey(user.id) } },
-    create: { farmId: user.farmId, key: dashKey(user.id), value: JSON.stringify(next) }, update: { value: JSON.stringify(next) },
-  }));
-  return { deleted: list.length - next.length };
+
+export async function deleteDashboard(access: StudioAccess, id: string) {
+  const key = ownerKey(access);
+  return runUnscoped(async () => ({ deleted: (await prisma.studioDashboard.deleteMany({ where: { id, ...(access.kind === "STEWARD" ? {} : { ownerKey: key }) } })).count }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

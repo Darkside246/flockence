@@ -8,7 +8,8 @@ import type { Dimension, Measure, Period } from "@/lib/studio-rules.mjs";
 
 export type StudioMeta = {
   user: { name: string; role: string };
-  access: { kind: "STEWARD" | "PARTNER"; role: "STEWARD" | "ANALYST" | "VIEWER"; partner: { id: string; name: string } | null };
+  access: { kind: "STEWARD" | "PARTNER"; role: "STEWARD" | "ANALYST" | "VIEWER"; partner: { id: string; name: string } | null; partnerAccount?: boolean };
+  shareTargets: Array<{ id: string; name: string }>;
   measures: Measure[]; dimensions: Dimension[]; grains: string[];
   presets: Record<string, Period>;
   scopes: Array<{ id: string; name: string; status?: string; datasets?: string[] }>;
@@ -89,8 +90,10 @@ export function StudioShell({ children }: { children: ReactNode }) {
       <span className="st-brand-mark"><Icon name="leaf" /></span>
       <h1 style={{ fontSize: 22, fontWeight: 650 }}>AgriData Intelligence Studio</h1>
       <p style={{ color: "var(--st-text-2)" }}>{gate.message}</p>
-      {gate.status === 403 && <p style={{ color: "var(--st-muted)", fontSize: 13 }}>Partner sign-in arrives with partner accounts. Until then, ask a Flockence data steward for figures.</p>}
-      <Link className="st-btn" href="/">Back to Flockence</Link>
+      {gate.status === 401 || gate.status === 403 ? <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+        <a className="st-btn st-btn-primary" href="/partners">Partner organisation: sign in with your work email</a>
+        <a className="st-btn" href="/login?next=%2Fstudio">Flockence farm account or data steward</a>
+      </div> : <Link className="st-btn" href="/">Back to Flockence</Link>}
     </section></main>
   </div>;
 
@@ -133,6 +136,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
         <div className="st-user">
           <span className="st-avatar" aria-hidden="true">{(meta?.user.name ?? "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
           <span className="st-user-text"><strong>{meta?.user.name ?? "Loading…"}</strong><span>{meta?.user.role ?? ""}</span></span>
+          {meta?.access.partnerAccount && <button type="button" className="st-icon-btn" title="Sign out" aria-label="Sign out" onClick={() => { void fetch("/api/partners/sign-out", { method: "POST" }).finally(() => window.location.assign("/partners")); }}><Icon name="left" /></button>}
         </div>
       </div>
     </header>

@@ -127,7 +127,7 @@ export const CHILD_MODELS: Record<string, { relation: string; field: string; par
 /** Tables with no farm at all (shared by the whole server). */
 /** PartnerOrganisation, SharingProgramme and PartnerAccessLog hold no farm data (AgriData 1c); farm sessions only read them. */
 /** PartnerMember, OfficialImport and OfficialObservation (the Studio) are server-wide too: memberships and public statistics. */
-export const GLOBAL_MODELS = new Set(["RateLimitBucket", "PartnerOrganisation", "SharingProgramme", "PartnerAccessLog", "PartnerMember", "OfficialImport", "OfficialObservation"]);
+export const GLOBAL_MODELS = new Set(["RateLimitBucket", "PartnerOrganisation", "SharingProgramme", "PartnerAccessLog", "PartnerMember", "OfficialImport", "OfficialObservation", "PartnerAccount", "PartnerDomain", "PartnerLink", "PartnerSession", "PartnerAuthEvent", "StudioDashboard"]);
 
 /** Every link from one table to another (field -> table), so a write can never point at another farm's record. */
 export const FOREIGN_KEYS: Record<string, Record<string, string>> = {

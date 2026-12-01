@@ -1,0 +1,16 @@
+export const LINK_MINUTES: number;
+export const SESSION_HOURS: number;
+export const VERIFY_PREFIX: string;
+export function verifyRecordName(domain: string): string;
+export function verifyRecordValue(token: string): string;
+export const PUBLIC_EMAIL_DOMAINS: ReadonlySet<string>;
+export function normaliseEmail(value: unknown): string | null;
+export function emailDomain(email: string): string;
+export function checkDomain(value: unknown): { domain: string; error?: undefined } | { error: string; domain?: undefined };
+export function candidateDomains(email: string): string[];
+export function txtHasToken(records: unknown, token: string): boolean;
+export function decideStart(input: { account?: { status: string; partnerStatus: string } | null; domain?: { verifiedAt: Date | string | null; partnerStatus: string } | null }): "SIGN_IN" | "JOIN" | "NONE";
+export function joinOutcome(joinPolicy: string): { status: "ACTIVE" | "PENDING"; role: "VIEWER" };
+export function checkName(value: unknown): { name: string; error?: undefined } | { error: string; name?: undefined };
+export const TOKEN_PATTERN: RegExp;
+export function maskEmail(email: string): string;
