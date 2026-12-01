@@ -1,0 +1,13 @@
+import type { Result } from "./studio-rules.mjs";
+export const REQUIRED_COLUMNS: readonly string[];
+export const OPTIONAL_COLUMNS: readonly string[];
+export const MAX_ROWS: number;
+export const MAX_BYTES: number;
+export type OfficialRow = { seriesCode: string; seriesLabel: string; measure: string; unit: string; refArea: string; partnerArea: string | null; freq: "M" | "Q" | "A"; timePeriod: string; periodStart: string; periodEnd: string; value: number | null; obsStatus: string; note: string | null };
+export function parseCsv(text: string): string[][];
+export function parsePeriod(value: string): { freq: "M" | "Q" | "A"; timePeriod: string; start: string; end: string } | null;
+export function checkOfficialCsv(text: string, opts?: { maxRows?: number }): { rows: OfficialRow[]; errors: Array<{ line: number; message: string }>; summary: { rows: number; series: number; from: string; to: string } | null };
+export type ImportMeta = { source: string; dataset: string; title: string; licence: string; sourceUrl: string | null; notes: string | null };
+export function checkImportMeta(input: unknown): { meta: ImportMeta; error?: undefined } | { error: string; meta?: undefined };
+export function templateCsv(): string;
+export function officialResult(obs: Array<{ timePeriod: string; periodStart: string; periodEnd: string; value: number | null; obsStatus: string; partnerArea: string | null; freq: string }>, opts: { seriesLabel: string; measure: string; unit: string; source: string; groupByPartner?: boolean }): Result;

@@ -8,6 +8,7 @@ import type { Dimension, Measure, Period } from "@/lib/studio-rules.mjs";
 
 export type StudioMeta = {
   user: { name: string; role: string };
+  access: { kind: "STEWARD" | "PARTNER"; role: "STEWARD" | "ANALYST" | "VIEWER"; partner: { id: string; name: string } | null };
   measures: Measure[]; dimensions: Dimension[]; grains: string[];
   presets: Record<string, Period>;
   scopes: Array<{ id: string; name: string; status?: string; datasets?: string[] }>;
@@ -31,6 +32,7 @@ const NAV: Array<{ label: string; items: Array<{ href: string; text: string; ico
     { href: "/studio/topic/feed", text: "Feed and Inputs", icon: "feed" },
     { href: "/studio/topic/slaughter", text: "Slaughter and Processing", icon: "slaughter" },
     { href: "/studio/topic/geography", text: "Farm Geography", icon: "geography" },
+    { href: "/studio/official", text: "Official Statistics", icon: "sources" },
   ] },
   { label: "Data governance", items: [
     { href: "/studio/governance", text: "Data Quality", icon: "quality" },
@@ -100,7 +102,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
     <aside className="st-side" aria-label="Studio navigation">
       <nav className="st-nav">
-        {NAV.map((g) => <div className="st-nav-group" key={g.label}>
+        {NAV.filter((g) => g.label !== "Data governance" || !meta || meta.access.kind === "STEWARD").map((g) => <div className="st-nav-group" key={g.label}>
           <div className="st-nav-label">{g.label}</div>
           {g.items.map((l) => <Link key={l.href} href={l.href} className="st-nav-link" aria-current={current.href === l.href ? "page" : undefined} title={collapsed ? l.text : undefined}>
             <Icon name={l.icon} /><span className="st-nav-text">{l.text}</span>

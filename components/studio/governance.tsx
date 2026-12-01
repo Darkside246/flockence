@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/studio/icons";
 import { useStudio } from "@/components/studio/studio-shell";
+import { PartnerAccess } from "@/components/studio/partner-access";
 
 type Gov = {
   preparedAt: string;
@@ -49,6 +50,7 @@ export function Governance({ section }: { section: "quality" | "publishing" | "a
         <div className="st-card-body">{data.programmes.length === 0 ? <div className="st-empty"><strong>No programmes yet</strong><span>Programmes are set up in the platform console when an agreement exists.</span></div>
           : <div className="st-table-wrap" style={{ maxHeight: "none" }}><table className="st-table"><thead><tr><th scope="col">Programme</th><th scope="col">Partner</th><th scope="col">Status</th><th scope="col">Datasets</th><th scope="col" className="num">Consenting farms</th><th scope="col" className="num">Min. farms</th></tr></thead>
             <tbody>{data.programmes.map((p) => <tr key={p.id}><td style={{ fontWeight: 600 }}>{p.name}</td><td>{p.partner.name}</td><td><span className="st-badge">{p.status}</span></td><td className="st-mono" style={{ whiteSpace: "normal" }}>{p.datasets.join(", ")}</td><td className="num">{p.consentingFarms}</td><td className="num">{p.minFarms}</td></tr>)}</tbody></table></div>}</div></section>
+      <PartnerAccess />
     </>}
     {data && section === "audit" && <section className="st-card"><div className="st-card-head"><div className="st-card-title"><h2>Recent access</h2><p>Latest {data.audit.length}</p></div></div>
       <div className="st-card-body">{data.audit.length === 0 ? <div className="st-empty"><strong>Nothing logged yet</strong><span>Queries on real data are logged here; demo queries are not.</span></div>
