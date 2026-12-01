@@ -118,7 +118,7 @@ export async function censusSummary(now = new Date()) {
       const band = AGE_BANDS.find(([, lo, hi]) => ageDays >= lo && ageDays <= hi)?.[0] ?? "Unknown";
       // Mixed first: "Mixed" starts with M. Whole words only, so "Male" never matches "Mixed" and "F" means female.
       const raw = (b.sex ?? "").trim();
-      const sex = /(mix(ed)?|straight.?run|as.?hatched|both)/i.test(raw) ? "Mixed"
+      const sex = /b(mix(ed)?|straight.?run|as.?hatched|both)b/i.test(raw) ? "Mixed"
         : /^(f|female|females|hens?|pullets?)$/i.test(raw) ? "Female"
         : /^(m|male|males|cocks?|cockerels?|roosters?)$/i.test(raw) ? "Male" : "Not recorded";
       const type = typeOf(b);
