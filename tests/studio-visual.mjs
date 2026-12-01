@@ -51,12 +51,17 @@ async function settle(page) {
   await page.waitForTimeout(300);
 }
 
+// Sign in once (sign-ins are rate limited) and reuse the session cookies for every viewport and theme.
+const auth = await browser.newContext();
+const login = await auth.request.post(origin + "/api/auth/login", { headers: { origin, "content-type": "application/json" }, data: { email: "desktop@visual.example.test", password: "Flockence-V1sual!" } });
+assert.ok(login.ok(), "Could not sign in: " + await login.text());
+const storageState = await auth.storageState();
+await auth.close();
+
 try {
   for (const theme of ["dark", "light"]) {
     for (const [name, [width, height]] of Object.entries(viewports)) {
-      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
-      const login = await context.request.post(origin + "/api/auth/login", { headers: { origin, "content-type": "application/json" }, data: { email: "desktop@visual.example.test", password: "Flockence-V1sual!" } });
-      assert.ok(login.ok(), "Could not sign in: " + await login.text());
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", storageState });
       await context.addInitScript((t) => { localStorage.setItem("flockence.studio.theme", t); localStorage.setItem("flockence.studio.scope", "DEMO"); }, theme);
       const page = await context.newPage();
       const errors = [];
