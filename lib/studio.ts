@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { runAsFarm, runUnscoped } from "@/lib/farm-scope";
 import { platformAdministrator } from "@/lib/platform-access";
+import { currentUserOrResponse } from "@/lib/current-user";
 import { agridataEnabled } from "@/lib/agridata";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -24,14 +25,50 @@ import {
 export const studioHeaders = { "Cache-Control": "private, no-store" };
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: studioHeaders });
 
-export async function studioAccess(request: Request, write = false) {
-  if (!agridataEnabled()) return { user: null, response: json({ error: "The AgriData Studio is not switched on." }, 404) };
-  const user = await platformAdministrator(request);
-  if (!user) return { user: null, response: json({ error: "The Studio is open to Flockence data stewards only for now." }, 403) };
-  if (write && !isTrustedAppOrigin(request)) return { user: null, response: json({ error: "Request origin is not allowed." }, 403) };
-  const limit = await checkRateLimit("studio:" + user.id, write ? 120 : 600, 15 * 60_000);
-  if (!limit.allowed) return { user: null, response: json({ error: "Too many requests at once. Try again shortly." }, 429) };
-  return { user, response: null };
+export type StudioAccess = {
+  user: { id: string; farmId: string; name: string; email: string };
+  kind: "STEWARD" | "PARTNER";
+  role: "STEWARD" | "ANALYST" | "VIEWER";
+  partner: { id: string; name: string } | null;
+  /** The data scopes this user may use: every scope for a steward; the partner's active programmes and demo otherwise. */
+  scopes: string[] | "ALL";
+};
+type AccessResult = { access: StudioAccess; user: StudioAccess["user"]; response: null } | { access: null; user: null; response: Response };
+
+/**
+ * Who may use the Studio, and how far. Flockence data stewards (platform administrators) see everything; a partner
+ * member (PartnerMember, active, of an ACTIVE partner organisation) sees only that organisation's ACTIVE programmes and
+ * the demo data. Governance, imports and partner management are for stewards (stewardOnly).
+ */
+export async function studioAccess(request: Request, write = false, opts: { stewardOnly?: boolean } = {}): Promise<AccessResult> {
+  const deny = (error: string, status: number): AccessResult => ({ access: null, user: null, response: json({ error }, status) });
+  if (!agridataEnabled()) return deny("The AgriData Studio is not switched on.", 404);
+  let access: StudioAccess | null = null;
+  const admin = await platformAdministrator(request);
+  if (admin) access = { user: admin, kind: "STEWARD", role: "STEWARD", partner: null, scopes: "ALL" };
+  else {
+    const session = await currentUserOrResponse(request);
+    if (session.response) return { access: null, user: null, response: session.response };
+    const member = await runUnscoped(() => prisma.partnerMember.findFirst({
+      where: { userId: session.user.id, revokedAt: null, partner: { status: "ACTIVE" } },
+      select: { role: true, partner: { select: { id: true, name: true, programmes: { where: { status: "ACTIVE" }, select: { id: true } } } } },
+    }));
+    if (!member) return deny("The Studio is open to Flockence data stewards and invited partner organisations.", 403);
+    access = { user: session.user, kind: "PARTNER", role: member.role === "VIEWER" ? "VIEWER" : "ANALYST", partner: { id: member.partner.id, name: member.partner.name }, scopes: [...member.partner.programmes.map((p) => `PROGRAMME:${p.id}`), "DEMO"] };
+  }
+  if (opts.stewardOnly && access.kind !== "STEWARD") return deny("Only Flockence data stewards can do that.", 403);
+  if (write && access.role === "VIEWER") return deny("Your access is view-only.", 403);
+  if (write && !isTrustedAppOrigin(request)) return deny("Request origin is not allowed.", 403);
+  const limit = await checkRateLimit("studio:" + access.user.id, write ? 120 : 600, 15 * 60_000);
+  if (!limit.allowed) return deny("Too many requests at once. Try again shortly.", 429);
+  return { access, user: access.user, response: null };
+}
+
+/** The scope to use for a request: the one asked for if allowed, otherwise the user's first allowed scope. */
+export function allowedScope(access: StudioAccess, asked: unknown): string | null {
+  if (access.scopes === "ALL") return typeof asked === "string" ? asked : "INTERNAL";
+  if (typeof asked === "string" && access.scopes.includes(asked)) return asked;
+  return access.scopes[0] ?? null;
 }
 export const studioJson = json;
 

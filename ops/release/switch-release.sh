@@ -36,7 +36,7 @@ service=flockence.service
 dropin_dir=/etc/systemd/system/$service.d
 dropin=$dropin_dir/zz-release.conf
 # The SQL this release needs, in order. Each file only adds columns, tables and indexes, and is safe to run twice.
-sql_files=(add-health-case-lifecycle.sql add-bird-ledger.sql add-feed-water-eggs.sql add-suppliers-feed-catalogue.sql add-vision-findings.sql add-record-integrity.sql add-ledger-gaps.sql add-data-sharing.sql add-analysis-area.sql)
+sql_files=(add-health-case-lifecycle.sql add-bird-ledger.sql add-feed-water-eggs.sql add-suppliers-feed-catalogue.sql add-vision-findings.sql add-record-integrity.sql add-ledger-gaps.sql add-data-sharing.sql add-analysis-area.sql add-official-and-partners.sql)
 
 new_app=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 old_app=$(systemctl show "$service" -p WorkingDirectory --value)

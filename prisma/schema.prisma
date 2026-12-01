@@ -1507,6 +1507,75 @@ model PartnerOrganisation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   programmes SharingProgramme[]
+  members PartnerMember[]
+}
+
+/// A person who may use the AgriData Studio for a partner organisation (Studio partner sign-in). They sign in with their
+/// own Flockence account; userId is that account. They see only figures of their organisation's ACTIVE programmes,
+/// through the same publishing rules. Server-wide; written only by the platform admin. Revoking keeps the row.
+model PartnerMember {
+  id String @id @default(cuid())
+  partnerOrganisationId String
+  userId String
+  /// VIEWER (dashboards and exports) or ANALYST (also the Data Explorer and saved dashboards)
+  role String @default("ANALYST")
+  addedBy String
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  revokedBy String?
+  partner PartnerOrganisation @relation(fields: [partnerOrganisationId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([partnerOrganisationId])
+}
+
+/// One upload of official statistics (Barbados Statistical Service, FAOSTAT, WITS/UN Comtrade...) into the Studio.
+/// Keeps the source, licence notice and link, and who imported it. Deleting an import removes its observations.
+model OfficialImport {
+  id String @id @default(cuid())
+  /// Short source code, for example BSS, FAOSTAT, WITS
+  source String
+  /// Dataset code within the source, for example BSS_TRADE_IMPORTS
+  dataset String
+  title String
+  licence String
+  sourceUrl String?
+  fileName String?
+  rowCount Int @default(0)
+  notes String?
+  importedBy String
+  importedAt DateTime @default(now())
+  observations OfficialObservation[]
+  @@index([source, dataset])
+}
+
+/// One published official figure: a series (for example HS 0207 poultry meat), a measure (import value), a period.
+/// Server-wide public statistics, never farm data. Labelled OFFICIAL in the Studio, never mixed with participants.
+model OfficialObservation {
+  id String @id @default(cuid())
+  importId String
+  source String
+  dataset String
+  seriesCode String
+  seriesLabel String
+  measure String
+  unit String
+  /// ISO 3166 area: BB, or a parish code BB-01..BB-11
+  refArea String @default("BB")
+  /// Trade partner (ISO 3166-1 alpha-3), when the source gives one
+  partnerArea String?
+  /// M, Q or A
+  freq String
+  /// ISO 8601 / SDMX period: 2021-10, 2021-Q4, 2021
+  timePeriod String
+  periodStart DateTime @db.Date
+  periodEnd DateTime @db.Date
+  value Decimal? @db.Decimal(20, 4)
+  /// SDMX OBS_STATUS: A normal, E estimated, P provisional, M missing
+  obsStatus String @default("A")
+  note String?
+  import OfficialImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  @@index([dataset, seriesCode, measure, periodStart])
+  @@index([importId])
 }
 
 /// A data-sharing programme: who receives which datasets, for what purpose, under which rules and policy version.

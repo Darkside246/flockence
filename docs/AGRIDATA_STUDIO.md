@@ -150,9 +150,33 @@ The Studio is the partner and Government analytics workspace for the AgriData Ex
 - **Not colour alone:** dashed comparison lines, hatched hidden figures, legend toggles, and FACT/CALCULATED badges.
 - **Readability:** increase contrast, resizable text (rem and px only, no fixed heights on text), and reduced motion.
 
+## Official statistics (`/studio/official`)
+
+Published national figures sit apart from participants' figures and are always labelled OFFICIAL with their source and licence. Examples: Barbados Statistical Service trade (HS-coded imports), FAOSTAT livestock, WITS / UN Comtrade.
+
+- **Import:** a steward downloads the template and copies the published figures into it.
+  - Columns, SDMX style: `TIME_PERIOD`, `SERIES_CODE`, `SERIES_LABEL`, `MEASURE`, `UNIT`, `OBS_VALUE`, plus optional `REF_AREA`, `PARTNER_AREA`, `OBS_STATUS` and `NOTE`.
+  - The steward uploads the file with a source code, a dataset code, a title, the licence notice and a link.
+- **All-or-nothing:** one bad row and nothing is imported. Every problem is listed with its line number (`lib/official-stats-rules.mjs`).
+- **Statistical Service licence:** the BSS Open Licence Agreement allows commercial reuse with its notice, and forbids implying endorsement. The notice goes in the licence field and appears under every chart and in every export.
+- **Removal:** deleting an import removes its figures (`OfficialImport` → `OfficialObservation`, cascade).
+- **Not built:** reading the Statistical Service's Excel files directly. It needs one of their files to map the layout; until then, their figures are copied into the template.
+
+## Partner sign-in
+
+- **Granting access:** a steward links a person's existing Flockence account (by email) to a partner organisation (`PartnerMember`), as Analyst (explore and save dashboards) or Viewer (read and export).
+- **What a partner sees:**
+  - only the organisation's ACTIVE programmes, and only while the organisation is ACTIVE, plus demo data
+  - never the all-farms dry run, governance pages, imports or partner management
+- **Enforcement:** the scope is re-checked on every query (`allowedScope` in `lib/studio.ts`), and every partner query is logged with the organisation's name.
+- **Revoking:** a revoked membership keeps its row for the record.
+- **Not built:** partner self-sign-up without a farm account, and organisation-wide shared dashboards. Both are next steps if wanted.
+
+Migration: `ops/postgres/add-official-and-partners.sql` (server-wide tables, no farm data).
+
 ## Decisions that need the owner
 
-1. **Partner and Government sign-in.** This needs partner user accounts and organisation membership, which is a schema change. Until then, partners see figures through a steward.
+1. **Partner and Government sign-in.** Built (#120 branch): stewards link existing Flockence accounts to partner organisations. Self-sign-up for partners without a farm account is still open.
 2. **Organisation and shared dashboards.** These need a `StudioDashboard` table with an owner and sharing, which is also a schema change. Sharing a layout must never grant data access, and the design already re-checks every figure on view.
 3. **Survey-accurate parish boundaries.** The map now draws the real parish outlines from geoBoundaries (CC BY 2.5, traced from a Wikimedia Commons map, boundary year 2005; `lib/barbados-parishes.ts`, credited on the map). They're right for a parish map but not survey-grade. For legal or planning precision, ask the Lands and Surveys Department for a licence to its digitised boundaries (the AmeriGEOSS copy has no licence attached) and regenerate the file from it.
 4. **Turning on AI help** (`STUDIO_AI=on`). Questions go to the configured AI provider; no figures are sent.

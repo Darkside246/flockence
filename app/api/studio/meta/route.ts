@@ -11,13 +11,17 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const access = await studioAccess(request);
   if (access.response) return access.response;
-  const programmes = await runUnscoped(() => prisma.sharingProgramme.findMany({ where: { status: { not: "CLOSED" } }, select: { id: true, name: true, status: true, datasets: true }, orderBy: { name: "asc" } }));
+  const a = access.access;
+  const programmes = await runUnscoped(() => prisma.sharingProgramme.findMany({ where: { status: { not: "CLOSED" }, ...(a.partner ? { partnerOrganisationId: a.partner.id, status: "ACTIVE" } : {}) }, select: { id: true, name: true, status: true, datasets: true }, orderBy: { name: "asc" } }));
+  const allScopes = [{ id: "INTERNAL", name: "All farms (steward dry run)" }, ...programmes.map((p) => ({ id: `PROGRAMME:${p.id}`, name: p.name, status: p.status, datasets: p.datasets })), { id: "DEMO", name: "Demo data (invented)" }];
+  const scopes = a.scopes === "ALL" ? allScopes : allScopes.filter((s) => (a.scopes as string[]).includes(s.id));
   const now = new Date();
   return studioJson({
-    user: { name: access.user.name, role: "Data steward" },
+    user: { name: access.user.name, role: a.kind === "STEWARD" ? "Data steward" : `${a.role === "VIEWER" ? "Viewer" : "Analyst"} · ${a.partner?.name}` },
+    access: { kind: a.kind, role: a.role, partner: a.partner },
     measures: MEASURES, dimensions: DIMENSIONS, grains: GRAINS,
     presets: Object.fromEntries(["published_12m", "published_24m", "last_12m", "ytd", "previous_year", "last_90d"].map((p) => [p, periodPreset(p, now)])),
-    scopes: [{ id: "INTERNAL", name: "All farms (steward dry run)" }, ...programmes.map((p) => ({ id: `PROGRAMME:${p.id}`, name: p.name, status: p.status, datasets: p.datasets })), { id: "DEMO", name: "Demo data (invented)" }],
+    scopes,
     catalogue: DATASETS.map((d) => ({ id: d.id, name: d.name, grain: d.grain, unit: d.unit, source: d.source, frequency: d.frequency, quality: d.quality, limitations: d.limitations, allowedUse: d.allowedUse })),
     ai: { available: studioAiAvailable() }, methodologyVersion: METHODOLOGY_VERSION, rules: DEFAULT_RULES,
   });

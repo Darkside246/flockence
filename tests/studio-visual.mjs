@@ -42,7 +42,7 @@ const reportItems = Buffer.from(JSON.stringify([
   { t: "Live birds", q: { measure: "live_birds", period: { from: "2025-09-01", to: "2026-08-31" }, grain: "month", groupBy: null, filters: {}, compare: "previous_year" } },
   { t: "Live birds by parish", q: { measure: "live_birds", period: { from: "2025-09-01", to: "2026-08-31" }, grain: "none", groupBy: "parish", filters: {}, compare: null } },
 ])).toString("base64");
-const desktopOnly = [[`/studio/report?source=items&title=Visual%20check&items=${encodeURIComponent(reportItems)}`, "report"], ["/studio/builder?template=overview", "builder-edit"], ["/studio/topic/geography", "geography"], ["/studio/catalogue", "catalogue"], ["/studio/governance/publishing", "publishing"]];
+const desktopOnly = [[`/studio/report?source=items&title=Visual%20check&items=${encodeURIComponent(reportItems)}`, "report"], ["/studio/builder?template=overview", "builder-edit"], ["/studio/topic/geography", "geography"], ["/studio/catalogue", "catalogue"], ["/studio/official", "official"], ["/studio/governance/publishing", "publishing"]];
 const report = [];
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
@@ -101,6 +101,6 @@ try {
   stop();
 }
 // Pages that show figures must say the data is invented; the catalogue and governance pages show none.
-const showsFigures = (route) => !/\/studio\/(catalogue|governance|help)/.test(route ?? "");
+const showsFigures = (route) => !/\/studio\/(catalogue|governance|help|official)/.test(route ?? "");
 const failures = report.filter((r) => r.overflow || (r.errors && r.errors.length) || (r.demoBanner === false && showsFigures(r.route)));
 assert.equal(failures.length, 0, "Studio visual checks failed: " + JSON.stringify(failures.slice(0, 6)));
