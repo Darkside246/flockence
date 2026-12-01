@@ -10,7 +10,7 @@
 .ds-page-header > div { min-width: 0; }
 .ds-page-header h1, .ds-page-header h2 { margin: 0; font-size: var(--text-2xl); }
 .ds-page-header p { margin: 2px 0 0; color: var(--ds-text-2); font-size: var(--text-sm); }
-.ds-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.ds-actions, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 
 /* Card with optional head and foot. */
 .ds-card { background: var(--ds-surface); color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); box-shadow: var(--elev-1); min-width: 0; }
