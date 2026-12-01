@@ -1,0 +1,166 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Nav } from "@/components/nav";
+import { useSession } from "@/components/auth-gate";
+import "./farm-data.css";
+
+type Issue = { area: string; severity: "CHECK" | "FIX"; title: string; detail: string; href?: string };
+type Quality = {
+  checkedAt: string; flocks: { active: number; balanced: number }; dailyChecks: { expectedDays: number; recordedDays: number; percent: number | null };
+  feedStoresCounted: number; issues: Issue[]; provenance: Array<{ records: string; provenance: string; count: number }>;
+  sharing: { activeConsents: number; explanation: string; rules: { minFarms: number; dominanceShare: number; publicationDelayDays: number; methodologyVersion: string } };
+};
+type Census = {
+  preparedAt: string; holding: { name: string | null; country: string | null; parish: string | null; community: string | null; operation: string | null };
+  poultry: { rows: Array<{ type: string; band: string; sex: string; birds: number; flocks: string[] }>; totalBirds: number; ageFromStartDate: string[] };
+  housing: { pens: Array<{ name: string; areaM2: number | null; capacity: number | null; status: string | null }>; totalCapacity: number | null; totalAreaM2: number | null; housesNamed: string[] };
+  labour: { teamByRole: Array<{ role: string; people: number }> }; notRecorded: string[];
+};
+type Programme = { id: string; code: string; name: string; purpose: string; partner: { name: string; kind: string }; datasets: string[]; policyVersion: string; policyText: string; rules: { minFarms: number; dominanceShare: number; publicationDelayDays: number }; consent: { id: string; datasets: string[]; grantedAt: string; expiresAt: string | null } | null };
+type Sharing = { externalSharing: boolean; datasets: Record<string, string>; programmes: Programme[]; history: Array<{ id: string; programmeId: string; datasets: string[]; grantedAt: string; withdrawnAt: string | null; expiresAt: string | null; policyVersion: string }>; received: Array<{ id: string; programmeId: string; dataset: string; action: string; figures: number; suppressed: number; at: string }> };
+
+const PROVENANCE: Record<string, string> = { SELF_REPORTED: "Entered by the farm", DOCUMENT_ATTACHED: "With a document", PARTNER_MATCHED: "Matched by a partner", AI_PROPOSED_CONFIRMED: "Suggested by Oriya, confirmed", CALCULATED: "Calculated" };
+const tabs = [["quality", "Data quality"], ["census", "Census summary"], ["sharing", "Data sharing"]] as const;
+type Tab = typeof tabs[number][0];
+const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+async function get<T>(url: string): Promise<T> {
+  const r = await fetch(url, { cache: "no-store" });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d as { error?: string }).error || "Could not load.");
+  return d as T;
+}
+
+/** The farm's own data: how complete it is, a census-ready summary, and (when switched on) what it shares. */
+export default function FarmDataPage() {
+  const session = useSession();
+  const [tab, setTab] = useState<Tab>("quality");
+  useEffect(() => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); }, []);
+  const choose = (id: Tab) => { setTab(id); history.replaceState(null, "", "#" + id); };
+  const visible = tabs.filter(([id]) => id !== "sharing" || session?.agridata);
+  const allowed = session?.role === "OWNER" || session?.role === "MANAGER";
+
+  return <div className="shell">
+    <header className="topbar no-print"><div className="brand"><div><h1>Farm data</h1><p>How complete your records are, a summary ready for the census, and what your farm shares. Nothing leaves the farm unless you choose.</p></div><span className="badge">YOUR DATA</span></div></header>
+    <Nav />
+    <main id="main" tabIndex={-1} className="main">
+      {!allowed ? <section className="card"><h3>Owners and supervisors only</h3></section> : <>
+        <div className="ds-tabs no-print" role="tablist" aria-label="Farm data">{visible.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
+        <div role="tabpanel" id="panel-quality" aria-labelledby="tab-quality" hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
+        <div role="tabpanel" id="panel-census" aria-labelledby="tab-census" hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>
+        {session?.agridata && <div role="tabpanel" id="panel-sharing" aria-labelledby="tab-sharing" hidden={tab !== "sharing"}>{tab === "sharing" && <SharingPanel owner={session.role === "OWNER"} />}</div>}
+      </>}
+    </main>
+  </div>;
+}
+
+function QualityPanel() {
+  const [q, setQ] = useState<Quality | null>(null), [err, setErr] = useState("");
+  useEffect(() => { get<Quality>("/api/data-quality").then(setQ).catch((e) => setErr(e.message)); }, []);
+  if (err) return <p className="notice" role="alert">{err}</p>;
+  if (!q) return <p className="muted" role="status">Checking your records…</p>;
+  const fix = q.issues.filter((i) => i.severity === "FIX"), check = q.issues.filter((i) => i.severity === "CHECK");
+  return <>
+    <section className="fd-tiles">
+      <div className="card fd-tile"><span>Flocks that add up</span><strong>{q.flocks.balanced} / {q.flocks.active}</strong><small>active flocks whose numbers balance</small></div>
+      <div className="card fd-tile"><span>Daily checks, last 14 days</span><strong>{q.dailyChecks.percent == null ? "—" : `${q.dailyChecks.percent}%`}</strong><small>{q.dailyChecks.recordedDays} of {q.dailyChecks.expectedDays} flock-days</small></div>
+      <div className="card fd-tile"><span>Feed stores counted</span><strong>{q.feedStoresCounted}</strong><small>feeds with a physical count</small></div>
+      <div className="card fd-tile"><span>Things to look at</span><strong>{q.issues.length}</strong><small>{fix.length} to fix · {check.length} to check</small></div>
+    </section>
+    <section className="card fd-card">
+      <div className="section-head"><div><h3>What to look at</h3><p>From your own records. Fixing these makes every report, and anything you ever share, right.</p></div></div>
+      {q.issues.length === 0 ? <p className="fd-ok">Everything adds up. Nothing to fix.</p> : <ul className="fd-issues">{[...fix, ...check].map((i, n) => <li key={n} className={"fd-issue " + (i.severity === "FIX" ? "is-fix" : "")}>
+        <span className="fd-sev">{i.severity === "FIX" ? "Fix" : "Check"}</span>
+        <span className="fd-text"><strong>{i.title}</strong><small>{i.detail}</small></span>
+        {i.href && <a className="button" href={i.href}>Open</a>}
+      </li>)}</ul>}
+    </section>
+    <div className="fd-grid">
+      <section className="card fd-card">
+        <div className="section-head"><div><h3>Where your records came from</h3><p>Entered by the farm is the starting point. Nothing is marked as checked unless a document or partner confirms it.</p></div></div>
+        {q.provenance.length === 0 ? <p className="muted">No records yet.</p> : <table className="ds-table"><thead><tr><th scope="col">Records</th><th scope="col">Source</th><th scope="col" className="num">Count</th></tr></thead><tbody>{q.provenance.map((p, i) => <tr key={i}><th scope="row">{p.records}</th><td>{PROVENANCE[p.provenance] ?? p.provenance}</td><td className="num">{p.count}</td></tr>)}</tbody></table>}
+      </section>
+      <section className="card fd-card">
+        <div className="section-head"><div><h3>If you shared</h3><p>{q.sharing.explanation}</p></div></div>
+        <ul className="fd-rules">
+          <li><strong>{q.sharing.rules.minFarms}+</strong><span>farms needed for any figure</span></li>
+          <li><strong>{Math.round(q.sharing.rules.dominanceShare * 100)}%</strong><span>most one farm may make up</span></li>
+          <li><strong>{q.sharing.rules.publicationDelayDays} days</strong><span>before a month can be published</span></li>
+          <li><strong>{q.sharing.rules.methodologyVersion}</strong><span>method version on every figure</span></li>
+        </ul>
+      </section>
+    </div>
+  </>;
+}
+
+function CensusPanel() {
+  const [c, setC] = useState<Census | null>(null), [err, setErr] = useState("");
+  useEffect(() => { get<Census>("/api/census-summary").then(setC).catch((e) => setErr(e.message)); }, []);
+  if (err) return <p className="notice" role="alert">{err}</p>;
+  if (!c) return <p className="muted" role="status">Preparing the summary…</p>;
+  const nr = <span className="muted">Not recorded</span>;
+  return <article className="card fd-census">
+    <div className="section-head"><div><h3>Census of Agriculture: farm summary</h3><p>From your Flockence records on {date(c.preparedAt)}. Show it to the census enumerator; they ask the questions and fill the official form.</p></div><button type="button" className="button no-print" onClick={() => window.print()}>Print</button></div>
+    <h4>1. The holding</h4>
+    <dl className="fd-dl"><dt>Name</dt><dd>{c.holding.name ?? nr}</dd><dt>Country</dt><dd>{c.holding.country ?? nr}</dd><dt>Parish</dt><dd>{c.holding.parish ?? nr}</dd><dt>Community</dt><dd>{c.holding.community ?? nr}</dd><dt>Operation</dt><dd>{c.holding.operation ? c.holding.operation.toLowerCase() : nr}</dd></dl>
+    <h4>2. Poultry on the holding today</h4>
+    {c.poultry.rows.length === 0 ? <p className="muted">No live birds in active flocks.</p> : <table className="ds-table"><thead><tr><th scope="col">Type</th><th scope="col">Age</th><th scope="col">Sex</th><th scope="col" className="num">Birds</th><th scope="col">Flocks</th></tr></thead>
+      <tbody>{c.poultry.rows.map((r, i) => <tr key={i}><th scope="row">{r.type}</th><td>{r.band}</td><td>{r.sex}</td><td className="num">{r.birds.toLocaleString()}</td><td>{r.flocks.join(", ")}</td></tr>)}<tr className="fd-total"><th scope="row" colSpan={3}>Total</th><td className="num">{c.poultry.totalBirds.toLocaleString()}</td><td /></tr></tbody></table>}
+    {c.poultry.ageFromStartDate.length > 0 && <p className="muted">Age worked out from the flock start date (no hatch date recorded): {c.poultry.ageFromStartDate.join(", ")}.</p>}
+    <h4>3. Animal housing</h4>
+    {c.housing.pens.length === 0 ? <p className="muted">No pens recorded.</p> : <table className="ds-table"><thead><tr><th scope="col">Pen</th><th scope="col" className="num">Floor area</th><th scope="col" className="num">Capacity</th><th scope="col">Status</th></tr></thead>
+      <tbody>{c.housing.pens.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td className="num">{p.areaM2 == null ? "—" : `${p.areaM2} m²`}</td><td className="num">{p.capacity == null ? "—" : `${p.capacity.toLocaleString()} birds`}</td><td>{p.status ? p.status.toLowerCase() : "—"}</td></tr>)}
+      <tr className="fd-total"><th scope="row">Total</th><td className="num">{c.housing.totalAreaM2 == null ? "—" : `${c.housing.totalAreaM2} m²`}</td><td className="num">{c.housing.totalCapacity == null ? "—" : `${c.housing.totalCapacity.toLocaleString()} birds`}</td><td /></tr></tbody></table>}
+    {c.housing.housesNamed.length > 0 && <p>Houses named on flocks: {c.housing.housesNamed.join(", ")}.</p>}
+    <h4>4. People working</h4>
+    {c.labour.teamByRole.length === 0 ? nr : <dl className="fd-dl">{c.labour.teamByRole.map((t) => <><dt key={t.role}>{t.role}</dt><dd key={t.role + "n"}>{t.people}</dd></>)}</dl>}
+    <h4>Not recorded in Flockence</h4>
+    <ul className="fd-missing">{c.notRecorded.map((n) => <li key={n}>{n}</li>)}</ul>
+  </article>;
+}
+
+function SharingPanel({ owner }: { owner: boolean }) {
+  const [s, setS] = useState<Sharing | null>(null), [err, setErr] = useState(""), [msg, setMsg] = useState("");
+  const [choice, setChoice] = useState<Record<string, string[]>>({});
+  const [busy, setBusy] = useState("");
+  const load = () => get<Sharing>("/api/data-sharing").then((d) => { setS(d); setChoice(Object.fromEntries(d.programmes.map((p) => [p.id, p.consent?.datasets ?? []]))); }).catch((e) => setErr(e.message));
+  useEffect(() => { void load(); }, []);
+  async function act(method: string, body: unknown, done: string, id: string) {
+    setBusy(id); setErr(""); setMsg("");
+    try { const r = await fetch("/api/data-sharing", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "That did not save."); setMsg(done); await load(); }
+    catch (e) { setErr(e instanceof Error ? e.message : "That did not save."); } finally { setBusy(""); }
+  }
+  if (!s) return err ? <p className="notice" role="alert">{err}</p> : <p className="muted" role="status">Loading…</p>;
+  const name = (id: string) => s.programmes.find((p) => p.id === id)?.name ?? "A programme";
+  return <>
+    <section className="card fd-card">
+      <div className="section-head"><div><h3>Data Sharing Centre</h3><p>You decide what your farm shares, with whom, for what, and until when. You can stop at any time. Using Flockence never depends on sharing.</p></div></div>
+      {!s.externalSharing || s.programmes.length === 0
+        ? <div className="fd-closed"><strong>No sharing programme is open.</strong><span>Nothing from your farm is shared with anyone. When a programme opens, it will appear here with who receives the data, why, and the rules that protect your farm.</span></div>
+        : s.programmes.map((p) => <article key={p.id} className="fd-programme">
+          <header><div><h4>{p.name}</h4><p>{p.partner.name} · {p.purpose}</p></div><span className={"ds-chip " + (p.consent ? "ok" : "plain")}>{p.consent ? "Sharing" : "Not sharing"}</span></header>
+          <fieldset disabled={!owner || Boolean(busy)}><legend>What you agree to share</legend>
+            {p.datasets.map((d) => <label key={d} className="check-line"><input type="checkbox" checked={(choice[p.id] ?? []).includes(d)} onChange={(e) => setChoice((c) => ({ ...c, [p.id]: e.target.checked ? [...(c[p.id] ?? []), d] : (c[p.id] ?? []).filter((x) => x !== d) }))} /> <span><strong>{d.replace(/_/g, " ").toLowerCase()}</strong> <small className="muted">{s.datasets[d]}</small></span></label>)}
+          </fieldset>
+          <details><summary>The policy ({p.policyVersion}) and the rules</summary><p className="fd-policy">{p.policyText}</p><p className="muted">No figure from fewer than {p.rules.minFarms} farms, or where one farm is more than {Math.round(p.rules.dominanceShare * 100)}% of it; months are published {p.rules.publicationDelayDays} days after they end; figures are participants&apos; totals, never national.</p></details>
+          {owner && <div className="row-actions">
+            <button type="button" className="button button-primary" disabled={Boolean(busy) || !(choice[p.id] ?? []).length} onClick={() => void act("POST", { programmeId: p.id, datasets: choice[p.id] }, "Saved. Your choice is recorded with today's date.", p.id)}>{p.consent ? "Save changes" : "Agree and share"}</button>
+            {p.consent && <button type="button" className="button" disabled={Boolean(busy)} onClick={() => void act("DELETE", { programmeId: p.id }, "Stopped. Nothing more is shared with this programme.", p.id)}>Stop sharing</button>}
+          </div>}
+        </article>)}
+      {!owner && <p className="muted">Only the farm owner can change what the farm shares.</p>}
+      {err && <p className="dialog-error" role="alert">{err}</p>}
+      {msg && <p className="notice" role="status">{msg}</p>}
+    </section>
+    <div className="fd-grid">
+      <section className="card fd-card"><div className="section-head"><div><h3>Your decisions</h3><p>Every choice is kept, with the date and the policy version.</p></div></div>
+        {s.history.length === 0 ? <p className="muted">No decisions yet.</p> : <ul className="fd-history">{s.history.map((h) => <li key={h.id}><strong>{name(h.programmeId)}</strong><span>{h.datasets.join(", ").replace(/_/g, " ").toLowerCase()} · from {date(h.grantedAt)}{h.withdrawnAt ? ` to ${date(h.withdrawnAt)}` : h.expiresAt ? ` until ${date(h.expiresAt)}` : ""} · policy {h.policyVersion}</span></li>)}</ul>}
+      </section>
+      <section className="card fd-card"><div className="section-head"><div><h3>Who received what</h3><p>Every time a programme you agreed to received figures.</p></div></div>
+        {s.received.length === 0 ? <p className="muted">Nothing has been received by anyone.</p> : <ul className="fd-history">{s.received.map((r) => <li key={r.id}><strong>{name(r.programmeId)}</strong><span>{r.dataset.replace(/_/g, " ").toLowerCase()} · {r.figures} figures published, {r.suppressed} hidden · {date(r.at)}</span></li>)}</ul>}
+        <p className="muted"><a href="/api/export?type=farm">Download all your farm&apos;s data</a></p>
+      </section>
+    </div>
+  </>;
+}

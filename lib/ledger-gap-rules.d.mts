@@ -9,7 +9,7 @@ export function feedToKg(quantity: unknown, unit: unknown): { kg: number; entere
 export function slaughterOutcome(p: { sent: number; slaughtered: number; condemned?: number; deadOnArrival?: number; rejected?: number; rejectionReason?: string | null; rejectedDisposition?: string | null }):
   { ok: true; accepted: number; unaccounted: number; returnedToFarm: number } | { ok: false; error: string };
 export function transferReceipt(p: { sent: number; received: number; reason?: string | null; kind?: "BIRDS" | "FEED" }):
-  { ok: true; status: "RECEIVED" | "PARTIAL" | "REJECTED"; short: number; returnedToSender: number; unresolved: number } | { ok: false; error: string };
+  { ok: true; status: "RECEIVED" | "PARTIAL" | "REJECTED"; short: number; deadOnArrival: number; returnedToSender: number; unresolved: number } | { ok: false; error: string };
 export type StoreMovement = { kind: "PURCHASE" | "TRANSFER_IN" | "ISSUED" | "RETURNED" | "TRANSFER_OUT"; kg: number; at: string | Date };
 export function storeReconciliation(p: { opening: { kg: number; at: string | Date } | null; closing: { kg: number; at: string | Date } | null; movements?: StoreMovement[] }): {
   status: "RECONCILED" | "NOT_RECONCILED"; reason?: string; bookKg: number | null; varianceKg: number | null; openingKg?: number; closingKg?: number;
