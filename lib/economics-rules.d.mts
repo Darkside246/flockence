@@ -1,0 +1,6 @@
+export function allocateShared(expenses: Array<{ day: string; amountMinor: number; method: string }>, liveByFlock: Record<string, Map<string, number>>): { byFlock: Record<string, number>; unallocatedMinor: number };
+export function costPerKg(p: { cashMinor: number | null; fullMinor: number | null; dressedKg?: number | null; liveKgEstimate?: number | null }): { basis: "DRESSED" | "LIVE_ESTIMATE" | null; kg: number | null; cashPerKgMinor: number | null; fullPerKgMinor: number | null; missing: string[] };
+export function epef(p: { livabilityPercent: number | null; liveWeightKg: number | null; ageDays: number | null; fcr: number | null }): number | null;
+export type Warning = { kind: "WATER_DROP" | "DEATHS_RISING" | "FEED_DROP" | "HOT_WITH_DEATHS"; day: string; severity: "CHECK" | "URGENT"; text: string; why: string };
+export function earlyWarnings(days: Array<{ day: string; liveBirds: number | null; deaths: number; waterL: number | null; feedIssuedKg: number | null; hotDay: boolean | null }>): Warning[];
+export function compareWithPast<T extends Record<string, unknown>>(current: T, past: T[], fields: string[]): Array<{ field: string; current: number | null; pastAverage: number | null; pastCycles: number }>;
