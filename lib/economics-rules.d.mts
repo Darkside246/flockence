@@ -4,3 +4,4 @@ export function epef(p: { livabilityPercent: number | null; liveWeightKg: number
 export type Warning = { kind: "WATER_DROP" | "DEATHS_RISING" | "FEED_DROP" | "HOT_WITH_DEATHS"; day: string; severity: "CHECK" | "URGENT"; text: string; why: string };
 export function earlyWarnings(days: Array<{ day: string; liveBirds: number | null; deaths: number; waterL: number | null; feedIssuedKg: number | null; hotDay: boolean | null }>): Warning[];
 export function compareWithPast<T extends Record<string, unknown>>(current: T, past: T[], fields: string[]): Array<{ field: string; current: number | null; pastAverage: number | null; pastCycles: number }>;
+export function splitCostTransfers(flocks: Record<string, { chickMinor: number; otherMinor: number; birdDays: Map<string, number> }>, legs: Array<{ day: string; from: string; to: string; birds: number; liveBefore: number }>): Record<string, number>;

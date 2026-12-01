@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
 import { loadFlockLedger } from "@/lib/flock-ledger";
 import { rebuildAnalysisArea } from "@/lib/analytics";
-import { allocateShared, compareWithPast, costPerKg, earlyWarnings, epef } from "@/lib/economics-rules.mjs";
+import { allocateShared, compareWithPast, costPerKg, earlyWarnings, epef, splitCostTransfers } from "@/lib/economics-rules.mjs";
 
 /**
  * AgriData 1e: a flock's cycle from placement to slaughter, its cash and full cost per kg, early warnings, and a
@@ -53,7 +53,9 @@ export async function farmCycles(now = new Date()) {
     ...transport.filter((t) => !t.batchId).map((t) => ({ day: dayKey(t.date), amountMinor: Math.max(t.actualCashMinor, t.economicMinor), method: t.allocationMethod })),
   ]);
 
-  const cycles = [];
+  type Cycle = { id: string; status: string; productionType: string | null; costs: { chickMinor: number; cashMinor: number; fullMinor: number; [k: string]: number }; perKg: ReturnType<typeof costPerKg>; revenueMinor: number; marginCashMinor: number; [k: string]: unknown };
+  const cycles: Cycle[] = [];
+  const kgBasis: Record<string, { dressedKg: number | null; liveKgEstimate: number | null }> = {};
   for (const f of flocks) {
     const ledger = await prisma.$transaction((tx) => loadFlockLedger(tx, f.id));
     const b = ledger?.balance;
@@ -89,6 +91,7 @@ export async function farmCycles(now = new Date()) {
     const cashMinor = Math.round(chick + feedCost + beddingCost + directCash + slaughterCost + sum(myTransport.map((t) => t.actualCashMinor)) + (sharedCash.byFlock[f.id] ?? 0));
     const fullMinor = Math.round(chick + feedCost + beddingCost + directFull + slaughterCost + sum(myTransport.map((t) => Math.max(t.actualCashMinor, t.economicMinor))) + (sharedFull.byFlock[f.id] ?? 0));
     const revenueMinor = sum(saleLines.filter((s) => s.batchId === f.id).map((s) => s.totalMinor)) + sum(household.filter((h) => h.batchId === f.id).map((h) => h.estimatedValueMinor));
+    kgBasis[f.id] = { dressedKg, liveKgEstimate: kill.length ? null : liveKgOnFarm };
     const perKg = costPerKg({ cashMinor, fullMinor, dressedKg, liveKgEstimate: kill.length ? null : liveKgOnFarm });
     const score = f.productionType === "LAYER" ? null : epef({ livabilityPercent: livability, liveWeightKg: avgLiveKg, ageDays, fcr });
 
@@ -102,11 +105,32 @@ export async function farmCycles(now = new Date()) {
       perKg, revenueMinor, marginCashMinor: revenueMinor - cashMinor,
       warnings: f.status === "ACTIVE" ? earlyWarnings(myDays) : [],
       missing: [
-        ...(f.derivedFromLineageId ? ["Chick cost of birds that came from a split or merge (not allocated yet)"] : []),
         ...(fcr === null ? ["Feed put out and live weight (slaughter live weight, or a recent weighing)"] : []),
         ...(kill.length && dressedKg === null ? ["Dressed weight at slaughter"] : []),
       ],
     });
+  }
+  // Costs follow the birds through splits and merges (cost-pool method): each leg moves a share of the source's costs
+  // to date to the target, in proportion to the birds moved. Reversed splits have voided legs, so they move nothing.
+  const outs = await prisma.birdMovement.findMany({ where: { farmId, type: "LINEAGE_OUT", referenceType: "LINEAGE", voidedAt: null, batchId: { in: ids } }, select: { batchId: true, date: true, quantity: true, notes: true } });
+  const legs = outs.flatMap((o) => {
+    const to = /^To (\S+)$/.exec(o.notes ?? "")?.[1];
+    if (!to || !ids.includes(to)) return [];
+    const day = dayKey(o.date), prev = dayKey(new Date(o.date.getTime() - DAY));
+    const liveBefore = liveByFlock[o.batchId]?.get(prev) ?? flocks.find((f) => f.id === o.batchId)?.initialChicks ?? 0;
+    return [{ day, from: o.batchId, to, birds: o.quantity, liveBefore }];
+  });
+  if (legs.length) {
+    const pools = (pick: (c: Cycle) => number) => Object.fromEntries(cycles.map((c) => [c.id, { chickMinor: c.costs.chickMinor, otherMinor: pick(c) - c.costs.chickMinor, birdDays: liveByFlock[c.id] ?? new Map() }]));
+    const cash = splitCostTransfers(pools((c) => c.costs.cashMinor), legs);
+    const full = splitCostTransfers(pools((c) => c.costs.fullMinor), legs);
+    for (const c of cycles) {
+      const dc = cash[c.id] ?? 0, df = full[c.id] ?? 0;
+      if (!dc && !df) continue;
+      Object.assign(c.costs, { splitTransferCashMinor: dc, splitTransferFullMinor: df, cashMinor: c.costs.cashMinor + dc, fullMinor: c.costs.fullMinor + df });
+      c.perKg = costPerKg({ cashMinor: c.costs.cashMinor, fullMinor: c.costs.fullMinor, ...kgBasis[c.id] });
+      c.marginCashMinor = c.revenueMinor - c.costs.cashMinor;
+    }
   }
   // The current flocks against the farm's own finished flocks of the same kind.
   const fields = ["mortalityPercent", "fcr", "avgLiveWeightKg", "epef", "ageDays"];

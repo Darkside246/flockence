@@ -171,12 +171,15 @@ test("partial, rejected and late receipts stay visible; returned birds come back
   assert.equal(senderView.otherSideReason, "REJECTED_RETURNED");
   await runAsFarm(A, () => gaps.confirmTransferReturn(transfer.reference, 3, day("2026-10-23"), users[A]));
   assert.equal(await runAsFarm(A, () => live(src.id)), 43);
+  assert.equal((await runAsFarm(A, () => gaps.listTransfers())).find((t) => t.reference === transfer.reference).unresolved, 0, "confirmed returns are no longer unresolved");
   await assert.rejects(() => runAsFarm(A, () => gaps.confirmTransferReturn(transfer.reference, 1, day("2026-10-23"), users[A])), isGap());
 
   const died = await runAsFarm(A, () => gaps.dispatchTransfer({ kind: "BIRDS", date: day("2026-10-24"), external: false, batchId: src.id, quantity: 5 }, users[A]));
   await runAsFarm(B, () => gaps.receiveTransfer({ reference: died.transfer.reference, date: day("2026-10-25"), receivedQuantity: 4, reason: "DIED_IN_TRANSIT", batchId: dst.id }, users[B]));
   const receiverView = (await runAsFarm(B, () => gaps.listTransfers())).find((t) => t.reference === died.transfer.reference);
-  assert.equal(receiverView.unresolved, 1, "a bird that died on the road stays visible on the transfer");
+  assert.equal(receiverView.deadOnArrival, 1, "a bird that died on the road is dead on arrival");
+  assert.equal(receiverView.unresolved, 0);
+  assert.equal((await runAsFarm(A, () => gaps.listTransfers())).find((t) => t.reference === died.transfer.reference).deadOnArrival, 1, "the sender sees the transit loss too");
   await assert.rejects(() => runAsFarm(A, () => gaps.confirmTransferReturn(died.transfer.reference, 1, day("2026-10-25"), users[A])), isGap());
 });
 
@@ -319,4 +322,49 @@ test("another farm cannot cancel a slaughter, and sees none of the new records",
     assert.equal(await prisma.slaughterEvent.count({ where: { id: event.id } }), 0);
   });
   assert.equal(await runAsFarm(A, () => prisma.slaughterEvent.count({ where: { id: event.id } })), 1);
+});
+
+// ---- Owner's decisions (Dec 2026) -------------------------------------------------------------------------------------
+
+test("live birds on an order stay reserved until it is out for delivery or completed, and come back if it goes back", async () => {
+  await runAsFarm(A, async () => {
+    const b = await flock("Order flock", 100);
+    const sale = await prisma.sale.create({ data: { date: day("2026-10-05"), totalMinor: 2000, orderStatus: "NEW", items: { create: [{ batchId: b.id, description: "Live birds", quantity: 10, unitPriceMinor: 200, totalMinor: 2000, liveBirds: true }] } }, include: { items: true } });
+    const at = (status) => prisma.$transaction((tx) => gaps.syncLiveSale(tx, { ...sale, orderStatus: status }, users[A], new Date("2026-10-06T12:00:00Z")));
+    await at("NEW");
+    assert.equal(await live(b.id), 100, "reserved, still on the farm");
+    assert.equal((await gaps.reservedLiveBirds([b.id]))[b.id], 10);
+    await at("OUT_FOR_DELIVERY");
+    assert.equal(await live(b.id), 90);
+    await at("OUT_FOR_DELIVERY");
+    assert.equal(await live(b.id), 90, "repeating changes nothing");
+    await at("READY");
+    assert.equal(await live(b.id), 100, "moved back: the birds return");
+    await at("COMPLETED");
+    assert.equal(await live(b.id), 90);
+    await at("CANCELLED");
+    assert.equal(await live(b.id), 100);
+  });
+});
+
+test("a split can be reversed while nothing was recorded since; afterwards it is refused", async () => {
+  await runAsFarm(A, async () => {
+    const source = await flock("Reverse source", 80);
+    const r = await gaps.recordLineage({ kind: "SPLIT", date: day("2026-10-12"), sources: [{ batchId: source.id, quantity: 0 }], targets: [{ name: "Reverse child", quantity: 30 }] }, users[A]);
+    assert.equal(await live(source.id), 50);
+    const listed = (await gaps.listLineages()).find((l) => l.id === r.lineageId);
+    assert.equal(listed.canReverse, true);
+    const done = await gaps.reverseLineage(r.lineageId, "Entered the wrong pen", users[A]);
+    assert.equal(done.removedFlocks, 1);
+    assert.equal(await live(source.id), 80, "the birds are back");
+    assert.equal(await prisma.batch.count({ where: { id: r.targets[0] } }), 0, "the flock it created is gone");
+    assert.equal(await prisma.voidedRecord.count({ where: { entity: "Batch", entityId: r.targets[0] } }), 1, "and kept in the cancelled history");
+    assert.equal((await gaps.reverseLineage(r.lineageId, "Again", users[A])).repeated, true);
+
+    const r2 = await gaps.recordLineage({ kind: "SPLIT", date: day("2026-10-13"), sources: [{ batchId: source.id, quantity: 0 }], targets: [{ name: "Kept child", quantity: 20 }] }, users[A]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await prisma.mortalityEvent.create({ data: { batchId: r2.targets[0], date: day("2026-10-14"), quantity: 1 } });
+    await assert.rejects(() => gaps.reverseLineage(r2.lineageId, "Too late", users[A]), isGap(/recorded on these flocks after it/));
+    assert.equal(await live(source.id), 60);
+  });
 });

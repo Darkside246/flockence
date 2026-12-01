@@ -74,3 +74,18 @@ test("an active flock gets early warnings and a comparison with past flocks", as
 test("another farm sees none of these cycles", async () => {
   await runAsFarm(B, async () => assert.deepEqual((await farmCycles()).cycles, []));
 });
+
+test("on a split, the source's costs follow the birds into the new flock, and the total is unchanged", async () => {
+  const { recordLineage } = await import("../lib/ledger-gaps.ts");
+  await runAsFarm(A, async () => {
+    const user = await prisma.user.create({ data: { name: "Owner", email: `cyc-${run}@example.test`, role: "OWNER" } });
+    const src = await prisma.batch.create({ data: { name: "Cost source", startDate: ago(20), hatchDate: ago(20), initialChicks: 1000, chickCostMinor: 100, status: "ACTIVE", productionType: "BROILER" } });
+    const r = await recordLineage({ kind: "SPLIT", date: ago(10), sources: [{ batchId: src.id, quantity: 0 }], targets: [{ name: "Cost child", quantity: 400 }] }, user.id);
+    const { cycles } = await farmCycles();
+    const s = cycles.find((c) => c.id === src.id), k = cycles.find((c) => c.id === r.targets[0]);
+    assert.ok(k.costs.splitTransferCashMinor > 0, "the new flock carries part of the chick cost");
+    assert.equal(k.costs.splitTransferCashMinor, -s.costs.splitTransferCashMinor);
+    assert.equal(k.costs.splitTransferCashMinor, 40000, "40% of the 1,000 chicks' cost");
+    assert.equal(s.costs.cashMinor + k.costs.cashMinor, 100000, "nothing created or lost");
+  });
+});
