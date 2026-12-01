@@ -1,10 +1,10 @@
-# Agent handoff — 1 December 2026 (updated later the same day)
+# Agent handoff — 1 December 2026 (updated again that evening)
 
 This note is for the next agent working on Flockence. It covers what was built between 28 November and 1 December 2026, which pull requests are open and in what order they merge, what still needs doing and why, and the traps that cost time. `AGENTS.md` and the README's **Live environment and working agreement** still govern how you work. GitHub is the source of truth; https://flockence.com is the live site.
 
 ## Deployment status
 
-- **Nothing in this note has been deployed by an agent.** Merged to `main` in this period: #99 (1a), #101 (1b), #102 (1b screens), #105 (1c), #108 (1d), #110 (1e), #111 (ledger decisions), #113 (polish). Everything else is open.
+- **Nothing in this note has been deployed by an agent.** Merged to `main` in this period: #99 (1a), #101 (1b), #102 (1b screens), #105 (1c), #108 (1d), #110 (1e), #111 (ledger decisions), #113 (polish), #116 (reserved birds), #117 (dialogs). Everything else is open.
 - The last confirmed service checkout is `/opt/flockence-release-9ed3991/app`. That is older than #99. Before saying anything is live, re-read `systemctl show flockence --no-pager -p WorkingDirectory` and `git -C <dir> rev-parse HEAD` on the VPS.
 - Deploying `main` as it stands needs these SQL files applied first. Each is additive, and `ops/release/switch-release.sh` lists them:
   - `ops/postgres/add-record-integrity.sql` (1a)
@@ -12,7 +12,8 @@ This note is for the next agent working on Flockence. It covers what was built b
   - `ops/postgres/add-data-sharing.sql` (1c)
   - `ops/postgres/add-analysis-area.sql` (1d)
   - `ops/postgres/add-ledger-defaults.sql` (ledger decisions)
-  - With #120: `ops/postgres/add-official-and-partners.sql` (last in the list)
+  - With #120: `ops/postgres/add-official-and-partners.sql`
+  - With #121: `ops/postgres/add-partner-onboarding.sql` (last in the list)
   - `farm-runtime-rls.sql`, re-applied: the Oriya role now reads `BirdMovement`.
 - Deploys and production SQL are the owner's call. Do not run them without the owner.
 
@@ -37,7 +38,8 @@ This note is for the next agent working on Flockence. It covers what was built b
 | #116 | feature/reserved-birds → main | Reserved birds on the flock list and in Finances; flock list counts every movement | Stacked |
 | #117 | feature/no-more-prompts → main | All browser `prompt`/`confirm` pop-ups replaced by themed dialogs | Stacked |
 | #119 | feature/premium-agridata-studio → main | AgriData Intelligence Studio (`/studio`): black and light themes, real parish map, exports, reports | Up to date with main |
-| #120 | feature/studio-official-partners → feature/premium-agridata-studio | Official statistics imports and partner sign-in (new tables) | Stacked on #119; needs its SQL |
+| #120 | feature/studio-official-partners → feature/premium-agridata-studio | Official statistics imports (CSV and BSS .xlsx) and partner sign-in for farm accounts (new tables) | Stacked on #119; needs its SQL |
+| #121 | feature/studio-partner-onboarding → feature/studio-official-partners | Partner accounts with no farm (emailed links, verified domains) and shared dashboards (new tables) | Stacked on #120; needs its SQL |
 
 #2–#18 are an old draft stack from October. They are superseded by what is on `main`. Leave them alone unless the owner asks.
 
@@ -147,6 +149,8 @@ The partner portal (item 5), built to the owner's Studio brief and Issue #118. F
 - **Without or with AI:** the Studio works fully without AI. `STUDIO_AI=on` lets AI fill in the query controls from a question; it never sees figures.
 - **#120, official statistics:** CSV imports from the Statistical Service, FAOSTAT or WITS, all-or-nothing, each keeping its source and licence. Shown at `/studio/official` labelled OFFICIAL.
 - **#120, partner sign-in:** a steward links an existing account to a partner organisation; that partner sees only its own active programmes.
+- **#120, Statistical Service workbooks:** the Official Statistics page reads a BSS monthly trade `.xlsx` (stats.gov.bb, "Trade Statistics", monthly files Jan 2014 to Oct 2021; later months are PDF only) in the browser and turns it into the CSV template. It takes Table 1 (SITC sections), Table 3 (partners and groups) and Main Imports 1 (each main partner's leading SITC groups, including maize 044, feed 081 and soya 222). It was checked against the real Oct 2021 file: 132 figures, total imports $315.5m, matching the Service's own review. The file is not committed; the owner approved that one download, and it sits outside the repo at `D:/Flockence/_bss-download`. Poultry meat itself (SITC 012 / HS 0207) is not reliably in these files, because only each partner's leading groups are listed.
+- **#121, partner accounts:** people with no farm sign in at `/partners` with a one-time emailed link (no passwords). Two ways in: a steward invites them, or their organisation's work domain is proven with a DNS TXT record and a steward approves each join request. This is a separate identity and cookie from farm accounts. The security model and the legal steps before real figures are shared are in `docs/PARTNER_SECURITY.md`. Saved dashboards moved to a `StudioDashboard` table and can be shared read-only with an organisation.
 - **Tests:** unit tests (`studio-rules`, `studio-export`, `official-stats-rules`) and database tests (`studio.db`, `official-partners.db`, in both CI modes). CI screenshots run in the screenshot job: `tests/studio-visual.mjs` covers 7 viewports and both themes, on `feature/premium-*` branches only. Download the `themes-after` artifact and extract only `studio/`; the C: drive was nearly full on 1 Dec.
 
 ## Remaining work, and why
@@ -168,13 +172,13 @@ The partner portal (item 5), built to the owner's Studio brief and Issue #118. F
 **Next features**
 
 4. **Studio follow-ups (#119, #120).**
-   - **Partner self-sign-up** without a farm account, and organisation-wide shared dashboards. **Why:** partners currently need an existing Flockence account, and their dashboards are personal.
+   - Partner self-sign-up and shared dashboards: **done in #121.** Possible next step: let an organisation's own admin approve their colleagues (today a steward does), and single sign-on only if a ministry asks.
    - **Survey-accurate parish boundaries.** **Why:** the current outlines are approximate. They need Lands and Surveys' licence.
-   - **Direct import of the Statistical Service's Excel files.** **Why:** today their figures are copied into the CSV template. It needs one of their files to map the layout, and the owner's OK to download it.
+   - Statistical Service Excel import: **done in #120** for the monthly trade workbooks. Next: paste the Service's terms of use as the licence when importing. Poultry-meat lines would need the Service's detailed HS tables, by request.
    - **A server-side PDF** (today the PDF comes from the browser's print), and **turning on `STUDIO_AI`** (the owner's call).
 5. **Host name for the partner portal** (`PARTNER_PORTAL_HOST`, for example `connect.flockence.com`). The owner hasn't decided.
-6. **Verification against processor records.**
-   - **Why:** this is the brief's credibility step. It matches farm slaughter records with processor tallies.
+6. **Verification against processor records.** **Parked by the owner on 1 Dec** (processors may not want it yet).
+   - **Why it matters later:** this is the brief's credibility step. It matches farm slaughter records with processor tallies.
 7. **Oriya side.**
    - **Why:** Oriya must call `/api/integrations/oriya/insights` and the new `/api/integrations/oriya/warnings` (#115).
    - Oriya also needs a `/warnings` Operator Mode command, and optionally a regular check that sends new warnings on WhatsApp.
