@@ -117,13 +117,16 @@ test("asking in words works without AI", async () => {
 });
 
 test("dashboards keep layouts and queries, never data, and each steward sees only their own", async () => {
-  const saved = await saveDashboard(steward, { name: "Brief", widgets: [{ id: "w1", kind: "chart", span: 8, title: "Losses", query: query(), figures: [1, 2, 3] }] });
+  // Dashboards take the Studio access (a steward here), and are kept per person in StudioDashboard.
+  const as = (u) => ({ user: { ...u, name: "Steward " + u.id, email: u.id + "@example.test" }, kind: "STEWARD", role: "STEWARD", partner: null, scopes: "ALL" });
+  const [steward_, other_] = [as(steward), as(other)];
+  const saved = await saveDashboard(steward_, { name: "Brief", widgets: [{ id: "w1", kind: "chart", span: 8, title: "Losses", query: query(), figures: [1, 2, 3] }] });
   assert.ok(saved.dashboard.id);
-  const mine = await listDashboards(steward);
+  const mine = await listDashboards(steward_);
   assert.equal(mine.length, 1);
   assert.equal("figures" in mine[0].widgets[0], false);
-  assert.equal((await listDashboards(other)).length, 0);
-  assert.match((await saveDashboard(steward, { name: "Bad", widgets: [{ id: "w", kind: "script" }] })).error, /Unknown widget/);
-  assert.equal((await deleteDashboard(steward, saved.dashboard.id)).deleted, 1);
-  assert.equal((await listDashboards(steward)).length, 0);
+  assert.equal((await listDashboards(other_)).length, 0);
+  assert.match((await saveDashboard(steward_, { name: "Bad", widgets: [{ id: "w", kind: "script" }] })).error, /Unknown widget/);
+  assert.equal((await deleteDashboard(steward_, saved.dashboard.id)).deleted, 1);
+  assert.equal((await listDashboards(steward_)).length, 0);
 });

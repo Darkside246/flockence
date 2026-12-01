@@ -28,11 +28,11 @@ async function confirmSignedIn() {
   throw new Error("Your email and password are correct, but this browser did not keep you signed in. Check that cookies are allowed for this site, then try again.");
 }
 
-function Shell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
+export function Shell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
   return <main id="main" tabIndex={-1} className="auth-shell"><section className="auth-card"><div className="auth-brand"><div className="brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div><div className="auth-heading"><h1>{title}</h1><p>{subtitle}</p></div>{children}</section></main>;
 }
 
-function Message({ error, success }: { error: string; success: string }) {
+export function Message({ error, success }: { error: string; success: string }) {
   if (error) return <div className="auth-message auth-error">{error}</div>;
   if (success) return <div className="auth-message auth-success">{success}</div>;
   return null;
