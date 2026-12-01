@@ -182,3 +182,47 @@ There are no new screens yet.
   national statistics?
 - **Feed product matching:** store reconciliation matches feed by name (case-insensitive). Matching by `FeedProduct`
   id is better once every record carries one.
+
+## Milestone 1d: catalogue, analysis area, Farm Performance Intelligence, Oriya insights
+
+**Data catalogue and metric registry (`lib/catalogue.mjs`, `GET /api/catalogue`)**
+- **Datasets:** each one states:
+  - its **grain** (what one record is)
+  - keys, unit, source and frequency
+  - which tables hold it
+  - quality rules, limitations and allowed use
+- **Metrics:** each one states its formula, its input datasets, its **level** and a version.
+- **Levels:** FACT, CALCULATED, STATISTICAL (an association, never a cause) and FORECAST. They are never mixed.
+- **Self-check:** `catalogueProblems()` checks the catalogue against itself in the tests.
+
+**Analysis area (`FlockDayFact`)**
+- **Grain:** one row per flock per calendar day, in farm time (`FARM_UTC_OFFSET`, default -04:00).
+- **Built from:** the flock ledger, losses, feed (issued, and eaten only on days the leftover was weighed), daily-check
+  water, live weighings, house sensors and outside weather (`lib/analytics.ts`, `lib/flock-day-rules.mjs`).
+- **Grain safeguard:** sensor and weather readings are reduced to daily min, max and mean first, then joined. Hourly
+  readings never multiply a day's feed (tested).
+- **Missing data:** missing stays null. A day with no temperature reading is "unknown", not "cool".
+- **Derived only:** nothing is entered into this table. It's rebuilt when older than 6 hours or on request
+  ("Recalculate"), for active flocks and flocks closed in the last 120 days. The operational records stay the only
+  source of truth.
+- **Migration:** `ops/postgres/add-analysis-area.sql`.
+
+**Farm Performance Intelligence** (Performance page, owners and supervisors; `GET /api/farm-performance`)
+- **Per flock:**
+  - live birds, mortality %
+  - feed put out per bird per day, feed eaten per bird per day
+  - FCR
+  - daily-check coverage
+  - hot days, and losses on hot days compared with other days (an association, needing at least 3 of each)
+- **Every figure** carries its metric id, level, version, and what it needs when missing.
+- **Trend:** a 30-day chart of live birds, deaths and hot days.
+- **Own data only:** from the farm's own records; nothing is shared.
+
+**Oriya insights (`POST /api/integrations/oriya/insights`)**
+- **The narrow analysis service for Oriya:** the same signed farm link, replay protection and rate limit as the pen
+  report.
+- **What it returns:** only the linked farm's own performance figures, with each metric's definition, level and what's
+  missing, plus a short `formatted` text.
+- **What it never returns:** other farms, raw records, money, or shared data.
+- **Plans:** free on every plan.
+- **Existing Oriya links:** the pen report, push, provisioning and camera frames are unchanged.

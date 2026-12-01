@@ -224,6 +224,7 @@ model Farm {
   flockLineages FlockLineage[]
   farmTransfers FarmTransfer[]
   feedStockCounts FeedStockCount[]
+  flockDayFacts FlockDayFact[]
   eggCollections EggCollection[]
   eggPackRuns EggPackRun[]
   layerStageEvents LayerStageEvent[]
@@ -1457,4 +1458,34 @@ model FeedStockCount {
   createdAt DateTime @default(now())
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, countedAt])
+}
+
+/// The analysis area (AgriData 1d): one flock on one calendar day (farm time), derived from the ledgers, daily checks,
+/// weighings, house sensors and outside weather by lib/analytics.ts. Never entered and never edited: thrown away and
+/// rebuilt at any time, so the operational records stay the only source of truth. Null = not recorded that day.
+model FlockDayFact {
+  id String @id @default(cuid())
+  farmId String
+  batchId String
+  day DateTime @db.Date
+  liveBirds Int?
+  deaths Int @default(0)
+  feedIssuedKg Decimal? @db.Decimal(12,3)
+  feedEatenKg Decimal? @db.Decimal(12,3)
+  waterL Decimal? @db.Decimal(12,3)
+  avgWeightKg Decimal? @db.Decimal(10,3)
+  houseTempMinC Decimal? @db.Decimal(6,2)
+  houseTempMaxC Decimal? @db.Decimal(6,2)
+  houseHumidityMean Decimal? @db.Decimal(6,2)
+  houseReadings Int @default(0)
+  outsideTempMaxC Decimal? @db.Decimal(6,2)
+  outsideTempMeanC Decimal? @db.Decimal(6,2)
+  outsideHumidityMean Decimal? @db.Decimal(6,2)
+  outsideReadings Int @default(0)
+  hotDay Boolean?
+  version Int
+  builtAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([batchId, day])
+  @@index([farmId, day])
 }

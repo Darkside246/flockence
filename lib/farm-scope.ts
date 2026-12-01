@@ -105,7 +105,7 @@ export const FARM_MODELS = new Set([
   "LayerStageEvent", "ManureRecord", "Product", "ProductionPlan", "RecurringExpense", "Sale", "Setting", "StorageLocation",
   "StorageTemperatureLog", "Supplier", "ThermometerReading", "TransportEvent", "TransportationExpense", "Treatment", "User",
   "VisionMedia", "WeatherSnapshot", "VoidedRecord",
-  "FlockLineage", "FarmTransfer", "FeedStockCount",
+  "FlockLineage", "FarmTransfer", "FeedStockCount", "FlockDayFact",
 ]);
 
 /** Tables that belong to a farm through a parent: the relation to follow and the parent id field. */
@@ -150,6 +150,7 @@ export const FOREIGN_KEYS: Record<string, Record<string, string>> = {
   WaterReading: { batchId: "Batch" },
   FarmTransfer: { batchId: "Batch", feedProductId: "FeedProduct" },
   FeedStockCount: { feedProductId: "FeedProduct" },
+  FlockDayFact: { batchId: "Batch" },
   FeedProduct: { preferredSupplierId: "Supplier" },
   FeedProductSupplier: { feedProductId: "FeedProduct", supplierId: "Supplier" },
   HealthObservation: { visionMediaId: "VisionMedia", batchId: "Batch", healthCaseId: "HealthCase" },
