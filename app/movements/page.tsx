@@ -91,8 +91,8 @@ function LineagePanel({ batches, onSaved }: { batches: Batch[]; onSaved: () => v
     } catch (error) { setErr(error instanceof Error ? error.message : "That did not save."); } finally { setBusy(false); }
   }
 
-  const flockSelect = (value: string, onChange: (v: string) => void, allowNew: boolean, required: boolean, exclude: string[] = []) =>
-    <select value={value} onChange={(e) => onChange(e.target.value)} required={required}>
+  const flockSelect = (label: string, value: string, onChange: (v: string) => void, allowNew: boolean, required: boolean, exclude: string[] = []) =>
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} required={required}>
       <option value="">{allowNew ? "A new flock" : "Choose a flock"}</option>
       {batches.filter((b) => !exclude.includes(b.id) || b.id === value).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
     </select>;
@@ -106,12 +106,12 @@ function LineagePanel({ batches, onSaved }: { batches: Batch[]; onSaved: () => v
         <label className={kind === "MERGE" ? "is-on" : ""}><input type="radio" name="lin-kind" checked={kind === "MERGE"} onChange={() => setKind("MERGE")} /><span><strong>Merge flocks</strong><small>Birds from several flocks joined one.</small></span></label>
       </fieldset>
       <div className="mv-row"><label>Date<input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} required /></label>
-        {kind === "SPLIT" && <label>Flock the birds leave<span>{flockSelect(source, setSource, false, true)}</span></label>}</div>
+        {kind === "SPLIT" && <label>Flock the birds leave<span>{flockSelect("Flock the birds leave", source, setSource, false, true)}</span></label>}</div>
       <div className="mv-legs">
         <div className="mv-legs-head"><span>{kind === "SPLIT" ? "Into" : "From"}</span><span>Birds</span><span /></div>
         {legs.map((l, i) => <div className="mv-leg" key={i}>
           <div className="mv-leg-flock">
-            {flockSelect(l.flock, (v) => setLeg(i, { flock: v }), kind === "SPLIT", kind === "MERGE", [source, ...(kind === "MERGE" ? [target.flock] : [])])}
+            {flockSelect(kind === "SPLIT" ? "Into flock" : "From flock", l.flock, (v) => setLeg(i, { flock: v }), kind === "SPLIT", kind === "MERGE", [source, ...(kind === "MERGE" ? [target.flock] : [])])}
             {kind === "SPLIT" && !l.flock && <input aria-label="New flock name" placeholder="New flock name" value={l.name} onChange={(e) => setLeg(i, { name: e.target.value })} maxLength={120} />}
           </div>
           <input aria-label="Birds" type="number" min="1" step="1" value={l.birds} onChange={(e) => setLeg(i, { birds: e.target.value })} required />
@@ -119,7 +119,7 @@ function LineagePanel({ batches, onSaved }: { batches: Batch[]; onSaved: () => v
         </div>)}
         <button type="button" className="button mv-add" onClick={() => setLegs((ls) => [...ls, { flock: "", name: "", birds: "" }])}>+ Add {kind === "SPLIT" ? "another flock" : "another source flock"}</button>
       </div>
-      {kind === "MERGE" && <div className="mv-row"><label>Into<span>{flockSelect(target.flock, (v) => setTarget({ ...target, flock: v }), true, false, legs.map((l) => l.flock))}</span></label>
+      {kind === "MERGE" && <div className="mv-row"><label>Into<span>{flockSelect("Into flock", target.flock, (v) => setTarget({ ...target, flock: v }), true, false, legs.map((l) => l.flock))}</span></label>
         {!target.flock && <label>New flock name<input value={target.name} onChange={(e) => setTarget({ ...target, name: e.target.value })} maxLength={120} placeholder="Merged flock" /></label>}</div>}
       <p className="mv-total">{total} birds {kind === "SPLIT" ? "move out" : "move in"}</p>
       {err && <p className="dialog-error" role="alert">{err}</p>}
