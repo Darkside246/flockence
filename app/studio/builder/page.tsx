@@ -115,7 +115,7 @@ function Editor({ initial, onClose }: { initial: Dashboard; onClose: () => void 
     <DemoBanner />
 
     <div className="st-grid">
-      {widgets.map((w, i) => preview ? <WidgetView key={w.id} widget={w} /> : <div key={w.id} className={`st-edit-frame st-span-${w.span}`} style={{ display: "grid", opacity: drag === i ? 0.5 : 1 }}
+      {widgets.map((w, i) => preview ? <WidgetView key={w.id} widget={w} /> : <div key={w.id} className={`st-edit-frame st-span-${w.span}`} style={{ minWidth: 0, opacity: drag === i ? 0.5 : 1 }}
         draggable onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDrag(null)}
         onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }} onDrop={(e) => { e.preventDefault(); if (drag != null) move(drag, i); setDrag(null); }}>
         {renaming === i && <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("t") as HTMLInputElement).value; update(i, { title: v.trim().slice(0, 80) }); setRenaming(null); }} style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -123,14 +123,15 @@ function Editor({ initial, onClose }: { initial: Dashboard; onClose: () => void 
           <input id={`rename-${w.id}`} name="t" className="st-input" autoFocus defaultValue={w.title} maxLength={80} onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }} />
           <button type="submit" className="st-btn st-btn-sm">Done</button>
         </form>}
-        <WidgetView widget={{ ...w, span: 12 }} tools={<span className="st-edit-tools" aria-label={`Arrange ${w.title || "widget"}`}>
+        <div className="st-edit-bar"><span>{w.title || "Widget"} · {w.span} of 12</span><span className="st-edit-tools" role="group" aria-label={`Arrange ${w.title || "widget"}`}>
           <button type="button" className="st-icon-btn" title="Move earlier" aria-label="Move earlier" disabled={i === 0} onClick={() => move(i, i - 1)}><Icon name="left" /></button>
           <button type="button" className="st-icon-btn" title="Move later" aria-label="Move later" disabled={i === widgets.length - 1} onClick={() => move(i, i + 1)}><Icon name="right" /></button>
           <button type="button" className="st-icon-btn" title={`Width: ${w.span} of 12 columns`} aria-label={`Change width, now ${w.span} of 12 columns`} onClick={() => update(i, { span: SPANS[(SPANS.indexOf(w.span) + 1) % SPANS.length] })}><Icon name="resize" /></button>
           <button type="button" className="st-icon-btn" title="Rename" aria-label="Rename" aria-expanded={renaming === i} onClick={() => setRenaming(renaming === i ? null : i)}><Icon name="edit" /></button>
           <button type="button" className="st-icon-btn" title="Duplicate" aria-label="Duplicate" onClick={() => change([...widgets.slice(0, i + 1), { ...w, id: newId() }, ...widgets.slice(i + 1)])}><Icon name="copy" /></button>
           <button type="button" className="st-icon-btn" title="Remove" aria-label="Remove" onClick={() => change(widgets.filter((_, k) => k !== i))}><Icon name="trash" /></button>
-        </span>} />
+        </span></div>
+        <div className="st-grid" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><WidgetView widget={{ ...w, span: 12 }} /></div>
       </div>)}
       {!preview && Array.from({ length: widgets.length ? slots : 9 }, (_, k) => <div key={"slot" + k} className="st-slot st-span-4">
         <button type="button" className="st-slot-add" onClick={() => setDrawer({ at: widgets.length })}><span className="plus"><Icon name="plus" /></span>Add widget</button>
@@ -143,7 +144,7 @@ function Editor({ initial, onClose }: { initial: Dashboard; onClose: () => void 
 const KINDS: Array<{ kind: Widget["kind"]; title: string; text: string; icon: string }> = [
   { kind: "kpi", title: "KPI", text: "One figure with its change and trend", icon: "kpi" },
   { kind: "chart", title: "Chart", text: "Line, area, bars, stacked or heatmap", icon: "chart" },
-  { kind: "map", title: "Parish map", text: "Figures by parish (schematic)", icon: "map" },
+  { kind: "map", title: "Parish map", text: "Figures on the parish map", icon: "map" },
   { kind: "table", title: "Table", text: "Sortable figures with reasons", icon: "table" },
   { kind: "note", title: "Text and notes", text: "Context, method or a briefing note", icon: "note" },
   { kind: "quality", title: "Data coverage", text: "How complete the records are", icon: "quality" },

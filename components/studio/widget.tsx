@@ -53,9 +53,8 @@ export function ChartWidget({ title, subtitle, query, chart, height = 300, class
         <p>{subtitle ?? `${measure?.unit ?? ""} · ${periodText}`}</p>
       </div>
       <div className="st-card-tools">
-        {data?.demo && <span className="st-badge is-demo" title="Invented demo data, not real statistics">DEMO</span>}
         {options.length > 2 && <label className="st-sr" htmlFor={`ct-${title}`}>Chart type</label>}
-        {options.length > 2 && <select id={`ct-${title}`} className="st-select" value={type} onChange={(e) => setPicked(e.target.value as ChartType)} style={{ height: 30, width: "auto", fontSize: 12, padding: "0 28px 0 10px", backgroundPosition: "calc(100% - 15px) 12px, calc(100% - 10px) 12px" }}>
+        {options.length > 2 && <select id={`ct-${title}`} className="st-select st-select-mini" value={type} onChange={(e) => setPicked(e.target.value as ChartType)}>
           {options.map((o) => <option key={o} value={o}>{CHART_LABEL[o]}</option>)}
         </select>}
         <button type="button" className="st-icon-btn" aria-pressed={type === "table"} title="Show as a table" aria-label="Show as a table" onClick={() => setPicked(type === "table" ? null : "table")}><Icon name="table" /></button>
@@ -77,7 +76,7 @@ export function ChartWidget({ title, subtitle, query, chart, height = 300, class
         : <Body type={type} data={data} height={height} onSelect={onSelect} selected={selected} />}
     </div>
     <div className="st-card-foot">
-      <span><Icon name="population" />{data ? `${data.current.coverage.farms} farm(s) in scope` : "…"}</span>
+      <span><Icon name="population" />{data ? `${data.current.coverage.farms} farm(s) in scope` : "…"}{data?.demo && <span className="st-badge is-demo" title="Invented demo data, not real statistics">DEMO</span>}</span>
       <span>{data?.current.coverage.suppressed ? `${data.current.coverage.suppressed} hidden by the rules` : "Participants only"}</span>
       <span className="st-mono">v{data?.current.methodologyVersion ?? ""}</span>
     </div>
@@ -111,7 +110,6 @@ export function KpiCard({ measureId, icon, period, filters = {} }: { measureId: 
   return <section className="st-card st-kpi" aria-label={measure.name}>
     <div className="st-kpi-top">
       <div className="st-kpi-label"><span className="st-kpi-icon"><Icon name={icon} /></span><span>{measure.name}</span></div>
-      {total.data?.demo && <span className="st-badge is-demo">DEMO</span>}
     </div>
     <div className="st-kpi-value">
       {!total.data ? <span className="st-skeleton" style={{ height: 36, width: "70%" }} /> : p?.published
@@ -120,11 +118,11 @@ export function KpiCard({ measureId, icon, period, filters = {} }: { measureId: 
     </div>
     <div className="st-kpi-row">
       <span>
-        {change != null ? <span className={`st-delta ${direction}`} title="Change against the period before">{direction === "up" ? "▲" : direction === "down" ? "▼" : "■"} {Math.abs(change).toFixed(1)}%</span> : <span className="st-delta flat" title="A change is shown only when both periods are publishable">No comparison</span>}
-        <span className="st-kpi-compare" style={{ marginLeft: 8 }}>vs period before</span>
+        {change != null ? <span className={`st-delta ${direction}`} title="Change against the period before">{direction === "up" ? "▲" : direction === "down" ? "▼" : "■"} {Math.abs(change).toFixed(1)}%</span> : <span className="st-delta flat" title="A change is shown only when both periods are publishable">n/a</span>}
+        <span className="st-kpi-compare">vs prior period</span>
       </span>
-      {trend.data && <Sparkline points={trend.data.current.series[0]?.points ?? []} colour={`var(--st-s${({ live_birds: 1, losses: 6, mortality_rate: 7, feed_kg: 4, feed_per_bird: 3, slaughtered: 2, dressed_kg: 5 } as Record<string, number>)[measureId] ?? 1})`} />}
+      {trend.data && <Sparkline points={trend.data.current.series[0]?.points ?? []} colour={`var(--st-s${({ live_birds: 1, losses: 5, mortality_rate: 6, feed_kg: 3, feed_per_bird: 2, slaughtered: 4, dressed_kg: 7 } as Record<string, number>)[measureId] ?? 1})`} />}
     </div>
-    <div className="st-kpi-foot"><span>{p?.published ? `${p.contributingFarms} farms` : "Participants"} · {measure.level === "FACT" ? "Recorded" : "Calculated"}</span><span title={measure.definition} aria-label={`Definition: ${measure.definition}`}><Icon name="info" /></span></div>
+    <div className="st-kpi-foot"><span>{p?.published ? `${p.contributingFarms} farms` : "Participants"} · {measure.level === "FACT" ? "Recorded" : "Calculated"}{total.data?.demo && <> · <span className="st-badge is-demo">DEMO</span></>}</span><span title={measure.definition} aria-label={`Definition: ${measure.definition}`}><Icon name="info" /></span></div>
   </section>;
 }

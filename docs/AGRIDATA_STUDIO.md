@@ -129,7 +129,7 @@ The Studio is the partner and Government analytics workspace for the AgriData Ex
   - The reply must be a query object, which is checked like any other.
   - Without AI, or when AI fails, the built-in matcher answers and says what it understood.
 - **Front end:** `components/studio/*`.
-  - Hand-drawn SVG charts (no chart library, matching the rest of Flockence): time charts, horizontal bars, donut, heatmap, a schematic parish map, sparklines and tables.
+  - Hand-drawn SVG charts (no chart library, matching the rest of Flockence): time charts, horizontal bars, donut, heatmap, a parish map drawn from real boundaries, sparklines and tables.
   - Charts are loaded with `next/dynamic`.
   - Below-the-fold widgets only query once they near the screen (IntersectionObserver).
   - Skeletons match each widget's size.
@@ -154,7 +154,7 @@ The Studio is the partner and Government analytics workspace for the AgriData Ex
 
 1. **Partner and Government sign-in.** This needs partner user accounts and organisation membership, which is a schema change. Until then, partners see figures through a steward.
 2. **Organisation and shared dashboards.** These need a `StudioDashboard` table with an owner and sharing, which is also a schema change. Sharing a layout must never grant data access, and the design already re-checks every figure on view.
-3. **Real parish boundaries.** The map is a schematic, labelled "not to scale". Accurate boundary data needs a licensed source (for example the Barbados Lands and Surveys Department).
+3. **Survey-accurate parish boundaries.** The map now draws the real parish outlines from geoBoundaries (CC BY 2.5, traced from a Wikimedia Commons map, boundary year 2005; `lib/barbados-parishes.ts`, credited on the map). They're right for a parish map but not survey-grade. For legal or planning precision, ask the Lands and Surveys Department for a licence to its digitised boundaries (the AmeriGEOSS copy has no licence attached) and regenerate the file from it.
 4. **Turning on AI help** (`STUDIO_AI=on`). Questions go to the configured AI provider; no figures are sent.
 5. **Prices, imports and official statistics.** These are not shown until an authorised source and a legal and competition review exist.
 

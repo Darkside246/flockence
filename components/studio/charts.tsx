@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatValue, REASON_TEXT, type Point, type Result } from "@/lib/studio-rules.mjs";
+import { PARISH_ATTRIBUTION, PARISH_SHAPES, PARISH_VIEWBOX } from "@/lib/barbados-parishes";
 
 /**
  * The Studio's charts, drawn as SVG (no chart library: Flockence draws its own, and this keeps the bundle small).
@@ -12,8 +13,8 @@ import { formatValue, REASON_TEXT, type Point, type Result } from "@/lib/studio-
 
 const SERIES = ["var(--st-s1)", "var(--st-s2)", "var(--st-s3)", "var(--st-s4)", "var(--st-s5)", "var(--st-s6)", "var(--st-s7)", "var(--st-s8)"];
 /** One colour per measure, kept on every chart; groups get fixed colours by their place in the breakdown. */
-export const MEASURE_COLOUR: Record<string, string> = { live_birds: SERIES[0], losses: SERIES[5], mortality_rate: SERIES[6], feed_kg: SERIES[3], feed_per_bird: SERIES[2], slaughtered: SERIES[1], dressed_kg: SERIES[4] };
-const GROUP_COLOUR: Record<string, string> = { Broiler: SERIES[0], Layer: SERIES[3], "Not recorded": SERIES[7] };
+export const MEASURE_COLOUR: Record<string, string> = { live_birds: SERIES[0], losses: SERIES[4], mortality_rate: SERIES[5], feed_kg: SERIES[2], feed_per_bird: SERIES[1], slaughtered: SERIES[3], dressed_kg: SERIES[6] };
+const GROUP_COLOUR: Record<string, string> = { Broiler: SERIES[0], Layer: SERIES[2], "Not recorded": SERIES[7] };
 const PARISH_ORDER = ["Saint Philip", "Saint Michael", "Christ Church", "Saint George", "Saint John", "Saint Thomas", "Saint Lucy", "Saint Andrew", "Saint Peter", "Saint James", "Saint Joseph"];
 export function colourFor(result: Pick<Result, "measure" | "groupBy">, group: string, index: number) {
   if (!result.groupBy) return MEASURE_COLOUR[result.measure.id] ?? SERIES[0];
@@ -168,7 +169,7 @@ export function TimeChart({ result, comparison, type, height = 300 }: { result: 
     </div>
     <ul className="st-legend">
       {result.series.slice(0, 8).map((s, k) => result.groupBy ? <li key={s.group}><button type="button" aria-pressed={!hidden.has(s.group)} onClick={() => setHidden((h0) => { const n = new Set(h0); if (n.has(s.group)) n.delete(s.group); else n.add(s.group); return n; })}><i style={{ background: colourFor(result, s.group, k) }} />{s.group}</button></li> : <li key={s.group}><i style={{ background: colourFor(result, s.group, k) }} />{measure.name} ({measure.unit})</li>)}
-      {comparison && <li><i className="dash" />{comparison.period.from.slice(0, 7)} to {comparison.period.to.slice(0, 7)} (comparison)</li>}
+      {comparison && <li><i className={type === "bar" ? undefined : "dash"} style={type === "bar" ? { background: "var(--st-muted)", opacity: 0.6 } : undefined} />{comparison.period.from.slice(0, 7)} to {comparison.period.to.slice(0, 7)} (comparison)</li>}
       {result.coverage.suppressed > 0 && <li><i className="hatch" />Hidden by the publishing rules</li>}
     </ul>
     {tooMany && <p className="st-chart-note">Showing the first 8 of {result.series.length} groups. Use the table or a heatmap for all of them.</p>}
@@ -247,40 +248,39 @@ export function HeatmapChart({ result }: { result: Result }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Parish map. A schematic: every parish as a tile placed roughly where it lies, labelled "not to scale". Reliable
-// boundary data will replace the tiles; nothing about a farm's location is ever drawn.
+// Parish map: the real parish boundaries (geoBoundaries, CC BY 2.5, approximate), coloured by the figure. Only
+// parish totals are drawn; nothing about a farm's location ever is.
 // ---------------------------------------------------------------------------------------------------------------
-const TILES: Record<string, [number, number, string]> = {
-  "Saint Lucy": [1, 0, "St Lucy"], "Saint Peter": [1, 1, "St Peter"], "Saint Andrew": [2, 1, "St Andrew"],
-  "Saint James": [0, 2, "St James"], "Saint Thomas": [1, 2, "St Thomas"], "Saint Joseph": [2, 2, "St Joseph"],
-  "Saint Michael": [0, 3, "St Michael"], "Saint George": [1, 3, "St George"], "Saint John": [2, 3, "St John"],
-  "Christ Church": [1, 4, "Christ Church"], "Saint Philip": [2, 4, "St Philip"],
-};
+const SHORT: Record<string, string> = { "Christ Church": "Christ Church", "Saint Andrew": "St Andrew", "Saint George": "St George", "Saint James": "St James", "Saint John": "St John", "Saint Joseph": "St Joseph", "Saint Lucy": "St Lucy", "Saint Michael": "St Michael", "Saint Peter": "St Peter", "Saint Philip": "St Philip", "Saint Thomas": "St Thomas" };
 export function ParishMap({ result, selected, onSelect }: { result: Result; selected?: string | null; onSelect?: (p: string | null) => void }) {
   const byParish = new Map(lastPoints(result).map((r) => [r.group, r.point]));
   const max = Math.max(1, ...[...byParish.values()].map((p) => (p.published ? p.value ?? 0 : 0)));
   const base = MEASURE_COLOUR[result.measure.id] ?? SERIES[0];
-  const W = 92, H = 58, G = 6;
+  const [hover, setHover] = useState<string | null>(null);
+  const describe = (parish: string) => { const p = byParish.get(parish); return `${parish}: ${p?.published ? `${fmt(p.value, result.measure.format)} ${result.measure.unit}` : reasonOf(p) || "no figure"}`; };
+  const active = hover ?? selected ?? null;
   return <div className="st-map">
-    <svg viewBox={`0 0 ${3 * (W + G) + 40} ${5 * (H + G)}`} role="group" aria-label={`${result.measure.name} by parish (schematic map, not to scale)`}>
-      <Hatch />
-      {Object.entries(TILES).map(([parish, [c, r, short]]) => {
-        const p = byParish.get(parish);
-        const x = c * (W + G) + (r === 4 ? 20 : r % 2 ? 10 : 0), y = r * (H + G);
-        const fill = p?.published ? `color-mix(in srgb, ${base} ${Math.round(14 + ((p.value ?? 0) / max) * 76)}%, var(--st-surface-2))` : "url(#st-hatch)";
-        return <g key={parish}>
-          <rect className="parish" x={x} y={y} width={W} height={H} rx={10} fill={fill} tabIndex={onSelect ? 0 : -1} role={onSelect ? "button" : undefined} aria-pressed={onSelect ? selected === parish : undefined}
-            aria-label={`${parish}: ${p?.published ? `${fmt(p.value, result.measure.format)} ${result.measure.unit}` : reasonOf(p) || "no figure"}`}
-            onClick={() => onSelect?.(selected === parish ? null : parish)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect?.(selected === parish ? null : parish); } }}>
-            <title>{`${parish}: ${p?.published ? `${fmt(p.value, result.measure.format)} ${result.measure.unit}` : reasonOf(p) || "no figure"}`}</title>
-          </rect>
-          <text x={x + 10} y={y + 20}>{short}</text>
-          <text className="value" x={x + 10} y={y + 40}>{p?.published ? compact(p.value ?? 0) : "Hidden"}</text>
-        </g>;
-      })}
-    </svg>
-    <div className="st-scale"><span>Lower</span><span className="bar" style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${base} 14%, var(--st-surface-2)), ${base})` }} /><span>Higher</span></div>
-    <p className="st-chart-note">Schematic parish map, not to scale. Farm locations are never shown.</p>
+    <div style={{ position: "relative" }}>
+      <svg viewBox={PARISH_VIEWBOX} role="group" aria-label={`${result.measure.name} by parish, map`} style={{ display: "block", width: "100%", maxHeight: 380, margin: "0 auto" }}>
+        <Hatch />
+        {PARISH_SHAPES.map((shape) => {
+          const p = byParish.get(shape.name);
+          const fill = p?.published ? `color-mix(in srgb, ${base} ${Math.round(18 + ((p.value ?? 0) / max) * 72)}%, var(--st-surface-2))` : "url(#st-hatch)";
+          return <path key={shape.iso} d={shape.d} className="parish" fill={fill} data-iso={shape.iso}
+            tabIndex={onSelect ? 0 : -1} role={onSelect ? "button" : "img"} aria-pressed={onSelect ? selected === shape.name : undefined} aria-label={describe(shape.name)}
+            onMouseEnter={() => setHover(shape.name)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(shape.name)} onBlur={() => setHover(null)}
+            onClick={() => onSelect?.(selected === shape.name ? null : shape.name)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect?.(selected === shape.name ? null : shape.name); } }} />;
+        })}
+        {PARISH_SHAPES.map((shape) => { const p = byParish.get(shape.name); return <g key={"l" + shape.iso} aria-hidden="true">
+          <text x={shape.labelX} y={shape.labelY - 3} textAnchor="middle">{SHORT[shape.name]}</text>
+          <text className="value" x={shape.labelX} y={shape.labelY + 9} textAnchor="middle">{p?.published ? compact(p.value ?? 0) : "–"}</text>
+        </g>; })}
+      </svg>
+      <p className="st-map-readout" role="status" aria-live="polite">{active ? describe(active) : "Point at or select a parish."}</p>
+    </div>
+    <div className="st-scale"><span>Lower</span><span className="bar" style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${base} 18%, var(--st-surface-2)), ${base})` }} /><span>Higher</span><span style={{ marginLeft: 12, display: "inline-flex", gap: 6, alignItems: "center" }}><i style={{ width: 12, height: 10, background: "var(--st-hatch)", border: "1px dashed var(--st-border-strong)", display: "inline-block", borderRadius: 2 }} />Hidden</span></div>
+    <p className="st-chart-note">{PARISH_ATTRIBUTION} Farm locations are never shown.</p>
   </div>;
 }
 

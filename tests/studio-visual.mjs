@@ -95,5 +95,7 @@ try {
   await browser.close();
   stop();
 }
-const failures = report.filter((r) => r.overflow || (r.errors && r.errors.length) || r.demoBanner === false);
+// Pages that show figures must say the data is invented; the catalogue and governance pages show none.
+const showsFigures = (route) => !/\/studio\/(catalogue|governance|help)/.test(route ?? "");
+const failures = report.filter((r) => r.overflow || (r.errors && r.errors.length) || (r.demoBanner === false && showsFigures(r.route)));
 assert.equal(failures.length, 0, "Studio visual checks failed: " + JSON.stringify(failures.slice(0, 6)));
