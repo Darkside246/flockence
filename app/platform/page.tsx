@@ -4,6 +4,8 @@ import { platformAdministrator, platformStatus } from "@/lib/platform-access";
 import { platformFarmOverview } from "@/lib/platform-overview";
 import { formatUsd, platformTotals, QUIET_DAYS } from "@/lib/platform-overview-rules.mjs";
 import { formatBytes } from "@/lib/storage-quota-rules.mjs";
+import { agridataEnabled } from "@/lib/agridata";
+import { AgridataAdmin } from "@/components/agridata-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -57,5 +59,6 @@ export default async function PlatformPage() {
         <dt>Premium enforcement</dt><dd>{status.premiumEnforcementEnabled ? "Enabled" : "Staging rollout"}</dd>
       </dl>
     </section>
+    {agridataEnabled() && <AgridataAdmin />}
   </main>;
 }
