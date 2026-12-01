@@ -389,6 +389,27 @@
 .two-factor-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none; }
 .two-factor-codes code { display: block; padding: 4px 8px; border: 1px solid var(--ds-border); border-radius: var(--radius-sm); text-align: center; }
 
+/* Settings → Farm location: a map with a pin, a tool row above, and the exact numbers in one row below. */
+.farm-map { display: grid; gap: 10px; }
+.farm-map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.farm-map-tools .button { min-height: 42px; white-space: nowrap; }
+.farm-map-canvas { height: 320px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--ds-surface-2); z-index: 0; }
+.farm-map-hint { margin: 0; color: var(--ds-text-2); font-size: 13px; }
+.farm-map-results { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); background: var(--ds-surface-raised); box-shadow: var(--shadow-elevated); }
+.farm-map-results button { width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ds-text); text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.farm-map-results button:hover, .farm-map-results button:focus-visible { background: var(--ds-accent-soft); }
+.farm-map-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; }
+.farm-pin { background: none; border: 0; }
+.farm-pin-dot { position: absolute; left: 3px; top: 0; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--ds-accent); border: 3px solid var(--ds-surface); box-shadow: 0 2px 6px #0005; }
+.farm-pin-dot::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--ds-surface); }
+@media (max-width: 640px) {
+  .farm-map-tools { grid-template-columns: 1fr 1fr; }
+  .farm-map-tools input { grid-column: 1 / -1; }
+  .farm-map-canvas { height: 260px; }
+  .farm-map-fields { grid-template-columns: 1fr 1fr; }
+  .farm-map-fields label:first-child { grid-column: 1 / -1; }
+}
+
 /* Settings → Devices: sensor accounts, two equal cards side by side. */
 .sensor-accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .sensor-account { display: grid; align-content: start; gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
