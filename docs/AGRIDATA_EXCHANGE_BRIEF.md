@@ -249,4 +249,16 @@ docs/AGRIDATA_EXCHANGE_BRIEF.md "Status" listing done, not done, and decisions o
 - **Legal:** review not started.
 - **Ministry:** not contacted.
 - **Census:** pilot held July 2025 (Ministry fact sheet and GIS notice). Full rollout date and results not yet confirmed.
-- **Milestone 1a:** PR #99.
+- **Milestone 1a (record integrity):** PR #99.
+  - Cancelling a loss, feed purchase or feed use moves the whole record to `VoidedRecord`.
+  - Records carry a provenance label.
+  - Database tests for cancelling, rollback and farm isolation were added; they caught two bugs, both fixed.
+  - Waiting on CI and review.
+- **Milestone 1b (ledger gaps):** PR #101, stacked on #99, for issue #100.
+  - Built: live sales and household use; flock split and merge; paired farm transfers of birds and feed; feed stock
+    counts with store reconciliation; slaughter dead-on-arrival and rejected birds; slaughter cancellation with stock
+    reversal.
+  - Database tests run in CI in normal and restricted (row-security) modes.
+  - Not built: screens; undoing a split or merge.
+  - Open decisions are in `docs/AGRIDATA_LEDGER.md`.
+- **Milestone 1c:** not started.
