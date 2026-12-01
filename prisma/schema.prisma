@@ -220,6 +220,10 @@ model Farm {
   inventoryMovements InventoryMovement[]
   manureRecords ManureRecord[]
   visionMedia VisionMedia[]
+  voidedRecords VoidedRecord[]
+  flockLineages FlockLineage[]
+  farmTransfers FarmTransfer[]
+  feedStockCounts FeedStockCount[]
   eggCollections EggCollection[]
   eggPackRuns EggPackRun[]
   layerStageEvents LayerStageEvent[]
@@ -414,6 +418,8 @@ model Batch {
   targetDressedWeightKg Decimal? @db.Decimal(10,3)
   actualSlaughter DateTime?
   initialChicks Int
+  /// Set when this flock's birds came from a split or merge of other flocks (FlockLineage id): its placement is not new birds.
+  derivedFromLineageId String?
   /// House or pen the flock was placed in; transfers move birds from here.
   placementHouse String?
   supplierId String?
@@ -476,6 +482,8 @@ model MortalityEvent {
   notes String?
   /// Set when the quantity or kind was corrected; the before/after is in AuditLog.
   correctedAt DateTime?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   createdAt DateTime @default(now())
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   @@index([batchId, date])
@@ -492,6 +500,8 @@ model FeedPurchase {
   quantityBags Decimal @db.Decimal(10,3)
   unitCostMinor Int
   supplierId String?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   batch Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
   supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
@@ -520,6 +530,8 @@ model FeedUsage {
   penId String?
   costMinor Int
   note String?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   createdAt DateTime @default(now())
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   @@index([batchId, date])
@@ -615,6 +627,12 @@ model SlaughterEvent {
   sentQuantity Int
   slaughtered Int
   condemned Int @default(0)
+  /// Birds that arrived dead at the facility, and birds the facility refused alive. Neither is in "slaughtered".
+  deadOnArrival Int @default(0)
+  rejected Int @default(0)
+  /// Why birds were rejected (lib/ledger-gap-rules.mjs REJECTION_REASONS), and what happened to them.
+  rejectionReason String?
+  rejectedDisposition String?
   slaughterCostMinor Int
   liveWeightKg Decimal? @db.Decimal(12,3)
   dressedWeightKg Decimal? @db.Decimal(12,3)
@@ -622,6 +640,8 @@ model SlaughterEvent {
   dressedDefinition String?
   chillingCompletedAt DateTime?
   notes String?
+  /// Where the record came from (lib/record-integrity-rules.mjs PROVENANCE): SELF_REPORTED until a source says otherwise.
+  provenance String @default("SELF_REPORTED")
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   processingOutputs ProcessingOutput[]
   transportEvents TransportEvent[]
@@ -848,6 +868,8 @@ model SaleItem {
   weightKg Decimal? @db.Decimal(12,3)
   unitPriceMinor Int
   totalMinor Int
+  /// Live birds sold from the flock (they leave the flock ledger); false for meat, eggs and other products.
+  liveBirds Boolean @default(false)
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
   batch Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
   inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
@@ -862,6 +884,8 @@ model HouseholdConsumption {
   weightKg Decimal? @db.Decimal(12,3)
   estimatedValueMinor Int
   cashReceivedMinor Int @default(0)
+  /// Live birds taken from the flock for the household (they leave the flock ledger); false for stock already processed.
+  liveBirds Boolean @default(false)
   batch Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
 }
@@ -1191,7 +1215,9 @@ model BirdMovement {
   farmId String
   batchId String
   date DateTime
-  /// ADDITION (more birds join the flock) or TRANSFER (birds move from one house to another; the flock total is unchanged)
+  /// ADDITION (more birds join the flock) or TRANSFER (birds move from one house to another; the flock total is unchanged),
+  /// and (AgriData 1b) LIVE_SALE, HOUSEHOLD, LINEAGE_OUT, LINEAGE_IN, FARM_TRANSFER_OUT, FARM_TRANSFER_IN, SLAUGHTER_RETURN, FARM_TRANSFER_RETURN.
+  /// lib/farm-engine.mjs BIRD_EVENT_TYPES says which way each one moves the flock total.
   type String
   quantity Int
   fromHouse String?
@@ -1204,11 +1230,16 @@ model BirdMovement {
   /// A movement entered by mistake is voided, never deleted, so the history stays readable.
   voidedAt DateTime?
   voidReason String?
+  voidedByUserId String?
+  /// What the movement belongs to: LINEAGE (split/merge), FARM_TRANSFER, SALE_ITEM, HOUSEHOLD or SLAUGHTER, with its id.
+  referenceType String?
+  reference String?
   createdAt DateTime @default(now())
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   @@index([batchId, date])
   @@index([farmId, date])
+  @@index([farmId, referenceType, reference])
 }
 
 /// A water meter or tank reading. Meter: the cumulative litres on the dial. Tank: the litres in the tank now, with any
@@ -1334,4 +1365,96 @@ model CameraPenLink {
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, cameraName, fromAt])
   @@index([farmId, penId, fromAt])
+}
+
+/// A farm record cancelled because it was entered by mistake. The record is moved here whole (snapshot), with who
+/// cancelled it, when and why, so every total that reads the live tables stays right and nothing is lost.
+/// entity: MortalityEvent, FeedPurchase or FeedUsage (lib/record-integrity-rules.mjs VOIDABLE).
+model VoidedRecord {
+  id String @id @default(cuid())
+  farmId String
+  entity String
+  entityId String
+  batchId String?
+  /// The record as it was, as JSON (Decimal values as strings, dates as ISO text).
+  snapshot Json
+  reason String
+  voidedByUserId String?
+  voidedAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([farmId, entity, entityId])
+  @@index([farmId, voidedAt])
+}
+
+/// A flock split or merge (AgriData 1b). Each leg is a BirdMovement with referenceType LINEAGE and this id: LINEAGE_OUT
+/// on every source flock, LINEAGE_IN on an existing target. A new target flock carries this id in derivedFromLineageId
+/// and its placement equals the birds moved in, so splitting and merging never create or remove birds.
+model FlockLineage {
+  id String @id @default(cuid())
+  farmId String
+  /// SPLIT (one source, several targets) or MERGE (several sources, one target)
+  kind String
+  date DateTime
+  notes String?
+  createdByUserId String?
+  createdAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@index([farmId, date])
+}
+
+/// One farm's end of a transfer of live birds or feed to or from another farm (AgriData 1b). The two ends share a
+/// reference; each farm keeps its own row inside its own farm boundary. A reference pairs at most one SENDER and one
+/// RECEIVER anywhere. external = the other party is not on Flockence, so the transfer can never be matched.
+model FarmTransfer {
+  id String @id @default(cuid())
+  farmId String
+  reference String
+  /// BIRDS or FEED
+  kind String
+  /// SENDER or RECEIVER
+  role String
+  external Boolean @default(false)
+  /// The other farm's name as shown to this farm (never its id), or the outside party's name.
+  counterpartName String?
+  batchId String?
+  feedProductId String?
+  feedType String?
+  /// Birds (whole numbers) or kilograms of feed sent by the sender.
+  quantity Decimal @db.Decimal(12,3)
+  unit String
+  date DateTime
+  /// PENDING, RECEIVED, PARTIAL, REJECTED, CANCELLED or EXTERNAL
+  status String @default("PENDING")
+  receivedQuantity Decimal? @db.Decimal(12,3)
+  receivedAt DateTime?
+  /// Why the receiver took fewer than were sent (lib/ledger-gap-rules.mjs DISCREPANCY_REASONS).
+  discrepancyReason String?
+  notes String?
+  createdByUserId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([reference, role])
+  @@index([farmId, date])
+}
+
+/// A dated physical count of feed in the store (AgriData 1b), as entered and in kilograms. Counts are never changed:
+/// a later count supersedes an earlier one. Store reconciliation runs from one count to the next.
+model FeedStockCount {
+  id String @id @default(cuid())
+  farmId String
+  countedAt DateTime
+  feedProductId String?
+  feedType String
+  enteredQuantity Decimal @db.Decimal(12,3)
+  /// KG, LB, or BAG:<kg per bag>
+  enteredUnit String
+  quantityKg Decimal @db.Decimal(12,3)
+  /// Required when the count differs from the books: why (spoiled, rats, miscount...).
+  reason String?
+  provenance String @default("SELF_REPORTED")
+  createdByUserId String?
+  createdAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@index([farmId, countedAt])
 }

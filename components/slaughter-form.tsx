@@ -21,6 +21,8 @@ const today = () => calendarDateInTimeZone(new Date()) ?? new Date().toISOString
 export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?: (message: string) => void }) {
   const [batchId, setBatchId] = useState(""), [date, setDate] = useState(today());
   const [sent, setSent] = useState(""), [slaughtered, setSlaughtered] = useState(""), [condemned, setCondemned] = useState("0");
+  // Dead on arrival and refused alive by the processor (AgriData 1b): neither is slaughtered nor condemned.
+  const [doa, setDoa] = useState("0"), [rejected, setRejected] = useState("0"), [rejectReason, setRejectReason] = useState(""), [rejectedTo, setRejectedTo] = useState("");
   const [liveKg, setLiveKg] = useState(""), [dressedKg, setDressedKg] = useState(""), [definition, setDefinition] = useState("");
   const [costPerBird, setCost] = useState("2.00"), [chilling, setChilling] = useState(""), [notes, setNotes] = useState("");
   const [locations, setLocations] = useState<Location[]>([]), [locationId, setLocationId] = useState("");
@@ -41,17 +43,24 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
   }, [batchId, sent, date, locationId, definition]);
 
   const noRoom = plan?.storage?.ok && plan.storage.fits === false;
+  const whole = (v: string) => (v.trim() === "" ? 0 : Number(v));
+  const others = whole(condemned) + whole(doa) + whole(rejected);
+  const slaughteredNow = slaughtered.trim() === "" ? Math.max(0, whole(sent) - others) : whole(slaughtered);
+  const unaccounted = whole(sent) - slaughteredNow - others;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     if (dressedKg && !definition) { setMsg("Say whether the dressed weight includes the giblets."); return; }
     if (noRoom && !override.trim()) { setMsg("The store looks too full. Say where the extra meat will go before saving."); return; }
+    if (unaccounted !== 0) { setMsg("Every bird sent must be counted once: slaughtered + condemned + dead on arrival + rejected must equal birds sent."); return; }
+    if (whole(rejected) > 0 && (!rejectReason || !rejectedTo)) { setMsg("Say why birds were rejected and what happened to them."); return; }
     setBusy(true); setMsg("");
-    const birds = Number(slaughtered || sent);
+    const birds = slaughteredNow;
     try {
       const r = await fetch("/api/slaughter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        batchId, date, sentQuantity: Number(sent), slaughtered: Number(slaughtered || sent), condemned: Number(condemned || 0),
+        batchId, date, sentQuantity: Number(sent), slaughtered: slaughtered.trim() === "" ? null : Number(slaughtered), condemned: whole(condemned),
+        deadOnArrival: whole(doa), rejected: whole(rejected), rejectionReason: whole(rejected) > 0 ? rejectReason : null, rejectedDisposition: whole(rejected) > 0 ? rejectedTo : null,
         slaughterCostMinor: Math.round(Number(costPerBird || 0) * birds * 100),
         liveWeightKg: liveKg ? Number(liveKg) : null, dressedWeightKg: dressedKg ? Number(dressedKg) : null, dressedDefinition: definition || null,
         chillingCompletedAt: chilling || null, notes: notes || null, stockNow: Boolean(stockNow && locationId && dressedKg && definition), storageLocationId: locationId || null, storageOverrideReason: noRoom ? override.trim() : null, submissionId: crypto.randomUUID(),
@@ -60,7 +69,7 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
       if (!r.ok) throw new Error(d.error || "That did not save.");
       const m = `Saved. ${sent} birds sent to slaughter${d.liveBirdsNow != null ? `; ${d.liveBirdsNow} live birds left in the flock` : ""}. ${d.stocked ? `${d.stocked.quantity} whole birds (${d.stocked.weightKg} kg) are now in ${d.stocked.location}. Add giblets, feet or cuts under Processing pack.` : "Record the meat under Processing pack to put it in stock."}`;
       setMsg(m); onSaved?.(m);
-      setSent(""); setSlaughtered(""); setCondemned("0"); setLiveKg(""); setDressedKg(""); setDefinition(""); setNotes(""); setOverride(""); setChilling("");
+      setSent(""); setSlaughtered(""); setCondemned("0"); setDoa("0"); setRejected("0"); setRejectReason(""); setRejectedTo(""); setLiveKg(""); setDressedKg(""); setDefinition(""); setNotes(""); setOverride(""); setChilling("");
     } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
   }
 
@@ -69,8 +78,18 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
     <label>Flock<select value={batchId} onChange={e => setBatchId(e.target.value)} required><option value="">Select flock</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
     <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} required /></label>
     <label>Birds sent<input type="number" min="1" step="1" value={sent} onChange={e => setSent(e.target.value)} required /></label>
-    <label>Birds slaughtered<input type="number" min="0" step="1" value={slaughtered} placeholder={sent || ""} onChange={e => setSlaughtered(e.target.value)} /></label>
-    <label>Condemned<input type="number" min="0" step="1" value={condemned} onChange={e => setCondemned(e.target.value)} /></label>
+    <label>Condemned (failed inspection)<input type="number" min="0" step="1" value={condemned} onChange={e => setCondemned(e.target.value)} /></label>
+    <label>Dead on arrival<input type="number" min="0" step="1" value={doa} onChange={e => setDoa(e.target.value)} /></label>
+    <label>Refused alive by the processor<input type="number" min="0" step="1" value={rejected} onChange={e => setRejected(e.target.value)} /></label>
+    {whole(rejected) > 0 && <>
+      <label>Why were they refused?<select value={rejectReason} onChange={e => setRejectReason(e.target.value)} required><option value="">Choose</option><option value="TOO_SMALL">Too small</option><option value="TOO_LARGE">Too large</option><option value="SICK_OR_INJURED">Sick or injured</option><option value="WITHDRAWAL_PERIOD">Still in a medicine withdrawal period</option><option value="PAPERWORK">Paperwork</option><option value="CAPACITY">Processor had no capacity</option><option value="OTHER">Other</option></select></label>
+      <label>What happened to them?<select value={rejectedTo} onChange={e => setRejectedTo(e.target.value)} required><option value="">Choose</option><option value="RETURNED_TO_FARM">Brought back to the flock</option><option value="DESTROYED_AT_FACILITY">Destroyed at the processor</option><option value="SOLD_ELSEWHERE">Sold elsewhere</option></select></label>
+    </>}
+    <label>Birds slaughtered<input type="number" min="0" step="1" value={slaughtered} placeholder={sent ? String(Math.max(0, whole(sent) - others)) : ""} onChange={e => setSlaughtered(e.target.value)} /></label>
+    {whole(sent) > 0 && <p className={"slaughter-tally" + (unaccounted !== 0 ? " is-off" : "")} role="status" aria-live="polite">
+      {whole(sent)} sent = {slaughteredNow} slaughtered + {whole(condemned)} condemned + {whole(doa)} dead on arrival + {whole(rejected)} refused
+      {unaccounted !== 0 ? ` · ${Math.abs(unaccounted)} ${unaccounted > 0 ? "not yet counted" : "too many"}` : " ✓"}
+    </p>}
     <label>Store the meat in<select value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Choose to check space</option>{locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
 
     {plan?.ok && <div className="preflight" role="status" aria-live="polite">

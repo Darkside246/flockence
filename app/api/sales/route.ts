@@ -9,6 +9,7 @@ import { getWithdrawalBlockers } from "@/lib/withdrawal";
 import { recordInventoryMovement } from "@/lib/inventory-ledger";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
+import { recordLiveDisposition } from "@/lib/ledger-gaps";
 
 const offlineSale = z.strictObject({
   date: z.string(),
@@ -74,9 +75,14 @@ export async function POST(request: Request) {
         quantity,
         weightKg,
         unitPriceMinor,
-        totalMinor: Math.round(quantity * unitPriceMinor)
+        totalMinor: Math.round(quantity * unitPriceMinor),
+        // Live birds sold straight from a flock (AgriData 1b): they leave the flock ledger. Meat comes from stock instead.
+        liveBirds: item.liveBirds === true && Boolean(item.batchId) && !item.inventoryItemId,
       };
     });
+    if (items.some((item: any) => item.liveBirds && (!Number.isSafeInteger(item.quantity) || item.quantity < 1))) {
+      return NextResponse.json({ error: "Live birds are sold in whole numbers." }, { status: 400 });
+    }
 
     for (const item of items) {
       if (!Number.isFinite(item.quantity) || item.quantity <= 0 || !Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor < 0 || (item.weightKg !== null && (!Number.isFinite(item.weightKg) || item.weightKg < 0))) {
@@ -195,6 +201,11 @@ export async function POST(request: Request) {
             referenceId: created.id,
             notes: "Inventory deducted by sale.",
           });
+        }
+      }
+      if (created.orderStatus !== "CANCELLED") {
+        for (const line of created.items) if (line.liveBirds && line.batchId) {
+          await recordLiveDisposition(tx, { batchId: line.batchId, type: "LIVE_SALE", date: saleDate, quantity: Number(line.quantity), referenceType: "SALE_ITEM", reference: line.id, userId: session.user!.id, notes: line.description });
         }
       }
       if (receiptKey && payloadHash) {
