@@ -33,7 +33,7 @@ test("the analysis area holds one row per flock-day, and hourly weather never mu
     const hotDays = [8, 7, 6], coolDays = [5, 4, 3];
     for (const n of [...hotDays, ...coolDays]) {
       for (let h = 0; h < 24; h++) {
-        await prisma.weatherSnapshot.create({ data: { provider: "TEST", observedAt: new Date(daysAgo(n).getTime() + (h + 4) * 3600_000), fetchedAt: new Date(), latitude: "13.1", longitude: "-59.6", tempC: hotDays.includes(n) ? (h === 14 ? "34" : "28") : "27", feelsLikeC: "30", humidityPercent: "75", windKph: "10", precipitationMm: "0", condition: "Test", heatRisk: "LOW" } });
+        await prisma.weatherSnapshot.create({ data: { provider: "TEST", observedAt: new Date(daysAgo(n).getTime() + (h + 4) * 3600_000), fetchedAt: new Date(), latitude: "13.1", longitude: "-59.6", tempC: hotDays.includes(n) ? (h === 14 ? "34" : "28") : "27", feelsLikeC: "30", humidityPercent: "75", windKph: "10", precipitationMm: "0", condition: "Test", heatRisk: "LOW", heatAdvice: "", forecastJson: "[]" } });
       }
       await prisma.mortalityEvent.create({ data: { batchId: flock.id, date: daysAgo(n), quantity: hotDays.includes(n) ? 4 : 1 } });
     }
