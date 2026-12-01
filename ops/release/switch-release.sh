@@ -79,6 +79,8 @@ database_url=$(read_env DATABASE_URL) || die "Could not read the live release's 
 [[ -n $database_url ]] || die "The live release has no DATABASE_URL."
 rls_in_use=no
 [[ -n $(read_env FARM_RLS_DATABASE_URL) ]] && rls_in_use=yes
+runtime_rls_in_use=no
+[[ -n $(read_env ORIYA_RLS_DATABASE_URL) || -n $(read_env CUSTOMER_RLS_DATABASE_URL) ]] && runtime_rls_in_use=yes
 vision_dir=$(read_env VISION_STORAGE_DIR)
 
 # psql and pg_dump get the connection through PG* variables, so it never appears in the process list.
@@ -166,6 +168,12 @@ if [[ $rls_in_use == yes ]]; then
   note "farm-tenant-access.sql (farm row security for the new tables)"
   (cd "$new_app/ops/postgres" && psql -X -q -v ON_ERROR_STOP=1 --file=farm-tenant-access.sql) \
     || die "Re-applying farm row security failed and was rolled back. The live site still runs $old_rev."
+fi
+# The Oriya and customer runtime roles read listed columns of listed tables; the app checks every listed table is
+# protected, so their grants and policies must match the release (AgriData 1b added BirdMovement for Oriya).
+if [[ $runtime_rls_in_use == yes ]]; then
+  note "farm-runtime-rls.sql (Oriya and customer runtime roles)"
+  psql -X -q -v ON_ERROR_STOP=1 --file="$new_app/ops/postgres/farm-runtime-rls.sql"     || die "Re-applying the Oriya and customer runtime roles failed and was rolled back. The live site still runs $old_rev."
 fi
 
 # --- 4. switch the service --------------------------------------------------------------------------------------------
