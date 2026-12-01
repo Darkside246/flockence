@@ -7,6 +7,7 @@ import { lockFlockOperations } from "@/lib/poultry-lock";
 import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
 import { liveBirdsOn, loadFlockLedger } from "@/lib/flock-ledger";
 import { recordInventoryMovement } from "@/lib/inventory-ledger";
+import { slaughterOutcome } from "@/lib/ledger-gap-rules.mjs";
 
 export async function POST(request: Request) {
   const session = await currentUserOrRoleResponse(request, ["OWNER", "MANAGER"]);
@@ -18,12 +19,17 @@ export async function POST(request: Request) {
     const batchId = typeof input.batchId === "string" ? input.batchId : "";
     const date = parseCalendarDate(input.date);
     const sentQuantity = Number(input.sentQuantity);
-    const slaughtered = input.slaughtered == null || input.slaughtered === ""
-      ? sentQuantity
-      : Number(input.slaughtered);
     const condemned = input.condemned == null || input.condemned === ""
       ? 0
       : Number(input.condemned);
+    // Dead on arrival and rejected alive (AgriData 1b): neither is slaughtered nor condemned.
+    const deadOnArrival = input.deadOnArrival == null || input.deadOnArrival === "" ? 0 : Number(input.deadOnArrival);
+    const rejected = input.rejected == null || input.rejected === "" ? 0 : Number(input.rejected);
+    const rejectionReason = typeof input.rejectionReason === "string" && input.rejectionReason ? input.rejectionReason : null;
+    const rejectedDisposition = typeof input.rejectedDisposition === "string" && input.rejectedDisposition ? input.rejectedDisposition : null;
+    const slaughtered = input.slaughtered == null || input.slaughtered === ""
+      ? sentQuantity - condemned - deadOnArrival - rejected
+      : Number(input.slaughtered);
     const slaughterCostMinor = Number(input.slaughterCostMinor ?? 0);
 
     if (
@@ -41,11 +47,8 @@ export async function POST(request: Request) {
         error: "Batch, a current or historical date, and whole-bird counts are required. Birds sent must be positive.",
       }, { status: 400 });
     }
-    if (slaughtered + condemned !== sentQuantity) {
-      return NextResponse.json({
-        error: "Every bird sent to the processor must be accounted for as slaughtered or condemned. The totals must equal birds sent.",
-      }, { status: 400 });
-    }
+    const outcome = slaughterOutcome({ sent: sentQuantity, slaughtered, condemned, deadOnArrival, rejected, rejectionReason, rejectedDisposition });
+    if (!outcome.ok) return NextResponse.json({ error: outcome.error }, { status: 400 });
     if (!Number.isSafeInteger(slaughterCostMinor) || slaughterCostMinor < 0) {
       return NextResponse.json({ error: "Slaughter cost must be a non-negative amount in minor currency units." }, { status: 400 });
     }
@@ -155,6 +158,10 @@ export async function POST(request: Request) {
           sentQuantity,
           slaughtered,
           condemned,
+          deadOnArrival,
+          rejected,
+          rejectionReason: rejected > 0 ? rejectionReason : null,
+          rejectedDisposition: rejected > 0 ? rejectedDisposition : null,
           slaughterCostMinor,
           liveWeightKg,
           dressedWeightKg,
@@ -164,7 +171,11 @@ export async function POST(request: Request) {
         },
       });
 
-      const liveCount = Math.max(0, availableOnFarm - sentQuantity);
+      // Birds the processor refused alive and that came back join the flock again, linked to this slaughter.
+      if (outcome.returnedToFarm > 0) {
+        await tx.birdMovement.create({ data: { farmId: currentFarmId(), batchId: batch.id, date, type: "SLAUGHTER_RETURN", quantity: outcome.returnedToFarm, referenceType: "SLAUGHTER", reference: created.id, createdByUserId: session.user!.id, notes: rejectionReason } });
+      }
+      const liveCount = Math.max(0, availableOnFarm - sentQuantity + outcome.returnedToFarm);
       await tx.birdCount.create({
         data: {
           batchId: batch.id,
