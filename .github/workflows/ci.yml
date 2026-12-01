@@ -80,6 +80,7 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-void.db.mjs 2>&1 | tee ci-record-void.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/ledger-gaps.db.mjs 2>&1 | tee ci-ledger-gaps.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/data-sharing.db.mjs 2>&1 | tee ci-data-sharing.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/analytics.db.mjs 2>&1 | tee ci-analytics.log
 
       - name: Install FFmpeg for live video sampling tests
         run: |
@@ -146,6 +147,7 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-void.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/ledger-gaps.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/data-sharing.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/analytics.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-gateway.http.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-workers.http.mjs
           python3 -m py_compile scripts/push-camera-frame.py scripts/sync-wyze-bridge.py scripts/push-device-gateway.py

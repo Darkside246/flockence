@@ -40,6 +40,7 @@ BEGIN
       ('FarmTransfer', 'farmId', NULL),
       ('FeedStockCount', 'farmId', NULL),
       ('SharingConsent', 'farmId', NULL),
+      ('FlockDayFact', 'farmId', NULL),
       ('FeedProduct', 'farmId', NULL),
       ('FeedProductSupplier', 'farmId', NULL),
       ('FeedMeasure', 'farmId', NULL),
