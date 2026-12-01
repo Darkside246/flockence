@@ -116,7 +116,11 @@ export async function censusSummary(now = new Date()) {
       const ageDays = Math.floor((now.getTime() - born.getTime()) / DAY);
       if (!b.hatchDate) unknownAge.push(b.name);
       const band = AGE_BANDS.find(([, lo, hi]) => ageDays >= lo && ageDays <= hi)?.[0] ?? "Unknown";
-      const sex = /^(f|female|hen|pullet)/i.test(b.sex ?? "") ? "Female" : /^(m|male|cock|rooster)/i.test(b.sex ?? "") ? "Male" : /mix|straight|as.?hatched/i.test(b.sex ?? "") ? "Mixed" : "Not recorded";
+      // Mixed first: "Mixed" starts with M. Whole words only, so "Male" never matches "Mixed" and "F" means female.
+      const raw = (b.sex ?? "").trim();
+      const sex = /(mix(ed)?|straight.?run|as.?hatched|both)/i.test(raw) ? "Mixed"
+        : /^(f|female|females|hens?|pullets?)$/i.test(raw) ? "Female"
+        : /^(m|male|males|cocks?|cockerels?|roosters?)$/i.test(raw) ? "Male" : "Not recorded";
       const type = typeOf(b);
       const row = rows.find((r) => r.type === type && r.band === band && r.sex === sex);
       if (row) { row.birds += live; row.flocks.push(b.name); } else rows.push({ type, band, sex, birds: live, flocks: [b.name] });
