@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { verifiedFarmBinding } from "@/lib/oriya-farm-binding";
 import { prisma } from "@/lib/prisma";
 import { ORIYA_SESSION_SECONDS, createSession, setSessionCookie } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -56,7 +57,14 @@ export async function GET(request: Request) {
   if (reply.status === 403) return page("You are no longer a member of this farm in Oriya.", 403);
   if (reply.status === 409) return page("Your farm is not set up in Flockence yet. In Oriya, open Farm > Poultry and choose Poultry.", 409);
   if (!reply.ok) return page("Oriya did not accept this sign-in. Please open Flockence from Oriya again.");
-  const identity = readIdentity(await reply.json().catch(() => null));
+  const answer = await reply.json().catch(() => null);
+  if (!answer || typeof answer.businessId !== "string" || !/^[0-9a-f-]{36}$/.test(answer.businessId)) return page("Oriya sent back something unexpected.", 502);
+  if (attempt.businessId && answer.businessId !== attempt.businessId) return page("Please select the linked business in Oriya and try again.", 403);
+  let binding;
+  try { binding = await verifiedFarmBinding(answer.businessId); }
+  catch { return page("This farm connection needs an administrator to review it.", 409); }
+  if (!binding) return page("Your farm connection needs to be completed in Oriya first.", 409);
+  const identity = readIdentity(answer, binding);
   if (!identity) return page("Oriya sent back something unexpected. Please try again.", 502);
 
   const session = await runAsFarm(identity.farmId, async () => {

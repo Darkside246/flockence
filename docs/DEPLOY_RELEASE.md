@@ -17,13 +17,14 @@ the final switch.
    3. `add-feed-water-eggs.sql`
    4. `add-suppliers-feed-catalogue.sql`
    5. `add-vision-findings.sql` (from Vision Intelligence phase 1)
-   6. `add-record-integrity.sql` (AgriData 1a: provenance, and cancelled records kept in `VoidedRecord`)
-   7. `add-ledger-gaps.sql` (AgriData 1b: live sales, lineage, farm transfers, feed stock counts, slaughter outcomes)
-   8. `add-data-sharing.sql` (AgriData 1c: Data Sharing Centre and partner foundation; shares nothing on its own)
-   9. `add-analysis-area.sql` (AgriData 1d: flock-day facts, derived and rebuildable)
-   10. `add-ledger-defaults.sql` (reversing a split or merge)
-   11. `add-official-and-partners.sql` (AgriData Studio: partner sign-in and official statistics; server-wide, no farm data)
-   12. `add-partner-onboarding.sql` (Studio partner accounts, emailed sign-in links, verified domains, shared dashboards; server-wide, no farm data)
+   6. `add-oriya-farm-binding.sql` (shared Oriya association uniqueness; refuses historical duplicate mappings)
+   7. `add-record-integrity.sql` (AgriData 1a: provenance, and cancelled records kept in `VoidedRecord`)
+   8. `add-ledger-gaps.sql` (AgriData 1b: live sales, lineage, farm transfers, feed stock counts, slaughter outcomes)
+   9. `add-data-sharing.sql` (AgriData 1c: Data Sharing Centre and partner foundation; shares nothing on its own)
+   10. `add-analysis-area.sql` (AgriData 1d: flock-day facts, derived and rebuildable)
+   11. `add-ledger-defaults.sql` (reversing a split or merge)
+   12. `add-official-and-partners.sql` (AgriData Studio: partner sign-in and official statistics; server-wide, no farm data)
+   13. `add-partner-onboarding.sql` (Studio partner accounts, emailed sign-in links, verified domains, shared dashboards; server-wide, no farm data)
 
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
    also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary. When it uses `ORIYA_RLS_DATABASE_URL`
