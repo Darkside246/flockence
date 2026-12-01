@@ -1,0 +1,29 @@
+/* Bird and feed movements: two cards side by side, wide lists below, aligned rows. Theme tokens only. */
+.mv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.mv-wide { grid-column: 1 / -1; }
+.mv-card .form { display: grid; gap: 12px; }
+.mv-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+.mv-row label > span { display: block; }
+.mv-legs { display: grid; gap: 8px; }
+.mv-legs-head, .mv-leg { display: grid; grid-template-columns: minmax(0, 1fr) 120px 44px; gap: 10px; align-items: center; }
+.mv-legs-head { color: var(--ds-text-3); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.mv-leg-flock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.mv-leg-flock:has(> select:only-child) { grid-template-columns: minmax(0, 1fr); }
+.mv-leg .button { min-height: 40px; padding: 0; }
+.mv-add { justify-self: start; }
+.mv-total { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mv-amount { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; }
+.mv-amount:has(> input + select + input) { grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); }
+.mv-reference { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--ds-accent); border-radius: var(--radius-md); background: var(--ds-accent-soft); }
+.mv-reference strong { font-size: 20px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.mv-ref { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.mv-table td span, .mv-table th span { display: block; }
+.mv-short { color: var(--status-warning); font-size: 12px; font-weight: 600; }
+.mv-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.mv-actions .button { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.mv-feed + .mv-feed { margin-top: 16px; }
+.mv-feed h4 { margin: 0 0 8px; }
+.mv-off { color: var(--status-warning); font-weight: 700; }
+@media (max-width: 900px) { .mv-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .mv-leg-flock { grid-template-columns: minmax(0, 1fr); } .mv-legs-head, .mv-leg { grid-template-columns: minmax(0, 1fr) 90px 40px; } .mv-reference { grid-template-columns: minmax(0, 1fr) auto; } .mv-reference > span { grid-column: 1 / -1; } }
+.mv-lineages { display: grid; gap: 8px; margin-top: 16px; } .mv-lineages h4 { margin: 0; }
