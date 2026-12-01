@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allocateShared, compareWithPast, costPerKg, earlyWarnings, epef } from "../lib/economics-rules.mjs";
+import { allocateShared, compareWithPast, costPerKg, earlyWarnings, epef, splitCostTransfers } from "../lib/economics-rules.mjs";
 
 const days = (entries) => new Map(Object.entries(entries));
 
@@ -69,4 +69,17 @@ test("an empty today does not hide yesterday's rise in deaths", () => {
   const base = Array.from({ length: 7 }, () => ({ deaths: 1 }));
   const w = earlyWarnings(flockDays([...base, { deaths: 6 }, { deaths: 0 }]));
   assert.ok(w.some((x) => x.kind === "DEATHS_RISING" && x.day === "2026-11-08"));
+});
+
+test("on a split, the source's costs to date follow the birds, and nothing is created or lost", () => {
+  const birdDays = (entries) => new Map(entries);
+  const flocks = {
+    src: { chickMinor: 100000, otherMinor: 40000, birdDays: birdDays([["2026-11-01", 1000], ["2026-11-02", 1000], ["2026-11-03", 600], ["2026-11-04", 600]]) },
+    kid: { chickMinor: 0, otherMinor: 0, birdDays: birdDays([["2026-11-03", 400], ["2026-11-04", 400]]) },
+  };
+  const d = splitCostTransfers(flocks, [{ day: "2026-11-03", from: "src", to: "kid", birds: 400, liveBefore: 1000 }]);
+  // Source's costs to 3 Nov: 100,000 chicks + 40,000 × 2,000/3,200 bird-days = 125,000; 40% moves.
+  assert.equal(d.kid, 50000);
+  assert.equal(d.src, -50000);
+  assert.equal(d.src + d.kid, 0);
 });

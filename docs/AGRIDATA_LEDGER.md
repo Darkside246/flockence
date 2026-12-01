@@ -263,3 +263,29 @@ judged on the latest day that has records:
 - **Deaths:** at least double the 7-day average, and at least 0.1% of birds.
 - **Feed:** 25%+ below the 3 days before.
 - **Heat:** a hot day (32 °C+) with losses above average. Shown as happening together, not as the cause.
+
+## The owner's decisions on the poultry ledger (Dec 2026), following industry practice
+
+1. **Costs follow the birds through splits and merges (cost-pool method).**
+   - At each leg, the source's costs to date move to the target in proportion to the birds moved
+     (`splitCostTransfers`).
+   - Costs to date = chick cost, plus other costs spread by bird-days.
+   - Merges add the pools together. The transfers always sum to zero.
+   - Shown in the cycle report as `splitTransferCashMinor` and `splitTransferFullMinor`.
+2. **Reversing a split or merge** works only while nothing was recorded on its flocks since (`reverseLineage`).
+   - The legs are voided, with a reason.
+   - Flocks it created are removed and kept whole in `VoidedRecord`.
+   - `FlockLineage.reversedAt` records it.
+   - Once later records exist, a split or merge back is recorded instead.
+3. **Live birds on an order leave the flock when it is out for delivery or completed** (transfer of control, as in
+   IFRS 15) (`syncLiveSale`).
+   - Before that they are reserved (`reservedLiveBirds`).
+   - Going back to an earlier status, or cancelling, returns them.
+   - Sales recorded as completed in the past leave on the sale date.
+4. **Birds that die on the road are dead on arrival:** a transit loss of the sender's dispatch, kept out of either
+   flock's on-farm mortality.
+   - Transfers show `deadOnArrival` separately.
+   - Only miscounts and losses stay "unresolved".
+   - Confirmed returns stop being unresolved.
+
+Migration: `ops/postgres/add-ledger-defaults.sql` (the three reversal columns on `FlockLineage`).
