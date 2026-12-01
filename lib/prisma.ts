@@ -124,7 +124,9 @@ function tenantFacade(identity: PrismaClient, tenant: PrismaClient): PrismaClien
   }
 
   async function execute(work: Work, shared = false) {
-    if (shared && !transactions.getStore()) return await work(tenant);
+    // Server-wide tables use the restricted role in farm and sign-in requests; an explicit runUnscoped (platform admin,
+    // background jobs) uses the owner connection, as it does for every other table.
+    if (shared && !transactions.getStore()) return await work(isUnscoped() ? identity : tenant);
     const farm = scope();
     const active = transactions.getStore();
     if (active) {

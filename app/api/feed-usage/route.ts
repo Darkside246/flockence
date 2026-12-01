@@ -7,6 +7,7 @@ import { convertFeed } from "@/lib/feed-entry";
 import { feedCostPerKg, feedLabel } from "@/lib/feed-catalogue";
 import { kgToBags } from "@/lib/farm-engine.mjs";
 import { penRecordDenied } from "@/lib/pen-access";
+import { VoidError, voidRecord, wasVoided } from "@/lib/record-void";
 
 /**
  * Feed used, recorded on its own in a few seconds: flock, amount and how it was counted (bags, kg, g, lb or the farm's
@@ -38,7 +39,12 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async tx => {
       const batch = await tx.batch.findFirst({ where: { id: batchId, farmId }, select: { id: true, name: true, startDate: true } });
       if (!batch) return { status: 404, error: "Flock not found." };
-      if (id) { const again = await tx.feedUsage.findUnique({ where: { id } }); if (again) return { status: 200, row: again, repeated: true }; }
+      if (id) {
+        const again = await tx.feedUsage.findUnique({ where: { id } });
+        if (again) return { status: 200, row: again, repeated: true };
+        // A replay of an entry that was since cancelled must not bring it back.
+        if (await wasVoided(tx, "FeedUsage", id)) return { status: 409, error: "This entry was cancelled after it was saved, so it was not added again." };
+      }
       if (date < new Date(batch.startDate.toISOString().slice(0, 10) + "T00:00:00Z")) return { status: 400, error: "Feed cannot be recorded before the flock was placed." };
       const product = input.feedProductId ? await tx.feedProduct.findFirst({ where: { id: String(input.feedProductId), farmId } }) : null;
       if (input.feedProductId && !product) return { status: 404, error: "That feed is not in the catalogue." };
@@ -62,15 +68,26 @@ export async function POST(request: Request) {
   }
 }
 
-/** Remove a feed entry made by mistake (owner or manager). Entries made by the daily flock check are changed there. */
+/**
+ * Cancel a feed entry made by mistake (owner or manager), with a reason. It is kept whole in the cancelled history
+ * (lib/record-void.ts), not deleted. Entries made by the daily flock check are changed there.
+ */
 export async function DELETE(request: Request) {
   const session = await currentUserOrRoleResponse(request, ["OWNER", "MANAGER"]);
   if (session.response) return session.response;
   await ensureFarm();
-  const id = new URL(request.url).searchParams.get("id");
-  const row = id ? await prisma.feedUsage.findFirst({ where: { id, batch: { farmId: currentFarmId() } } }) : null;
-  if (!row) return NextResponse.json({ error: "Entry not found." }, { status: 404 });
-  if (row.id.startsWith("daily:")) return NextResponse.json({ error: "This came from a daily flock check. Change it on that check instead." }, { status: 409 });
-  await prisma.feedUsage.delete({ where: { id: row.id } });
-  return NextResponse.json({ deleted: true });
+  const url = new URL(request.url);
+  const id = url.searchParams.get("id") ?? "";
+  const body = await request.json().catch(() => null) as { reason?: unknown } | null;
+  try {
+    const result = await voidRecord("FeedUsage", id, body?.reason ?? url.searchParams.get("reason"), session.user.id);
+    return NextResponse.json({ ...result, deleted: true });
+  } catch (error) {
+    if (error instanceof VoidError) {
+      if (error.code === "NOT_FOUND" || error.code === "BAD_ID") return NextResponse.json({ error: "Entry not found." }, { status: 404 });
+      if (error.code === "DAILY_CHECK") return NextResponse.json({ error: "This came from a daily flock check. Change it on that check instead." }, { status: 409 });
+      if (error.code === "REASON") return NextResponse.json({ error: "Say why the entry is being cancelled, for the record." }, { status: 400 });
+    }
+    return NextResponse.json({ error: "Could not cancel the entry." }, { status: 503 });
+  }
 }

@@ -89,8 +89,10 @@ export async function PATCH(request: Request) {
       const row = await tx.birdMovement.findFirst({ where: { id, farmId: currentFarmId() } });
       if (!row) return { status: 404 as const, error: "Movement not found." };
       if (row.voidedAt) return { status: 409 as const, error: "Already voided." };
+      // One half of a split, merge, farm transfer, live sale or slaughter return would leave the other half unmatched.
+      if (row.referenceType) return { status: 409 as const, error: "This movement belongs to a " + row.referenceType.toLowerCase().replace(/_/g, " ") + ". Change it there, so both sides stay matched." };
       await lockFlockOperations(tx, [row.batchId]);
-      await tx.birdMovement.update({ where: { id }, data: { voidedAt: new Date(), voidReason: why } });
+      await tx.birdMovement.update({ where: { id }, data: { voidedAt: new Date(), voidReason: why, voidedByUserId: session.user!.id } });
       const after = await loadFlockLedger(tx, row.batchId);
       if (!after?.balance.ok) throw new Error("Removing these birds would leave later records with more birds lost than the flock had. Correct those first.");
       await rebuildBirdProjections(tx, row.batchId);

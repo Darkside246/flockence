@@ -47,7 +47,7 @@ export async function flockFeed(tx: Tx, batchId: string, from?: Date, to?: Date)
  */
 export async function flockFeedSummary(tx: Tx, farmId: string, batchId: string) {
   const { birdBalance, dailyPopulation, birdDays, feedConversion, kgToBags, perBirdDay } = await import("./farm-engine.mjs");
-  const { loadFlockLedger } = await import("./flock-ledger");
+  const { loadFlockLedger, flockBirdEvents } = await import("./flock-ledger");
   const [usage, batch, bag, weights] = await Promise.all([
     tx.feedUsage.findMany({ where: { batchId }, select: { date: true, quantityKg: true, costMinor: true } , orderBy: { date: "asc" } }),
     tx.batch.findFirst({ where: { id: batchId, farmId }, select: { initialChicks: true, startDate: true } }),
@@ -62,14 +62,13 @@ export async function flockFeedSummary(tx: Tx, farmId: string, batchId: string) 
   const ledger = await loadFlockLedger(tx, batchId);
   if (usage.length && ledger) {
     // bird-days over the days feed was recorded, from the actual live birds each day
-    const events = (await tx.mortalityEvent.findMany({ where: { batchId }, select: { quantity: true, date: true, createdAt: true, kind: true } })).map(e => ({ type: e.kind === "CULLED" ? "CULL" : e.kind === "MISSING" ? "MISSING" : "MORTALITY", quantity: e.quantity, date: e.date, createdAt: e.createdAt }));
-    const sent = (await tx.slaughterEvent.findMany({ where: { batchId }, select: { sentQuantity: true, date: true, createdAt: true } })).map(e => ({ type: "SLAUGHTER", quantity: e.sentQuantity, date: e.date, createdAt: e.createdAt }));
-    const added = (await tx.birdMovement.findMany({ where: { batchId, type: "ADDITION", voidedAt: null }, select: { quantity: true, date: true, createdAt: true } })).map(e => ({ type: "ADDITION", quantity: e.quantity, date: e.date, createdAt: e.createdAt }));
-    const pop = dailyPopulation({ initialBirds: batch.initialChicks, events: [...events, ...sent, ...added], from: usage[0].date, to: usage.at(-1)!.date });
+    // The same bird events as the flock ledger (losses, slaughter, additions, live sales, transfers, splits and merges).
+    const allEvents = await flockBirdEvents(tx, batchId);
+    const pop = dailyPopulation({ initialBirds: batch.initialChicks, events: allEvents, from: usage[0].date, to: usage.at(-1)!.date });
     kgPerBirdDay = perBirdDay(totalKg, birdDays(pop));
     if (weights.length >= 2) {
       const first = weights[0], last = weights.at(-1)!;
-      const live = (d: Date) => birdBalance({ initialBirds: batch.initialChicks, events: [...events, ...sent, ...added], asOf: d }).live ?? null;
+      const live = (d: Date) => birdBalance({ initialBirds: batch.initialChicks, events: allEvents, asOf: d }).live ?? null;
       const between = sumKg(usage.filter(u => u.date > first.date && u.date <= last.date).map(u => Number(u.quantityKg)));
       const f = feedConversion({ feedKg: between, startBirds: live(first.date), startAvgKg: Number(first.avgWeightKg), endBirds: live(last.date), endAvgKg: Number(last.avgWeightKg) });
       if (f.ok) fcr = { value: f.fcr!, method: `${f.method}, between the weighings on ${first.date.toISOString().slice(0, 10)} and ${last.date.toISOString().slice(0, 10)}. Feed recorded as put out.` };

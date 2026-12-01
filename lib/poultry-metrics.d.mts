@@ -38,7 +38,7 @@ export function isWithinInitialFlockCount(initialBirds: unknown, deaths: unknown
 export function normalizeOptionalBoolean(value: unknown): { valid: boolean; value: boolean | null };
 export function validateProcessorTripCounts(input: unknown): { valid: boolean; conflict: boolean; message: string | null };
 export type BirdSnapshot = { liveCount: unknown; date: Date | string; createdAt: Date | string };
-export type BirdMovement = { quantity: unknown; date: Date | string; createdAt: Date | string };
+export type BirdMovement = { quantity: unknown; date: Date | string; createdAt: Date | string; add?: boolean };
 export function reconcileLiveBirdsFromSnapshot(initialBirds: unknown, snapshot: BirdSnapshot | null | undefined, movements?: BirdMovement[], asOfDate?: Date | string | number): number | null;
 export function calculateLiveBirdsAtDate(initialBirds: unknown, snapshot: BirdSnapshot | null | undefined, movements: BirdMovement[], asOfDate: Date | string | number): number | null;
 export type EggGrade = "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE" | "JUMBO" | "UNGRADED";

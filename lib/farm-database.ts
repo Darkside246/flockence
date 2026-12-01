@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 const profiles = {
   customer: { env: "CUSTOMER_RLS_DATABASE_URL", role: "flockence_customer_runtime", tables: ["Customer"] },
-  oriya: { env: "ORIYA_RLS_DATABASE_URL", role: "flockence_oriya_reader", tables: ["Batch","BirdCount","MortalityEvent","SlaughterEvent","FeedPurchase","FeedUsage","HealthCase","ThermometerReading"] },
+  oriya: { env: "ORIYA_RLS_DATABASE_URL", role: "flockence_oriya_reader", tables: ["Batch","BirdCount","BirdMovement","MortalityEvent","SlaughterEvent","FeedPurchase","FeedUsage","HealthCase","ThermometerReading"] },
 } as const;
 
 type Profile = keyof typeof profiles;

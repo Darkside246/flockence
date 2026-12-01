@@ -7,6 +7,7 @@ import { lockFlockOperations } from "@/lib/poultry-lock";
 import { closeIfEmpty, loadFlockLedger, rebuildBirdProjections } from "@/lib/flock-ledger";
 import { calculateLiveBirdsAtDate, isCalendarDateNotFuture, isWithinInitialFlockCount, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
 import { penRecordDenied } from "@/lib/pen-access";
+import { wasVoided } from "@/lib/record-void";
 
 class MortalityConflict extends Error {}
 
@@ -81,6 +82,8 @@ export async function POST(request: Request) {
             || recorded.reason !== reason || recorded.notes !== notes || recorded.kind !== kind) throw new MortalityConflict("This offline entry was already synced with different details.");
           return recorded;
         }
+        // A replay of a loss that was since cancelled must not bring it back.
+        if (await wasVoided(tx, "MortalityEvent", offlineEventId)) throw new MortalityConflict("This loss was cancelled after it was saved, so it was not added again.");
       }
       if (date < batchStartDate) throw new MortalityConflict("Mortality cannot be recorded before the flock start date.");
       // All mortality writes for a flock serialize before checking its cumulative bird count.
