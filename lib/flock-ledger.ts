@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { birdBalance, type BirdEvent } from "./farm-engine.mjs";
+import { BIRD_EVENT_TYPES, birdBalance, type BirdEvent } from "./farm-engine.mjs";
 
 /**
  * The one place that works out how many birds a flock has, from the recorded events:
@@ -27,20 +27,51 @@ export async function loadFlockLedger(tx: Tx, batchId: string, asOf?: Date) {
     tx.birdMovement.findMany({ where: { batchId, voidedAt: null, ...(until ? { date: until } : {}) }, select: { id: true, type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } }),
     tx.birdCount.findMany({ where: { batchId, ...(until ? { date: until } : {}) }, select: { liveCount: true, date: true, createdAt: true, note: true } }),
   ]);
-  const events: BirdEvent[] = [
-    ...deaths.map(d => ({ type: KIND_TO_EVENT[d.kind] ?? "MORTALITY", quantity: d.quantity, date: d.date, createdAt: d.createdAt })),
-    ...sent.map(s => ({ type: "SLAUGHTER", quantity: s.sentQuantity, date: s.date, createdAt: s.createdAt })),
-    ...moves.flatMap((m): BirdEvent[] => m.type === "ADDITION"
-      ? [{ type: "ADDITION", quantity: m.quantity, date: m.date, createdAt: m.createdAt, house: m.toHouse }]
-      : [
-          { type: "TRANSFER_OUT", quantity: m.quantity, date: m.date, createdAt: m.createdAt, fromHouse: m.fromHouse },
-          { type: "TRANSFER_IN", quantity: m.quantity, date: m.date, createdAt: m.createdAt, toHouse: m.toHouse },
-        ]),
-  ];
+  const events = toBirdEvents(deaths, sent, moves);
   const headCounts = counts.filter(c => isObservation(c.note)).map(c => ({ count: c.liveCount, date: c.date, createdAt: c.createdAt }));
   const balance = birdBalance({ initialBirds: batch.initialChicks, events, headCounts, asOf, placementHouse: batch.placementHouse });
-  const added = moves.filter(m => m.type === "ADDITION").reduce((s, m) => s + m.quantity, 0);
+  // Birds that ever joined this flock: added, moved in from a split or merge, or received from another farm. Birds the
+  // processor sent back were already counted when they left.
+  const added = moves.filter(m => m.type === "ADDITION" || m.type === "LINEAGE_IN" || m.type === "FARM_TRANSFER_IN").reduce((s, m) => s + m.quantity, 0);
   return { batch, balance, everInFlock: batch.initialChicks + added };
+}
+
+type Death = { quantity: number; kind: string; date: Date; createdAt: Date };
+type Sent = { sentQuantity: number; date: Date; createdAt: Date };
+type Move = { type: string; quantity: number; date: Date; createdAt: Date; fromHouse: string | null; toHouse: string | null };
+
+/** The one mapping from records to bird events. Every population figure (ledger, feed per bird, insights) uses it. */
+export function toBirdEvents(deaths: Death[], sent: Sent[], moves: Move[]): BirdEvent[] {
+  return [
+    ...deaths.map(d => ({ type: KIND_TO_EVENT[d.kind] ?? "MORTALITY", quantity: d.quantity, date: d.date, createdAt: d.createdAt })),
+    ...sent.map(s => ({ type: "SLAUGHTER", quantity: s.sentQuantity, date: s.date, createdAt: s.createdAt })),
+    // A house TRANSFER is two events that cancel out; every other movement type is one event of its own kind.
+    ...moves.flatMap((m): BirdEvent[] => m.type === "TRANSFER"
+      ? [
+          { type: "TRANSFER_OUT", quantity: m.quantity, date: m.date, createdAt: m.createdAt, fromHouse: m.fromHouse },
+          { type: "TRANSFER_IN", quantity: m.quantity, date: m.date, createdAt: m.createdAt, toHouse: m.toHouse },
+        ]
+      : [{ type: m.type, quantity: m.quantity, date: m.date, createdAt: m.createdAt, house: m.toHouse ?? m.fromHouse }]),
+  ];
+}
+
+/**
+ * Bird movements in the shape the snapshot helpers (reconcileLiveBirdsFromSnapshot, calculateLiveBirdsAtDate) take:
+ * house transfers are left out (the flock total does not change) and add: true marks birds joining the flock.
+ */
+export function snapshotMovements(moves: Array<{ type: string; quantity: number; date: Date; createdAt: Date }>) {
+  return moves.filter((m) => m.type !== "TRANSFER" && (BIRD_EVENT_TYPES as Record<string, number>)[m.type] !== undefined)
+    .map((m) => ({ quantity: m.quantity, date: m.date, createdAt: m.createdAt, add: (BIRD_EVENT_TYPES as Record<string, number>)[m.type] > 0 }));
+}
+
+/** Every bird event of a flock (no head counts), for figures that work out the population day by day. */
+export async function flockBirdEvents(tx: Tx, batchId: string): Promise<BirdEvent[]> {
+  const [deaths, sent, moves] = await Promise.all([
+    tx.mortalityEvent.findMany({ where: { batchId }, select: { quantity: true, kind: true, date: true, createdAt: true } }),
+    tx.slaughterEvent.findMany({ where: { batchId }, select: { sentQuantity: true, date: true, createdAt: true } }),
+    tx.birdMovement.findMany({ where: { batchId, voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } }),
+  ]);
+  return toBirdEvents(deaths, sent, moves);
 }
 
 /** Live birds on a date, or throws with a reason a person can act on. */
