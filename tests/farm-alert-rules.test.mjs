@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { alertable, farmAlertEmail, planFarmAlerts, MIN_GAP_MS } from "../lib/farm-alert-rules.mjs";
+import { alertable, farmAlertEmail, planFarmAlerts, MIN_GAP_MS, warningItems, warningsWhatsAppText } from "../lib/farm-alert-rules.mjs";
 
 const check = { id: "check-f1", tone: "attention", text: "Today's daily check for Pen 1 has not been recorded.", action: { label: "Record it", href: "/operations" } };
 const feed = { id: "feed-store", tone: "urgent", text: "Feed in store lasts about 2 days.", action: { label: "Buy feed", href: "/finances#feed" } };
@@ -60,4 +60,36 @@ test("the email lists every item with its own link and how to stop them", () => 
   assert.ok(!email.html.includes("<Farms>"));
   assert.match(email.html, /<strong>Urgent:<\/strong> Feed in store/);
   assert.equal(farmAlertEmail([{ ...cases, fresh: true }], "F", "https://x.test/", "https://x.test/").subject, "F: 1 thing needs attention");
+});
+
+const water = { id: "WATER_DROP:f1:2026-12-01", flockId: "f1", flock: "Flock A", kind: "WATER_DROP", day: "2026-12-01", severity: "URGENT", text: "Water on 2026-12-01 was 300 L, 45% below the 545 L average of the days before.", why: "Check drinkers, lines and the birds." };
+const feedDrop = { ...water, id: "FEED_DROP:f1:2026-11-30", kind: "FEED_DROP", day: "2026-11-30", severity: "CHECK", text: "Feed put out on 2026-11-30 was 40 kg, 30% below the days before.", why: "Check the record first, then the birds." };
+const old = { ...feedDrop, id: "FEED_DROP:f1:2026-11-25", day: "2026-11-25" };
+
+test("early warnings become alert items for today and yesterday only, urgent as urgent", () => {
+  const items = warningItems([water, feedDrop, old], "2026-12-01");
+  assert.deepEqual(items.map((i) => i.id), ["warn-WATER_DROP:f1:2026-12-01", "warn-FEED_DROP:f1:2026-11-30"]);
+  assert.equal(items[0].tone, "urgent");
+  assert.equal(items[1].tone, "attention");
+  assert.match(items[0].text, /^Flock A: Water on/);
+  assert.equal(items[0].action.href, "/performance");
+  // They pass the email rules like any other item, and are not mistaken for Farm Vision items.
+  assert.ok(items.every((i) => alertable(i, 10)));
+});
+
+test("a warning is emailed once a farm day, then shown as still open", () => {
+  const items = warningItems([water], "2026-12-01");
+  const first = planFarmAlerts(items, null, { date: "2026-12-01", hour: 10 }, Date.parse("2026-12-01T14:00:00Z"));
+  assert.equal(first.send, true);
+  const again = planFarmAlerts(items, first.state, { date: "2026-12-01", hour: 13 }, Date.parse("2026-12-01T17:00:00Z"));
+  assert.equal(again.send, false);
+});
+
+test("the WhatsApp text puts urgent first, names the flock, and is empty with nothing to say", () => {
+  assert.equal(warningsWhatsAppText([], "Green Acres"), "");
+  const text = warningsWhatsAppText([feedDrop, water], "Green Acres");
+  assert.match(text, /^Flockence early warning for Green Acres:/);
+  assert.ok(text.indexOf("URGENT - Flock A: Water") < text.indexOf("Flock A: Feed put out"));
+  assert.match(text, /From your own farm records/);
+  assert.doesNotMatch(text, /diagnos/i);
 });
