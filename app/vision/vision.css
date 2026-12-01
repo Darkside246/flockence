@@ -101,3 +101,10 @@
 .vision-recent { display: grid; gap: 8px; }
 .vision-recent-item { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; padding: 8px; color: inherit; text-decoration: none; }
 .vision-recent-item img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; background: #000; }
+
+/* Heat watch settings, inside the automatic checks card. */
+.vision-heat { display: grid; gap: 8px; margin: 12px 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--status-warning) 45%, var(--ds-border)); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--status-warning) 6%, var(--ds-surface)); }
+.vision-heat legend { padding: 0 6px; }
+.vision-heat p { margin: 0; }
+.vision-heat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+.vision-heat-grid label { display: grid; gap: 6px; margin: 0; }

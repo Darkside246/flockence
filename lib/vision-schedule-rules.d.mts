@@ -1,5 +1,5 @@
 export type ScheduleCamera = { everyHours: number; mode: "video" | "still"; category: "PEN" | "FLOCK" | "FEED" | "WATER" | "EQUIPMENT" | "OTHER" };
-export type Schedule = { enabled: boolean; cameras: Record<string, ScheduleCamera>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean };
+export type Schedule = { enabled: boolean; cameras: Record<string, ScheduleCamera>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: import("./heat-watch-rules.mjs").HeatWatch };
 export type CameraState = {
   lastRunAt?: string; lastResult?: "ok" | "failed"; lastMessage?: string; lastObservationId?: string | null;
   lastSeverity?: string | null; failures?: number; needsAttention?: boolean;
@@ -25,7 +25,7 @@ export function readState(text: string | null | undefined): ScheduleState;
 export function clockInZone(now: Date, timeZone: string): string;
 export function inQuietHours(clock: string, quietStart: string, quietEnd: string): boolean;
 export function isDue(lastRunAt: string | undefined, everyHours: number, now: Date): boolean;
-export function camerasToRun(schedule: Schedule | null, state: ScheduleState, now: Date, today: string): (ScheduleCamera & { name: string })[];
+export function camerasToRun(schedule: Schedule | null, state: ScheduleState, now: Date, today: string, heatMinutes?: number | null, dailyCap?: number): (ScheduleCamera & { name: string })[];
 export function inspectionsPerDay(schedule: Schedule | null, quietMinutes?: number): number;
 export function quietMinutes(quietStart: string, quietEnd: string): number;
 export function recordAttempt(

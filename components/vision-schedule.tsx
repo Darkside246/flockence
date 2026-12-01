@@ -5,7 +5,9 @@ import { useSession } from "@/components/auth-gate";
 
 type Camera = { name: string; source: "blink" | "rtsp" | "wyze"; liveSampling?: boolean; pen?: { id: string; name: string } | null };
 type CameraPlan = { everyHours: number; mode: "video" | "still"; category: string };
-type Schedule = { enabled: boolean; cameras: Record<string, CameraPlan>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean };
+type HeatWatch = { enabled: boolean; hotStart: string; hotEnd: string; triggerC: number | null; source: "HOUSE" | "OUTSIDE" | "EITHER"; everyMinutes: number; extraPerDay: number };
+type Schedule = { enabled: boolean; cameras: Record<string, CameraPlan>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: HeatWatch };
+const HEAT_DEFAULT: HeatWatch = { enabled: false, hotStart: "11:00", hotEnd: "14:00", triggerC: 30, source: "EITHER", everyMinutes: 30, extraPerDay: 12 };
 type CameraState = {
   lastRunAt?: string; lastResult?: "ok" | "failed"; lastMessage?: string; failures?: number; needsAttention?: boolean;
   birdsVisible?: number | null; questions?: string[]; lastSeverity?: string | null;
@@ -126,6 +128,8 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
       No recording in the last 24 hours for: {Object.entries(data.recordings.missing).filter(([, parts]) => parts.length).map(([cam, parts]) => `${cam} (${parts.join(", ")})`).join("; ")}. Those parts of the day could not be checked.
     </p>}
 
+    <HeatWatchSettings heat={draft.heat ?? HEAT_DEFAULT} cameras={Object.keys(draft.cameras).length} onChange={(heat) => setDraft({ ...draft, heat })} />
+
     <details className="vision-auto-more"><summary>More options</summary>
       <div className="grid2">
         <label>Quiet from<input type="time" value={draft.quietStart} onChange={e => setDraft({ ...draft, quietStart: e.target.value })} /></label>
@@ -143,4 +147,31 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
       {message && <span role="status">{message}</span>}
     </div>
   </section>;
+}
+
+/**
+ * Heat watch: in the hottest hours (often 11:00 to 14:00 in the tropics) or whenever the house or outside reaches a set
+ * temperature, the scheduled cameras are checked more often and each check looks for heat stress. A hot spell also
+ * overrides quiet hours. Extra checks have their own daily allowance, within the plan.
+ */
+function HeatWatchSettings({ heat, cameras, onChange }: { heat: HeatWatch; cameras: number; onChange: (h: HeatWatch) => void }) {
+  const set = (patch: Partial<HeatWatch>) => onChange({ ...heat, ...patch });
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const window = heat.hotStart && heat.hotEnd ? ((toMin(heat.hotEnd) - toMin(heat.hotStart) + 1440) % 1440) : 0;
+  const extra = Math.min(heat.extraPerDay, Math.floor(window / heat.everyMinutes) * cameras);
+  return <fieldset className="vision-heat">
+    <legend><label className="check-line"><input type="checkbox" checked={heat.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> <strong>Heat watch</strong></label></legend>
+    <p className="muted">Check the birds more often when it is hot, and look for heat stress: panting, wings held out, crowding at water and fans, birds lying flat.</p>
+    {heat.enabled && <>
+      <div className="vision-heat-grid">
+        <label>Hot hours from<input type="time" value={heat.hotStart} onChange={(e) => set({ hotStart: e.target.value })} /></label>
+        <label>until<input type="time" value={heat.hotEnd} onChange={(e) => set({ hotEnd: e.target.value })} /></label>
+        <label>Also whenever it reaches (°C)<input type="number" min={20} max={45} step={0.5} value={heat.triggerC ?? ""} placeholder="No trigger" onChange={(e) => set({ triggerC: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+        <label>Measured<select value={heat.source} onChange={(e) => set({ source: e.target.value as HeatWatch["source"] })}><option value="EITHER">In the house or outside</option><option value="HOUSE">In the house (sensors)</option><option value="OUTSIDE">Outside (weather)</option></select></label>
+        <label>Check every<select value={heat.everyMinutes} onChange={(e) => set({ everyMinutes: Number(e.target.value) })}>{[15, 30, 60, 90, 120].map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>)}</select></label>
+        <label>Extra heat checks a day (at most)<input type="number" min={0} max={72} value={heat.extraPerDay} onChange={(e) => set({ extraPerDay: Number(e.target.value) })} /></label>
+      </div>
+      <p className="muted">About {extra} extra check{extra === 1 ? "" : "s"} on a normal day in the hot hours, more on hot days, never more than {heat.extraPerDay}. A hot spell (the temperature trigger) also checks during quiet hours. House temperature comes from your connected sensors; outside temperature from the weather at your farm&apos;s pinned location. Each check is a paid analysis and wakes a Blink camera, which uses its battery; your plan&apos;s limits still apply.</p>
+    </>}
+  </fieldset>;
 }

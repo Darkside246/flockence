@@ -374,3 +374,27 @@ then on the Flockence server add `VISION_DETECTOR=on`, `DETECTOR_URL` and the sa
   camera** keeps (Vision's count, the real count) for that camera, the last 10. From 2 counts on, that camera's counts
   are scaled to the pen with the middle ratio (between 1.0 and 2.0), shown as "about 80 in view · about 93 in the pen
   (this camera usually shows 86% of the birds, from 2 of your counts) · 96 in your records". Records are never changed.
+
+## Heat watch (Dec 2026)
+
+In the tropics the hottest hours and hot days are when broilers suffer heat stress. The heat watch makes automatic
+Farm Vision check the scheduled cameras more often then, and makes each of those checks look for heat stress
+(`lib/heat-watch-rules.mjs`; settings under Farm Vision › Automatic checks › Heat watch).
+
+- **When it's active:**
+  - **Hot hours:** a daily window, for example 11:00 to 14:00 in farm time, whatever the temperature.
+  - **Temperature trigger:** whenever it reaches the set temperature, at any time of day. The temperature is the
+    hottest house reading in the last 45 minutes (connected sensors), the outside temperature in the last 2 hours
+    (weather at the farm's pinned location), or the hotter of the two.
+- **What changes while active:**
+  - Each scheduled camera is due every *Check every* minutes (15 to 120), never faster than the plan's minimum interval.
+  - The daily limit rises by *Extra heat checks a day*, never above the plan's daily limit.
+  - A hot spell (the temperature trigger) also checks during quiet hours, because a hot night is when birds die unseen.
+    Hot hours alone don't.
+  - Each check gets a server-written heat focus: the temperature and why the check is happening, and what to look for.
+    That means panting, wings held out, crowding at walls, drinkers and fans, birds lying flat, few at the feeders and
+    birds not moving, plus whether drinkers have water and fans are working. The focus is separate from the farmer's
+    note, which stays untrusted text.
+  - The camera's last result records that it was a heat check.
+- **Off by default.** Each check is a paid analysis and wakes a Blink camera, which uses its battery; the settings show
+  roughly how many extra checks the hot hours add.
