@@ -1,12 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { OriyaConnection } from "@/components/oriya-connection";
 import { FeedSettings } from "@/components/feed-settings";
 import { DashboardSettings } from "@/components/dashboard-settings";
 import { FarmLocationPicker } from "@/components/farm-location-picker";
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { SettingsCameraProviders } from "@/components/settings-camera-providers";
+import { SensorAccounts } from "@/components/sensor-accounts";
 import { FarmDeletionCard } from "@/components/farm-deletion-card";
 import { SettingsEmailTemplates } from "@/components/settings-email-templates";
 import { useSession } from "@/components/auth-gate";
@@ -128,6 +130,7 @@ export default function SettingsPage() {
       </nav>
       <div className="settings-content">
 
+      {(section === "account" || section === "farm") && <OriyaConnection />}
       {section === "account" && <section className="section card">
         <h2>Account &amp; security</h2>
         {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}
@@ -197,6 +200,7 @@ export default function SettingsPage() {
         <p>Farm records, basic reports and offline mortality capture are included.</p>
         <div className="quick"><Link href="/settings/plan" className="button">View plan and devices</Link><a href="#cameras" className="button">Set up cameras</a></div>
       </section>}
+      {section === "devices" && editable && <SensorAccounts />}
 
       {section === "cameras" && <SettingsCameraProviders />}
 

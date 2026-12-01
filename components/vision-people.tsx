@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Data = { settings: { timeline: boolean; keepDays: number }; canChange: boolean };
 
@@ -14,7 +15,7 @@ export function VisionPeople() {
   if (!data) return null;
   async function save(next: Data["settings"]) {
     setMessage("");
-    if (!next.timeline && data!.settings.timeline && !window.confirm("Switch the people timeline off? The people data already kept will be removed.")) return;
+    if (!next.timeline && data!.settings.timeline && !(await confirmBox({ title: "Switch the people timeline off?", detail: "The people data already kept is removed.", confirm: "Switch off", danger: true }))) return;
     const r = await fetch("/api/vision/people", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
     if (r?.ok) { setData({ ...data!, settings: d.settings }); setMessage("Saved."); } else setMessage(d?.error || "Could not save.");

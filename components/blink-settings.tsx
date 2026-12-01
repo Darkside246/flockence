@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Mode = "on" | "off" | "auto";
 type Camera = {
@@ -66,7 +67,7 @@ export function BlinkSettings({ owner }: { owner: boolean }) {
 
   async function update(change: Change) {
     if (busy || (change.kind === "system" && !change.enabled &&
-        !window.confirm("Disarm " + change.name + "? This can stop motion recording on its cameras."))) return;
+        !(await confirmBox({ title: `Disarm ${change.name}?`, detail: "This can stop motion recording on its cameras.", confirm: "Disarm", danger: true })))) return;
     setBusy(true);
     setError("");
     try {

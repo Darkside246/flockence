@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Brand = "wyze" | "network";
 type Feed = { id: string; name: string; brand: Brand; capturedAt: string | null };
@@ -58,7 +59,7 @@ export function CameraGateways({ brand, onOwner, filterByBrand = false }: { bran
   }
 
   async function remove(feed: Feed) {
-    if (busy || !window.confirm("Remove " + feed.name + " and revoke its gateway credential?")) return;
+    if (busy || !(await confirmBox({ title: `Remove ${feed.name}?`, detail: "Its gateway credential is revoked and the feed stops.", confirm: "Remove feed", danger: true }))) return;
     setBusy(true);
     setError("");
     try {

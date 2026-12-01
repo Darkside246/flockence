@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Session = { id: string; current: boolean; signedInAt: string; expiresAt: string };
 const endpoint = "/api/auth/sessions";
@@ -27,7 +28,7 @@ export function AccountSessions() {
   useEffect(() => { void load(); }, [load]);
 
   async function revoke(id?: string) {
-    if (busy || (!id && !window.confirm("Sign out of Flockence on all your other devices?"))) return;
+    if (busy || (!id && !(await confirmBox({ title: "Sign out everywhere else?", detail: "Flockence signs you out on all your other devices. This one stays signed in.", confirm: "Sign out other devices" })))) return;
     setBusy(true);
     setError("");
     setNotice("");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { askBox } from "@/components/ask-dialog";
 
 type Finding = {
   id: string; kind: string; title: string; detail: string | null; severity: string; state: string; confidence: string | null;
@@ -33,7 +34,12 @@ export function VisionFindings({ pens, canReview }: { pens: { id: string; name: 
   }, [penId, days]);
 
   async function review(f: Finding, state: "CONFIRMED" | "DISMISSED" | "RESOLVED") {
-    const note = state === "DISMISSED" ? (window.prompt("Why is this not a problem? (optional)") ?? "") : "";
+    let note = "";
+    if (state === "DISMISSED") {
+      const why = await askBox({ title: "Not a problem?", label: "Why is this not a problem? (optional)", minLength: 0, confirm: "Dismiss finding" });
+      if (why === null) return;
+      note = why;
+    }
     const r = await fetch("/api/vision/findings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: f.id, state, note }) });
     const d = await r.json().catch(() => ({}));
     setMessage(r.ok ? `Saved: "${f.title}" is now ${stateLabel[state].toLowerCase()}.${state === "CONFIRMED" && f.kind === "DEAD_OR_DOWN_BIRD" ? " If a bird died, record it under Daily Rounds; Vision does not change the bird count." : ""}` : d.error || "Could not save.");

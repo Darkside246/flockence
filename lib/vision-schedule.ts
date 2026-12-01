@@ -1,4 +1,5 @@
 import { unlink } from "node:fs/promises";
+import { heatFocus, heatIntervalMinutes, heatStatus } from "@/lib/heat-watch-rules.mjs";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, runAsFarm, runUnscoped } from "@/lib/farm-scope";
@@ -94,6 +95,19 @@ export async function pruneAutomaticPictures(keepDays: number, now: Date) {
 
 export type FarmRoundResult = { farmId: string; ran: string[]; skipped?: string; pruned?: number };
 
+/** The hottest house reading of the last 45 minutes and the outside temperature of the last 2 hours, then the watch. */
+async function currentHeat(schedule: Schedule, clock: string, now: Date) {
+  if (!schedule.heat?.enabled) return heatStatus(null, clock);
+  const farmId = currentFarmId();
+  const [house, outside] = await Promise.all([
+    prisma.thermometerReading.aggregate({ where: { farmId, readAt: { gte: new Date(now.getTime() - 45 * 60_000), lte: now } }, _max: { temperatureC: true } }),
+    prisma.weatherSnapshot.findFirst({ where: { farmId, observedAt: { gte: new Date(now.getTime() - 2 * 3600_000) } }, orderBy: { observedAt: "desc" }, select: { tempC: true } }),
+  ]);
+  const h = house._max.temperatureC == null ? null : Number(house._max.temperatureC);
+  const o = outside?.tempC == null ? null : Number(outside.tempC);
+  return heatStatus(schedule.heat, clock, h, o);
+}
+
 /** One round for the current farm. */
 export async function runFarmRound(saved: Schedule, updatedBy: string | null, now: Date): Promise<FarmRoundResult> {
   const farmId = currentFarmId();
@@ -105,7 +119,12 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
   if (!schedule) return { farmId, ran: [], skipped: "plan" };
   if (overBudget((await monthUsage(now)).costMicros, limits)) return { farmId, ran: [], skipped: "monthly-budget" };
   if (updatedBy && !(await accountPreferences(farmId, updatedBy)).allowVisionImages) return { farmId, ran: [], skipped: "image-sharing-off" };
-  if (inQuietHours(clockInZone(now, FARM_TIME_ZONE), schedule.quietStart, schedule.quietEnd)) return { farmId, ran: [], skipped: "quiet-hours" };
+  const clock = clockInZone(now, FARM_TIME_ZONE);
+  const heat = await currentHeat(schedule, clock, now);
+  // Quiet hours give way only to a hot spell (temperature trigger): a hot night is when birds die unseen.
+  if (inQuietHours(clock, schedule.quietStart, schedule.quietEnd) && !(heat.active && heat.reason === "TEMPERATURE")) return { farmId, ran: [], skipped: "quiet-hours" };
+  const heatMinutes = heat.active && schedule.heat ? heatIntervalMinutes(schedule.heat, limits.minIntervalHours) : null;
+  const capToday = heat.active && schedule.heat ? Math.min(schedule.dailyCap + schedule.heat.extraPerDay, limits.dailyCap) : schedule.dailyCap;
 
   const state = await claimRound(now);
   if (!state) return { farmId, ran: [], skipped: "round-running" };
@@ -113,7 +132,7 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
   if (state.day !== today) { state.day = today; state.runsToday = 0; }
   const ran: string[] = [];
   try {
-    const due = camerasToRun(schedule, state, now, today);
+    const due = camerasToRun(schedule, state, now, today, heatMinutes, capToday);
     if (due.length) {
       const cameras = await visionCameras().catch(() => []);
       for (const entry of due) {
@@ -131,6 +150,7 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
         const result = await runVisionInspection({
           category: entry.category as never, batchId: null, notes: "", camera,
           video: entry.mode === "video" && visionLiveEnabled(), automatic: true,
+          ...(heat.active ? { focus: heatFocus(heat) } : {}),
         }).catch(() => ({ ok: false as const, status: 500, error: "The inspection failed unexpectedly." }));
         const line = recordAttempt(state.cameras[entry.name], new Date(), result.ok
           ? { ok: true, summary: result.analysis.summary, observationId: result.observation.id, severity: result.observation.severity }
@@ -146,6 +166,7 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
           line.oriya = await shareInspectionWithOriya({ cameraName: camera.name, penName: result.pen?.name ?? null, frames: result.frames, capturedAt: result.capturedAt, video: result.video })
             .catch(() => ({ sent: false, reason: "FAILED" }));
         }
+        if (heat.active) (line as typeof line & { heat?: string }).heat = heat.reason ?? undefined;
         state.cameras[entry.name] = line;
         ran.push(entry.name);
       }

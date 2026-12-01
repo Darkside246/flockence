@@ -31,15 +31,21 @@ function key(farmId: string): Buffer | null {
 
 export async function saveFarmLink(link: { keyId: string; secret: string }): Promise<boolean> {
   const farmId = currentFarmId();
+  const sealed = sealFarmLink(farmId, link);
+  if (!sealed) return false;
+  await prisma.setting.upsert({ where: { farmId_key: { farmId, key: LINK_KEY } }, create: { farmId, key: LINK_KEY, value: sealed }, update: { value: sealed } });
+  return true;
+}
+
+export function sealFarmLink(farmId: string, link: {keyId: string; secret: string}): string | null {
   const k = key(farmId);
-  if (!k) return false;
+  if (!k) return null;
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", k, iv);
   cipher.setAAD(Buffer.from(`oriya-link:${farmId}`));
   const sealed = Buffer.concat([iv, cipher.update(JSON.stringify(link), "utf8"), cipher.final(), cipher.getAuthTag()]).toString("base64");
   k.fill(0);
-  await prisma.setting.upsert({ where: { farmId_key: { farmId, key: LINK_KEY } }, create: { farmId, key: LINK_KEY, value: `v1:${sealed}` }, update: { value: `v1:${sealed}` } });
-  return true;
+  return `v1:${sealed}`;
 }
 
 /** This farm's link to Oriya: its own (set up by Oriya), or for the PC's own farm the one in .env. */
