@@ -4,6 +4,7 @@ import { Nav } from "@/components/nav";
 import { TypeToConfirm } from "@/components/type-to-confirm";
 import { FlockEditDialog } from "@/components/flock-edit-dialog";
 import { useSession } from "@/components/auth-gate";
+import { confirmBox } from "@/components/ask-dialog";
 
 type Batch={id:string;name:string;startDate:string;liveBirdCount?:number;reservedBirds?:number;availableBirds?:number;productionType?:string|null;layerStage?:string|null;species?:string;breed?:string|null;placementNotes?:string|null;strain?:string|null;sex?:string|null;hatchery?:string|null;sourceLot?:string|null;placementQuality?:string|null;hatchDate?:string|null;purchaseDate?:string|null;expectedSlaughter?:string|null;targetSlaughterAgeDays:number;slaughterDecisionMode:string;targetLiveWeightKg?:number|null;status:string;initialChicks:number;chickCostMinor:number;mortalityEvents:{quantity:number}[];birdCounts?:{liveCount:number}[]};
 
@@ -26,7 +27,7 @@ export default function Batches(){
  const [showCompleted,setShowCompleted]=useState(false);
  const visibleBatches=batches.filter(b=>showCompleted || !["CLOSED","SLAUGHTERED"].includes(b.status));
  async function closeBatch(batch: Batch) {
-   if (!window.confirm(`Close "${batch.name}" and keep all its farm history?`)) return;
+   if (!(await confirmBox({ title: `Close ${batch.name}?`, detail: "The flock leaves the active list. All its farm history is kept.", confirm: "Close flock" }))) return;
    try {
      const r=await fetch("/api/batches?id="+encodeURIComponent(batch.id),{method:"PATCH"});
      if (!r.ok) throw new Error((await r.json()).error || "Unable to close flock.");

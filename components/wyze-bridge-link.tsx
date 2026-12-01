@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 const endpoint = "/api/camera-gateway/wyze";
 type Status = { enabled: boolean; owner?: boolean; linked?: boolean; lastSync?: string | null; seen?: number };
@@ -32,9 +33,9 @@ export function WyzeBridgeLink() {
 
   async function change(method: "POST" | "DELETE") {
     if (busy) return;
-    if (status?.linked && !window.confirm(method === "DELETE" ?
-      "Disconnect this bridge? Its current pairing key will stop working." :
-      "Replace the current bridge pairing key? The previous key will stop working.")) return;
+    if (status?.linked && !(await confirmBox(method === "DELETE"
+      ? { title: "Disconnect this bridge?", detail: "Its current pairing key stops working.", confirm: "Disconnect", danger: true }
+      : { title: "Replace the pairing key?", detail: "The previous key stops working.", confirm: "Replace key" }))) return;
     setBusy(true);
     setPairing("");
     setError("");

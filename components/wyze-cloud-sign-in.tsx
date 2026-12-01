@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 const endpoint = "/api/cameras/wyze-cloud";
 type Status = {
@@ -48,7 +49,7 @@ export function WyzeCloudSignIn() {
   }
 
   async function disconnect() {
-    if (!window.confirm("Disconnect Wyze? Flockence stops reading these cameras until an owner signs in again.")) return;
+    if (!(await confirmBox({ title: "Disconnect Wyze?", detail: "Flockence stops reading these cameras until an owner signs in again.", confirm: "Disconnect", danger: true }))) return;
     setBusy(true);
     await fetch(endpoint, { method: "DELETE" }).catch(() => undefined);
     setBusy(false); await refresh();

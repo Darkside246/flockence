@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
 import type { DeviceReading } from "@/lib/device-readings";
+import { confirmBox } from "@/components/ask-dialog";
 
 type DeviceLink = { id: string; name: string; observedAt: string | null; devices: DeviceReading[] };
 type Registry = { enabled: boolean; owner: boolean; links: DeviceLink[] };
@@ -80,7 +81,7 @@ export default function DevicesPage() {
   }
 
   async function disconnect(link: DeviceLink) {
-    if (busy || !window.confirm("Disconnect " + link.name + " and revoke its upload credential?")) return;
+    if (busy || !(await confirmBox({ title: `Disconnect ${link.name}?`, detail: "Its upload credential is revoked and it stops sending readings.", confirm: "Disconnect", danger: true }))) return;
     setBusy(true);
     setError("");
     try {

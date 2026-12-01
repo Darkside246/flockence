@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { confirmBox } from "@/components/ask-dialog";
 
 export type Camera = { name: string; source: "blink" | "rtsp"; type: string | null; battery: string | number | null; armed: boolean | null; motionDetected: boolean | null; live: boolean; recording?: boolean };
 export type Status = { available: boolean; canManage: boolean; networkCameras: boolean; connected?: boolean; pending2fa?: boolean; ffmpeg?: boolean };
@@ -63,7 +64,7 @@ export function NetworkCameraSetup({ cameras, onChange }: { cameras: Camera[]; o
     {rtspCams.map((c) => <div key={c.name} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
       <strong style={{ flex: 1 }}>{c.name}</strong>
       <button className="button" disabled={busy} onClick={() => call(`rtsp/cameras/${enc(c.name)}/record/${c.recording ? "stop" : "start"}`, { method: "POST" })}>{c.recording ? "Stop recording" : "Start recording"}</button>
-      <button className="button" disabled={busy} onClick={() => { if (confirm(`Remove ${c.name} and its recordings?`)) call(`rtsp/cameras/${enc(c.name)}`, { method: "DELETE" }); }}>Remove</button></div>)}
+      <button className="button" disabled={busy} onClick={async () => { if (await confirmBox({ title: `Remove ${c.name}?`, detail: "The camera and its recordings are removed.", confirm: "Remove camera", danger: true })) call(`rtsp/cameras/${enc(c.name)}`, { method: "DELETE" }); }}>Remove</button></div>)}
     <form onSubmit={add}>
       <label>Camera name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Brooder house" maxLength={40} /></label>
       <label>RTSP address<input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="rtsp://user:password@192.168.1.50:554/stream1" autoComplete="off" spellCheck={false} /></label>

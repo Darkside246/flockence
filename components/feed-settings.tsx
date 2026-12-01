@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { loadFeedProducts } from "@/components/feed-type-picker";
 import { loadSuppliers, SupplierPicker, type Supplier } from "@/components/supplier-picker";
+import { askBox } from "@/components/ask-dialog";
 
 type Product = { id: string; brand: string; name: string; description: string | null; defaultBagKg: number | null; preferredSupplierId: string | null; active: boolean; suppliers: { supplierId: string; supplier: { name: string }; bagSizeKg: string | null; unitCostMinor: number | null }[] };
 type Measure = { id: string; name: string; kind: string; kgPerUnit: number | null; active: boolean };
@@ -74,7 +75,7 @@ export function FeedSettings() {
     <ul className="feed-list">{measures.map(m => <li key={m.id} className={m.active ? "" : "row-inactive"}>
       <span><strong>{m.name}</strong> · {m.kgPerUnit ? `${m.kgPerUnit} kg each` : "weight not set yet"}</span>
       <span className="row-actions">
-        <button type="button" className="button" onClick={() => { const v = window.prompt(`How many kg does one ${m.name.toLowerCase()} hold?`, m.kgPerUnit ? String(m.kgPerUnit) : ""); if (v !== null && v.trim() !== "") void call("/api/feed-measures?id=" + m.id, "PATCH", { kgPerUnit: Number(v) }, `${m.name} saved.`); }}>Set weight</button>
+        <button type="button" className="button" onClick={async () => { const v = await askBox({ title: `Weight of one ${m.name.toLowerCase()}`, detail: "Weigh one full measure once. Flockence uses it to turn measures into kilograms.", label: "Kilograms in one full measure", kind: "number", min: 0.001, max: 1000, step: "any", initial: m.kgPerUnit ? String(m.kgPerUnit) : "", confirm: "Save weight" }); if (v !== null && v.trim() !== "") void call("/api/feed-measures?id=" + m.id, "PATCH", { kgPerUnit: Number(v) }, `${m.name} saved.`); }}>Set weight</button>
         <button type="button" className="button" onClick={() => void call("/api/feed-measures?id=" + m.id, "PATCH", { active: !m.active }, `${m.name} ${m.active ? "switched off" : "in use"}.`)}>{m.active ? "Switch off" : "Use again"}</button>
       </span>
     </li>)}</ul>
