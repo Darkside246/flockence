@@ -31,7 +31,16 @@ test.before(async () => {
   });
   for (const farm of [A, B, C]) users[farm] = (await runAsFarm(farm, () => prisma.user.create({ data: { name: "Owner", email: `${farm}@example.test`, role: "OWNER" } }))).id;
 });
-test.after(async () => { await runUnscoped(() => prisma.farm.deleteMany({ where: { id: { in: [A, B, C] } } })); await prisma.$disconnect(); });
+// Same order as lib/farm-deletion.ts: stock lots (held by a RESTRICT relation to products) and purchases go first.
+test.after(async () => {
+  await runUnscoped(async () => {
+    const farms = { in: [A, B, C] };
+    await prisma.inventoryItem.deleteMany({ where: { product: { farmId: farms } } });
+    await prisma.feedPurchase.deleteMany({ where: { OR: [{ farmId: farms }, { batch: { farmId: farms } }] } });
+    await prisma.farm.deleteMany({ where: { id: farms } });
+  });
+  await prisma.$disconnect();
+});
 
 const day = (s) => new Date(s + "T00:00:00.000Z");
 const flock = (name, birds = 100, start = "2026-09-01") => prisma.batch.create({ data: { name, startDate: day(start), initialChicks: birds, chickCostMinor: 0, status: "ACTIVE" } });
