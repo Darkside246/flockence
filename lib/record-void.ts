@@ -73,3 +73,44 @@ async function remove(tx: Tx, entity: VoidableEntity, id: string) {
   else if (entity === "FeedUsage") await tx.feedUsage.delete({ where: { id } });
   else await tx.feedPurchase.delete({ where: { id } });
 }
+
+const RESTORABLE = ["MortalityEvent", "FeedPurchase", "FeedUsage"] as const;
+type Restorable = (typeof RESTORABLE)[number];
+const DATE_FIELDS = new Set(["date", "createdAt", "correctedAt", "updatedAt"]);
+
+/**
+ * Restores a record cancelled by mistake: it comes back exactly as it was (same id and values, from the snapshot),
+ * the flock's numbers are checked again, the restore is written to the audit log and the cancellation is removed.
+ * Slaughters and flocks removed by a reversed split are not restored here: their stock or lineage was reversed too,
+ * so they are entered again instead.
+ */
+export async function restoreRecord(voidedId: string, userId: string) {
+  const farmId = currentFarmId();
+  return prisma.$transaction(async (tx) => {
+    const tomb = await tx.voidedRecord.findFirst({ where: { id: voidedId, farmId } });
+    if (!tomb) throw new VoidError("NOT_FOUND");
+    if (!RESTORABLE.includes(tomb.entity as Restorable)) throw new VoidError("NOT_VOIDABLE", "This kind of record is entered again instead of restored.");
+    const snap = tomb.snapshot as Record<string, unknown>;
+    const data: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(snap)) data[k] = v != null && DATE_FIELDS.has(k) ? new Date(String(v)) : v;
+    const batchId = typeof snap.batchId === "string" ? snap.batchId : null;
+    if (batchId) {
+      const batch = await tx.batch.findFirst({ where: { id: batchId, farmId }, select: { id: true } });
+      if (!batch) throw new VoidError("NOT_FOUND", "The flock this record belonged to no longer exists.");
+      if (tomb.entity === "MortalityEvent") await lockFlockOperations(tx, [batchId]);
+    }
+    if (tomb.entity === "MortalityEvent") await tx.mortalityEvent.create({ data: data as Prisma.MortalityEventUncheckedCreateInput });
+    else if (tomb.entity === "FeedUsage") await tx.feedUsage.create({ data: data as Prisma.FeedUsageUncheckedCreateInput });
+    else await tx.feedPurchase.create({ data: { ...(data as Prisma.FeedPurchaseUncheckedCreateInput), farmId } });
+    let liveBirdsNow: number | null = null;
+    if (tomb.entity === "MortalityEvent" && batchId) {
+      const after = await loadFlockLedger(tx, batchId);
+      if (!after?.balance.ok) throw new VoidError("LEDGER", after?.balance.error ?? "Restoring this loss does not fit the flock's later records.");
+      await rebuildBirdProjections(tx, batchId);
+      liveBirdsNow = after.balance.live as number;
+    }
+    await tx.voidedRecord.delete({ where: { id: tomb.id } });
+    await tx.auditLog.create({ data: { farmId, userId, action: "RESTORE", entity: tomb.entity, entityId: tomb.entityId, beforeJson: JSON.stringify({ cancelledAt: tomb.voidedAt, cancelReason: tomb.reason }), afterJson: JSON.stringify(snap) } });
+    return { restored: true, entity: tomb.entity, id: tomb.entityId, liveBirdsNow };
+  });
+}

@@ -9,7 +9,7 @@ import { getWithdrawalBlockers } from "@/lib/withdrawal";
 import { recordInventoryMovement } from "@/lib/inventory-ledger";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
-import { recordLiveDisposition } from "@/lib/ledger-gaps";
+import { syncLiveSale } from "@/lib/ledger-gaps";
 
 const offlineSale = z.strictObject({
   date: z.string(),
@@ -203,11 +203,8 @@ export async function POST(request: Request) {
           });
         }
       }
-      if (created.orderStatus !== "CANCELLED") {
-        for (const line of created.items) if (line.liveBirds && line.batchId) {
-          await recordLiveDisposition(tx, { batchId: line.batchId, type: "LIVE_SALE", date: saleDate, quantity: Number(line.quantity), referenceType: "SALE_ITEM", reference: line.id, userId: session.user!.id, notes: line.description });
-        }
-      }
+      // Live birds leave the flock when the order is out for delivery or completed; before that they are reserved.
+      await syncLiveSale(tx, created, session.user!.id);
       if (receiptKey && payloadHash) {
         await tx.setting.create({ data: { farmId, key: receiptKey, value: payloadHash } });
       }
