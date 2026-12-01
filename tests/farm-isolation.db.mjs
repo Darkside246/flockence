@@ -104,6 +104,7 @@ test("requests running at the same time each keep their own farm", async () => {
 test("public farm preferences exclude server-owned settings and unknown keys", async () => {
   const { farmPreferenceKeys, isFarmPreferenceKey } = await import("../lib/farm-preferences.ts");
   assert.deepEqual([...farmPreferenceKeys].sort(), [
+    "dashboard_cameras_hidden", "dashboard_hidden",
     "default_bag_kg", "default_breed", "default_chick_cost", "default_feed_bag_price", "default_slaughter_cost",
     "feed_low_days", "feed_record_method", "weather_latitude", "weather_location_name", "weather_longitude",
   ]);
