@@ -6,6 +6,7 @@ import { Icon } from "@/components/studio/icons";
 import { useStudio } from "@/components/studio/studio-shell";
 import { ChartWidget, KpiCard } from "@/components/studio/widget";
 import { DemoBanner, ScopeNote } from "@/components/studio/page-parts";
+import { ExportMenu, type ExportItem } from "@/components/studio/export-menu";
 import type { Query } from "@/lib/studio-rules.mjs";
 
 const PERIODS = [["published_12m", "12 months"], ["published_24m", "24 months"], ["previous_year", "Previous year"]] as const;
@@ -26,6 +27,17 @@ export default function StudioOverview() {
   const filters = useMemo<Query["filters"]>(() => ({ ...(production ? { production: [production] } : {}), ...(parish ? { parish: [parish] } : {}) }), [production, parish]);
   const mapFilters = useMemo<Query["filters"]>(() => (production ? { production: [production] } : {}), [production]);
   const q = (measure: string, over: Partial<Query> = {}): Query => ({ measure, period, grain: "month", groupBy: null, filters, compare: null, ...over });
+  // Everything on the page, for the whole-page export and report (the headline totals first, then each chart).
+  const exportItems: ExportItem[] = [
+    ...["live_birds", "losses", "mortality_rate", "feed_kg", "slaughtered"].map((m) => ({ id: "kpi-" + m, title: meta.measures.find((x) => x.id === m)?.name + " (period total)", query: q(m, { grain: "none", compare: "previous_period" }) })),
+    { id: "trend", title: "Live birds on participating farms", query: q("live_birds", { compare: compare ? "previous_year" : null }) },
+    { id: "parish", title: "Live birds by parish", query: q("live_birds", { grain: "none", groupBy: "parish", filters: mapFilters }) },
+    { id: "feed", title: "Feed put out", query: q("feed_kg", { compare: compare ? "previous_year" : null }) },
+    { id: "feedbird", title: "Feed per bird per day", query: q("feed_per_bird", { groupBy: "production" }) },
+    { id: "split", title: "Flock by production type", query: q("live_birds", { grain: "none", groupBy: "production" }) },
+    { id: "losses", title: "Bird losses", query: q("losses") },
+    { id: "slaughter", title: "Birds slaughtered", query: q("slaughtered", { grain: "quarter" }) },
+  ];
 
   return <>
     <header className="st-page-head">
@@ -46,7 +58,7 @@ export default function StudioOverview() {
           {PRODUCTION.map(([id, label]) => <button key={id} type="button" aria-pressed={production === id} onClick={() => setProduction(id)}>{label}</button>)}
         </div>
         <button type="button" className="st-btn" aria-pressed={compare} onClick={() => setCompare((c) => !c)} style={compare ? { borderColor: "var(--st-brand)" } : undefined}><Icon name="compare" />{compare ? "Comparing last year" : "Compare"}</button>
-        <button type="button" className="st-btn" onClick={() => window.print()}><Icon name="print" />Export</button>
+        <ExportMenu items={exportItems} title="Poultry industry overview" source="items" />
         <Link className="st-btn st-btn-primary" href="/studio/builder?template=overview"><Icon name="edit" />Customise</Link>
       </div>
     </header>
@@ -68,7 +80,7 @@ export default function StudioOverview() {
     </div>
 
     <div className="st-grid">
-      <ChartWidget className="st-span-8" title="Live birds on participating farms" subtitle={`Monthly average · birds${compare ? " · dashed: same months a year earlier" : ""}`} query={q("live_birds", { compare: compare ? "previous_year" : null })} chart="area" height={330} />
+      <ChartWidget className="st-span-8" title="Live birds on participating farms" subtitle={`Monthly average · birds${compare ? " · dashed: same months a year earlier" : ""}`} query={q("live_birds", { compare: compare ? "previous_year" : null })} chart="area" height={420} />
       <ChartWidget className="st-span-4" title="Live birds by parish" subtitle="Average over the period · select a parish to filter" query={q("live_birds", { grain: "none", groupBy: "parish", filters: mapFilters })} chart="map" onSelect={setParish} selected={parish} />
     </div>
     <div className="st-grid">

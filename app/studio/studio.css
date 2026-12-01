@@ -450,3 +450,75 @@ details summary svg { width: 14px; height: 14px; vertical-align: -2px; }
 .st-edit-bar > span:first-child { color: var(--st-muted); font-size: 12px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-edit-tools .st-icon-btn { width: 28px; height: 28px; }
 .st-edit-tools .st-icon-btn svg { width: 15px; height: 15px; }
+
+/* Export menu */
+.st-export { position: relative; }
+.st-export-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: min(340px, 86vw); padding: var(--st-2); background: var(--st-surface-3); border: 1px solid var(--st-border-strong); border-radius: var(--st-r-lg); box-shadow: var(--st-shadow-dropdown); animation: st-fade var(--st-fast); }
+.st-export-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.st-export-menu :is(button, a) { width: 100%; display: grid; gap: 2px; padding: var(--st-2) var(--st-3); border: 0; border-radius: var(--st-r-sm); background: transparent; color: var(--st-text); text-align: left; cursor: pointer; }
+.st-export-menu :is(button, a):hover, .st-export-menu :is(button, a):focus-visible { background: var(--st-hover); }
+.st-export-menu strong { font-size: 13px; font-weight: 600; }
+.st-export-menu small { color: var(--st-muted); font-size: 11px; line-height: 1.35; }
+.st-export-note, .st-export-error { margin: var(--st-2) var(--st-3) var(--st-1); font-size: 11px; color: var(--st-muted); }
+.st-export-error { color: var(--st-danger); }
+
+/* ------------------------------------------------------------------------------------------------ Report (A4) */
+.st-report { max-width: 900px; margin: 0 auto; display: grid; gap: var(--st-gap); }
+.st-report-bar { display: flex; align-items: center; gap: var(--st-3); flex-wrap: wrap; position: sticky; top: calc(var(--st-topbar) + 8px); z-index: 20; padding: var(--st-3) var(--st-4); background: var(--st-surface); border: 1px solid var(--st-border); border-radius: var(--st-r-xl); box-shadow: var(--st-shadow-card); }
+.st-report-page { padding: 40px 48px; background: var(--st-surface); border: 1px solid var(--st-border); border-radius: var(--st-r-xl); box-shadow: var(--st-shadow-card); display: grid; gap: var(--st-4); }
+.st-report-page h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.025em; }
+.st-report-page h2 { font-size: 20px; font-weight: 600; }
+.st-report-page h3 { font-size: 14px; font-weight: 600; margin-top: var(--st-2); }
+.st-report-page p { color: var(--st-text-2); }
+.st-report-kicker { color: var(--st-muted) !important; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.st-report-cover { min-height: 640px; align-content: start; }
+.st-report-demo { padding: var(--st-3) var(--st-4); border: 1.5px solid var(--st-harvest); border-radius: var(--st-r-md); color: var(--st-text) !important; font-weight: 600; }
+.st-report-facts { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--st-2) var(--st-4); margin: 0; }
+.st-report-facts dt { color: var(--st-muted); font-size: 12px; font-weight: 600; }
+.st-report-facts dd { margin: 0; color: var(--st-text); font-size: 13px; }
+.st-report-toc { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.st-report-toc a { color: var(--st-text); text-decoration: underline; text-underline-offset: 3px; }
+.st-report-sub { font-size: 12px; color: var(--st-muted) !important; }
+.st-report-summary { font-size: 13px; }
+.st-report-kpi { font-size: 28px; font-weight: 650; color: var(--st-text) !important; font-variant-numeric: tabular-nums; }
+.st-report-note { font-size: 11px; color: var(--st-muted) !important; }
+.st-report .st-table-wrap { max-height: none; overflow: visible; }
+.st-report-table { border: 1px solid var(--st-border); border-radius: var(--st-r-md); }
+@media (max-width: 768px) { .st-report-page { padding: 24px 18px; } .st-report-facts { grid-template-columns: minmax(0, 1fr); } }
+
+@page { size: A4; margin: 16mm 14mm 18mm; }
+@media print {
+  /* Paper is always light, whatever theme is on screen. */
+  .studio, .studio[data-st-theme] {
+    --st-app: #ffffff; --st-surface: #ffffff; --st-surface-2: #f7f7f7; --st-surface-3: #f0f0f0; --st-hover: #f0f0f0;
+    --st-border: #d4d4d8; --st-border-strong: #a1a1aa; --st-text: #000000; --st-text-2: #27272a; --st-muted: #52525b;
+    --st-grid: rgba(0, 0, 0, 0.12); --st-axis: #3f3f46; --st-hatch: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 7px);
+    --st-shadow-card: none; --st-shadow-elevated: none; --st-glow: none; --st-kpi-wash: none;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  .st-main { padding: 0 !important; background: none !important; }
+  .st-report { max-width: none; gap: 0; }
+  .st-report-bar, .st-banner, .st-export { display: none !important; }
+  .st-report-page { border: 0; border-radius: 0; padding: 0; box-shadow: none; break-after: page; }
+  .st-report-page:last-child { break-after: auto; }
+  .st-report-section header, .st-report-chart { break-inside: avoid; }
+  .st-report-page h2, .st-report-page h3 { break-after: avoid; }
+  .st-table thead { display: table-header-group; }
+  .st-table tr { break-inside: avoid; }
+  .st-table th { position: static; }
+  .st-report-toc a { text-decoration: none; }
+}
+
+/* The farm app's themes set heading and form colours with !important (poultry-refinement.css). Inside the Studio the
+   Studio's own tokens win, with the same strength and a more specific selector. */
+html .studio.studio :is(h1, h2, h3, h4, h5, h6) { color: var(--st-text) !important; }
+html .studio.studio :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: var(--st-input) !important; color: var(--st-text) !important; border-color: var(--st-border) !important; }
+html .studio.studio :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus { border-color: var(--st-accent) !important; }
+html .studio.studio select:not([multiple]):not([size]) {
+  background-image: linear-gradient(45deg, transparent 50%, var(--st-muted) 50%), linear-gradient(135deg, var(--st-muted) 50%, transparent 50%) !important;
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50% !important; background-size: 5px 5px !important; background-repeat: no-repeat !important;
+}
+html .studio.studio .st-context select { background-color: transparent !important; border-color: transparent !important; padding: 0 22px 0 2px; min-height: 0; height: 28px; font-size: 12px; font-weight: 600; }
+html .studio.studio .st-context select:focus { box-shadow: none; }
+.st-kpi-row { flex-wrap: nowrap; }
+.st-kpi-row svg { flex: none; width: 96px !important; }

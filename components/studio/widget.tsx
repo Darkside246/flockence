@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/studio/icons";
+import { ExportMenu } from "@/components/studio/export-menu";
 import { useStudio } from "@/components/studio/studio-shell";
 import { useNearScreen, useStudioQuery } from "@/components/studio/use-studio-query";
 import { chartsFor, formatValue, measureById, REASON_TEXT, type ChartType, type Query } from "@/lib/studio-rules.mjs";
@@ -19,12 +20,6 @@ const Sparkline = dynamic(() => import("@/components/studio/charts").then((m) =>
 
 const CHART_LABEL: Record<string, string> = { line: "Line", area: "Area", bar: "Bars", barh: "Bars", stacked: "Stacked", donut: "Donut", heatmap: "Heatmap", map: "Map", table: "Table", kpi: "Figure" };
 const LEVEL_BADGE: Record<string, string> = { FACT: "is-fact", CALCULATED: "is-calc" };
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a"); a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * A chart card. The query is fixed by whoever placed it (overview, explorer, dashboard); the viewer may switch to another
@@ -59,7 +54,7 @@ export function ChartWidget({ title, subtitle, query, chart, height = 300, class
         </select>}
         <button type="button" className="st-icon-btn" aria-pressed={type === "table"} title="Show as a table" aria-label="Show as a table" onClick={() => setPicked(type === "table" ? null : "table")}><Icon name="table" /></button>
         <button type="button" className="st-icon-btn" aria-pressed={info} title="Definition and method" aria-label="Definition and method" onClick={() => setInfo((v) => !v)}><Icon name="info" /></button>
-        <button type="button" className="st-icon-btn" title="Download the figures (CSV)" aria-label="Download the figures as CSV" disabled={!data} onClick={async () => { if (!data) return; const { resultCsv } = await import("@/components/studio/charts"); download(`${query.measure}-${query.period.from}-${query.period.to}${data.demo ? "-DEMO" : ""}.csv`, (data.demo ? "# DEMO DATA: invented, not real statistics\n" : "") + resultCsv(data.current, data.comparison)); }}><Icon name="download" /></button>
+        <ExportMenu compact items={[{ id: title, title, query }]} title={title} source="items" />
         <button type="button" className="st-icon-btn" aria-pressed={wide} title={wide ? "Back to its place" : "Expand"} aria-label={wide ? "Back to its place" : "Expand to full width"} onClick={() => setWide((v) => !v)}><Icon name="expand" /></button>
         {tools}
       </div>
@@ -119,10 +114,10 @@ export function KpiCard({ measureId, icon, period, filters = {} }: { measureId: 
     <div className="st-kpi-row">
       <span>
         {change != null ? <span className={`st-delta ${direction}`} title="Change against the period before">{direction === "up" ? "▲" : direction === "down" ? "▼" : "■"} {Math.abs(change).toFixed(1)}%</span> : <span className="st-delta flat" title="A change is shown only when both periods are publishable">n/a</span>}
-        <span className="st-kpi-compare">vs prior period</span>
+        <span className="st-sr">compared with the period before</span>
       </span>
       {trend.data && <Sparkline points={trend.data.current.series[0]?.points ?? []} colour={`var(--st-s${({ live_birds: 1, losses: 5, mortality_rate: 6, feed_kg: 3, feed_per_bird: 2, slaughtered: 4, dressed_kg: 7 } as Record<string, number>)[measureId] ?? 1})`} />}
     </div>
-    <div className="st-kpi-foot"><span>{p?.published ? `${p.contributingFarms} farms` : "Participants"} · {measure.level === "FACT" ? "Recorded" : "Calculated"}{total.data?.demo && <> · <span className="st-badge is-demo">DEMO</span></>}</span><span title={measure.definition} aria-label={`Definition: ${measure.definition}`}><Icon name="info" /></span></div>
+    <div className="st-kpi-foot"><span>vs prior period · {p?.published ? `${p.contributingFarms} farms` : "participants"}</span><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{total.data?.demo && <span className="st-badge is-demo">DEMO</span>}<span title={measure.definition} aria-label={`Definition: ${measure.definition}`} style={{ display: "inline-flex" }}><Icon name="info" /></span></span></div>
   </section>;
 }

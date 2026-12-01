@@ -4,8 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/studio/icons";
 import { useStudio } from "@/components/studio/studio-shell";
-import { WidgetView } from "@/components/studio/dashboard-view";
+import { DashboardGrid, WidgetView } from "@/components/studio/dashboard-view";
 import { DemoBanner } from "@/components/studio/page-parts";
+import { ExportMenu } from "@/components/studio/export-menu";
 import { chartsFor, checkDashboard, SPANS, type ChartType, type Dashboard, type Query, type Widget } from "@/lib/studio-rules.mjs";
 import { overviewDashboard, templates, topics } from "@/lib/studio-templates";
 
@@ -105,6 +106,7 @@ function Editor({ initial, onClose }: { initial: Dashboard; onClose: () => void 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {msg && <span role="status" style={{ fontSize: 12, color: msg === "Saved." ? "var(--st-success)" : confirmDelete ? "var(--st-text-2)" : "var(--st-danger)" }}>{msg}</span>}
         <div className="st-seg" role="group" aria-label="Mode"><button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}><Icon name="edit" /> Edit</button><button type="button" aria-pressed={preview} onClick={() => setPreview(true)}><Icon name="eye" /> Preview</button></div>
+        {widgets.some((w) => w.query) && <ExportMenu items={widgets.filter((w) => w.query).map((w) => ({ id: w.id, title: w.title || "Widget", query: w.query! }))} title={name} source="items" />}
         <button type="button" className="st-btn" disabled={!history.length} onClick={() => { setWidgets(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); }}><Icon name="undo" />Undo</button>
         <button type="button" className="st-btn" onClick={() => change(initial.widgets)}>Reset</button>
         <button type="button" className="st-btn st-btn-danger" onClick={() => void remove()} onBlur={() => setConfirmDelete(false)}><Icon name="trash" />{confirmDelete ? "Confirm delete" : "Delete"}</button>
@@ -114,8 +116,8 @@ function Editor({ initial, onClose }: { initial: Dashboard; onClose: () => void 
     </div>
     <DemoBanner />
 
-    <div className="st-grid">
-      {widgets.map((w, i) => preview ? <WidgetView key={w.id} widget={w} /> : <div key={w.id} className={`st-edit-frame st-span-${w.span}`} style={{ minWidth: 0, opacity: drag === i ? 0.5 : 1 }}
+    {preview ? <DashboardGrid widgets={widgets} /> : <div className="st-grid">
+      {widgets.map((w, i) => <div key={w.id} className={`st-edit-frame st-span-${w.span}`} style={{ minWidth: 0, opacity: drag === i ? 0.5 : 1 }}
         draggable onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDrag(null)}
         onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }} onDrop={(e) => { e.preventDefault(); if (drag != null) move(drag, i); setDrag(null); }}>
         {renaming === i && <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("t") as HTMLInputElement).value; update(i, { title: v.trim().slice(0, 80) }); setRenaming(null); }} style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -133,10 +135,10 @@ function Editor({ initial, onClose }: { initial: Dashboard; onClose: () => void 
         </span></div>
         <div className="st-grid" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><WidgetView widget={{ ...w, span: 12 }} /></div>
       </div>)}
-      {!preview && Array.from({ length: widgets.length ? slots : 9 }, (_, k) => <div key={"slot" + k} className="st-slot st-span-4">
+      {Array.from({ length: widgets.length ? slots : 9 }, (_, k) => <div key={"slot" + k} className="st-slot st-span-4">
         <button type="button" className="st-slot-add" onClick={() => setDrawer({ at: widgets.length })}><span className="plus"><Icon name="plus" /></span>Add widget</button>
       </div>)}
-    </div>
+    </div>}
     {drawer && <AddWidget onClose={() => setDrawer(null)} onAdd={(w) => { change([...widgets.slice(0, drawer.at), w, ...widgets.slice(drawer.at)]); setDrawer(null); }} />}
   </div>;
 }

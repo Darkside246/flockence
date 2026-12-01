@@ -8,7 +8,7 @@ import type { Widget } from "@/lib/studio-rules.mjs";
 const KPI_ICON: Record<string, string> = { live_birds: "population", losses: "warning", mortality_rate: "chart", feed_kg: "feed", feed_per_bird: "leaf", slaughtered: "slaughter", dressed_kg: "production" };
 
 /** One widget of a dashboard, the same in a topic page, a saved dashboard and the builder. */
-export function WidgetView({ widget, tools }: { widget: Widget; tools?: ReactNode }) {
+export function WidgetView({ widget, tools, selected, onSelect }: { widget: Widget; tools?: ReactNode; selected?: string | null; onSelect?: (group: string | null) => void }) {
   const span = `st-span-${widget.span}`;
   if (widget.kind === "note") return <section className={`st-card ${span}`}>
     <div className="st-card-head"><div className="st-card-title"><h2>{widget.title || "Note"}</h2><p>Note</p></div><div className="st-card-tools">{tools}</div></div>
@@ -20,11 +20,27 @@ export function WidgetView({ widget, tools }: { widget: Widget; tools?: ReactNod
     {tools && <div style={{ position: "absolute", top: 12, right: 12 }}>{tools}</div>}
   </div>;
   if (!widget.query) return null;
-  return <ChartWidget className={span} title={widget.title || "Chart"} query={widget.query} chart={widget.chart} height={widget.span >= 8 ? 320 : 260} tools={tools} />;
+  return <ChartWidget className={span} title={widget.title || "Chart"} query={widget.query} chart={widget.chart} height={widget.span >= 8 ? 320 : 260} tools={tools} selected={selected} onSelect={onSelect} />;
 }
 
+/**
+ * A dashboard with cross-filtering: choosing a parish on a map or parish bar chart filters every other card on the
+ * page to that parish (the chart it was chosen on keeps showing all parishes). Chips say what is filtered.
+ */
 export function DashboardGrid({ widgets }: { widgets: Widget[] }) {
-  return <div className="st-grid">{widgets.map((w) => <WidgetView key={w.id} widget={w} />)}</div>;
+  const [parish, setParish] = useState<string | null>(null);
+  const selects = (w: Widget) => Boolean(w.query && w.query.groupBy === "parish" && w.query.grain === "none");
+  const view = (w: Widget): Widget => {
+    if (!w.query || !parish || selects(w) || w.query.groupBy === "parish") return w;
+    return { ...w, query: { ...w.query, filters: { ...w.query.filters, parish: [parish] } } };
+  };
+  return <>
+    {parish && <div className="st-chips" style={{ marginBottom: 16 }} aria-label="Active filters">
+      <span style={{ color: "var(--st-muted)", fontSize: 12 }}>Filtered to</span>
+      <span className="st-chip is-brand">{parish}<button type="button" aria-label={`Remove the ${parish} filter`} onClick={() => setParish(null)}><Icon name="close" /></button></span>
+    </div>}
+    <div className="st-grid">{widgets.map((w) => <WidgetView key={w.id} widget={view(w)} selected={selects(w) ? parish : undefined} onSelect={selects(w) ? setParish : undefined} />)}</div>
+  </>;
 }
 
 /** Coverage at a glance: farms with recent records, farms with a parish, open programmes. Counts only. */

@@ -37,7 +37,12 @@ assert.ok(ready, "The Studio server did not start");
 
 const viewports = { "1440x900": [1440, 900], "1600x1000": [1600, 1000], "1280x800": [1280, 800], "1024x768": [1024, 768], "768x1024": [768, 1024], "390x844": [390, 844], "360x800": [360, 800] };
 const pages = [["/studio", "overview"], ["/studio/explorer?measure=feed_kg", "explorer"], ["/studio/builder", "builder"]];
-const desktopOnly = [["/studio/builder?template=overview", "builder-edit"], ["/studio/topic/geography", "geography"], ["/studio/catalogue", "catalogue"], ["/studio/governance/publishing", "publishing"]];
+// A report of two figures, as the Export menu builds it (base64 JSON of titles and checked queries).
+const reportItems = Buffer.from(JSON.stringify([
+  { t: "Live birds", q: { measure: "live_birds", period: { from: "2025-09-01", to: "2026-08-31" }, grain: "month", groupBy: null, filters: {}, compare: "previous_year" } },
+  { t: "Live birds by parish", q: { measure: "live_birds", period: { from: "2025-09-01", to: "2026-08-31" }, grain: "none", groupBy: "parish", filters: {}, compare: null } },
+])).toString("base64");
+const desktopOnly = [[`/studio/report?source=items&title=Visual%20check&items=${encodeURIComponent(reportItems)}`, "report"], ["/studio/builder?template=overview", "builder-edit"], ["/studio/topic/geography", "geography"], ["/studio/catalogue", "catalogue"], ["/studio/governance/publishing", "publishing"]];
 const report = [];
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();

@@ -8,6 +8,9 @@ export type QueryAnswer = { current: Result; comparison: Result | null; scope: s
 // Answers are kept for this page visit only (never across users or reloads), so the same widget twice asks once.
 const answers = new Map<string, Promise<QueryAnswer>>();
 
+/** One query's answer, shared with any widget asking the same thing on this page visit. */
+export function fetchAnswer(query: Query, scope: string): Promise<QueryAnswer> { return ask(query, scope); }
+
 function ask(query: Query, scope: string, signal?: AbortSignal): Promise<QueryAnswer> {
   const key = JSON.stringify({ query, scope });
   const known = answers.get(key);
