@@ -1,0 +1,45 @@
+/* Farm data: tiles, an issue list, two equal cards, and a census page that prints cleanly. Theme tokens only. */
+.fd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.fd-tile { display: grid; gap: 4px; padding: 14px 16px; }
+.fd-tile span, .fd-tile small { color: var(--ds-text-2); font-size: 12px; }
+.fd-tile strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.fd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+.fd-card { display: grid; gap: 12px; }
+.fd-ok { margin: 0; color: var(--status-success); font-weight: 700; }
+.fd-issues { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; }
+.fd-issue { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; }
+.fd-issue + .fd-issue { border-top: 1px solid var(--ds-border); }
+.fd-sev { justify-self: start; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--ds-surface-2); border: 1px solid var(--ds-border); font-size: 12px; font-weight: 700; }
+.fd-issue.is-fix .fd-sev { background: color-mix(in srgb, var(--status-warning) 14%, var(--ds-surface)); color: var(--status-warning); border-color: color-mix(in srgb, var(--status-warning) 40%, var(--ds-border)); }
+.fd-text { display: grid; gap: 2px; min-width: 0; }
+.fd-text small { color: var(--ds-text-2); }
+.fd-issue .button { min-height: 34px; padding: 4px 14px; font-size: 13px; }
+.fd-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fd-rules li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); }
+.fd-rules strong { font-size: 18px; }
+.fd-rules span { color: var(--ds-text-2); font-size: 12px; }
+.fd-census { display: grid; gap: 12px; }
+.fd-census h4 { margin: 8px 0 0; padding-top: 10px; border-top: 1px solid var(--ds-border); }
+.fd-dl { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.fd-dl dt { color: var(--ds-text-2); }
+.fd-dl dd { margin: 0; font-weight: 600; }
+.fd-total th, .fd-total td { font-weight: 800; }
+.fd-missing { margin: 0; padding-left: 20px; color: var(--ds-text-2); }
+.fd-closed { display: grid; gap: 4px; padding: 14px 16px; border: 1px dashed var(--ds-border-strong); border-radius: var(--radius-lg); background: var(--ds-surface-2); }
+.fd-closed span { color: var(--ds-text-2); }
+.fd-programme { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); }
+.fd-programme header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.fd-programme h4 { margin: 0; }
+.fd-programme header p { margin: 2px 0 0; color: var(--ds-text-2); }
+.fd-programme fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
+.fd-policy { white-space: pre-wrap; }
+.fd-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fd-history li { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--ds-border); }
+.fd-history span { color: var(--ds-text-2); font-size: 13px; }
+@media (max-width: 900px) { .fd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fd-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .fd-issue { grid-template-columns: minmax(0, 1fr) auto; } .fd-sev { grid-column: 1 / -1; } .fd-dl { grid-template-columns: 120px minmax(0, 1fr); } }
+@media print {
+  .no-print, .nav, .bottom-nav, .mobile-nav-toggle, .mobile-search-trigger, .topbar { display: none !important; }
+  .shell, .main { display: block !important; margin: 0 !important; padding: 0 !important; }
+  .fd-census { box-shadow: none !important; border: 0 !important; }
+}
