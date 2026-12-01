@@ -77,6 +77,7 @@ jobs:
         run: |
           set -o pipefail
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/farm-isolation.db.mjs 2>&1 | tee ci-farm-isolation.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-void.db.mjs 2>&1 | tee ci-record-void.log
 
       - name: Install FFmpeg for live video sampling tests
         run: |
