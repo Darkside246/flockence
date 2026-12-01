@@ -3,13 +3,14 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
 import { useSession } from "@/components/auth-gate";
+import { useAsk } from "@/components/ask-dialog";
 import "./movements.css";
 
 type Batch = { id: string; name: string; status?: string };
 type Transfer = {
   id: string; reference: string; kind: "BIRDS" | "FEED"; role: "SENDER" | "RECEIVER"; external: boolean; counterpartName: string | null;
   quantity: number; unit: string; date: string; state: string; receivedQuantity: number | null; unresolved: number | null;
-  otherSideReason: string | null; discrepancyReason: string | null; feedType: string | null;
+  otherSideReason: string | null; discrepancyReason: string | null; feedType: string | null; deadOnArrival?: number; returnedConfirmed?: number;
 };
 type Period = { countedAt: string | null; countedKg: number | null; reason: string | null; status: string; bookKg: number | null; varianceKg: number | null };
 type Feed = { feedType: string; periods: Period[] };
@@ -126,7 +127,33 @@ function LineagePanel({ batches, onSaved }: { batches: Batch[]; onSaved: () => v
       {msg && <p className="notice" role="status">{msg}</p>}
       <button type="submit" className="button button-primary" disabled={busy || total < 1}>{busy ? "Saving…" : kind === "SPLIT" ? "Record split" : "Record merge"}</button>
     </form>
+    <RecentLineages batches={batches} refreshKey={msg} onChanged={onSaved} />
   </section>;
+}
+
+type Lineage = { id: string; kind: string; date: string; reversedAt: string | null; reverseReason: string | null; canReverse: boolean; blocker: string | null; legs: Array<{ batchId: string; type: string; quantity: number; voidedAt: string | null }>; created: Array<{ id: string; name: string; initialChicks: number }> };
+/** Recent splits and merges. Reverse works only while nothing was recorded on their flocks since. */
+function RecentLineages({ batches, refreshKey, onChanged }: { batches: Batch[]; refreshKey: string; onChanged: () => void }) {
+  const [rows, setRows] = useState<Lineage[] | null>(null), [err, setErr] = useState("");
+  const load = useCallback(() => send<{ lineages: Lineage[] }>("/api/flock-lineage", "GET").then((d) => setRows(d.lineages)).catch((e) => setErr(e.message)), []);
+  useEffect(() => { void load(); }, [load, refreshKey]);
+  const name = (id: string) => batches.find((b) => b.id === id)?.name ?? "a flock";
+  const [ask, dialog] = useAsk();
+  async function reverse(l: Lineage) {
+    const reason = await ask({ title: l.kind === "SPLIT" ? "Reverse this split?" : "Reverse this merge?", detail: "The birds go back where they were, and any flock it created is removed (kept in the cancelled history).", label: "Why is it being reversed?", confirm: "Reverse", danger: true });
+    if (!reason) return;
+    try { await send("/api/flock-lineage", "PATCH", { lineageId: l.id, reason: reason.trim() }); await load(); onChanged(); } catch (e) { setErr(e instanceof Error ? e.message : "That did not work."); }
+  }
+  if (!rows?.length) return null;
+  return <div className="mv-lineages"><h4>Recent splits and merges</h4>{dialog}
+    {err && <p className="dialog-error" role="alert">{err}</p>}
+    <ul className="record-list">{rows.map((l) => <li key={l.id} className="record-row">
+      <span className="record-date">{new Date(l.date).toLocaleDateString()}</span>
+      <span className="record-main"><strong>{l.kind === "SPLIT" ? "Split" : "Merge"}: {l.legs.filter((g) => g.type === "LINEAGE_OUT").map((g) => `${g.quantity} from ${name(g.batchId)}`).join(", ")}{l.created.length ? ` into ${l.created.map((c) => c.name).join(", ")}` : ""}</strong>
+        <small>{l.reversedAt ? `Reversed: ${l.reverseReason ?? ""}` : l.blocker ?? "Can be reversed"}</small></span>
+      <span className="record-action">{l.canReverse && <button type="button" className="button" onClick={() => void reverse(l)}>Reverse</button>}</span>
+    </li>)}</ul>
+  </div>;
 }
 
 // ---- Transfers --------------------------------------------------------------------------------------------------------
@@ -153,6 +180,7 @@ function TransfersPanel({ batches, onSaved }: { batches: Batch[]; onSaved: () =>
 
 function TransferRow({ t, onChanged }: { t: Transfer; onChanged: () => void }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [ask, dialog] = useAsk();
   const unit = t.kind === "BIRDS" ? "birds" : "kg";
   const returned = t.role === "SENDER" && t.otherSideReason === "REJECTED_RETURNED" && (t.unresolved ?? 0) > 0;
   async function act(body: unknown) {
@@ -163,11 +191,12 @@ function TransferRow({ t, onChanged }: { t: Transfer; onChanged: () => void }) {
     <th scope="row"><strong className="mv-ref">{t.reference}</strong><span>{new Date(t.date).toLocaleDateString()}</span></th>
     <td><span>{t.role === "SENDER" ? "Sent to" : "Received from"} {t.counterpartName ?? (t.external ? "outside Flockence" : "another farm")}</span><span className="muted">{t.kind === "BIRDS" ? "Live birds" : t.feedType ?? "Feed"}</span></td>
     <td className="num">{t.quantity} {unit}</td>
-    <td className="num">{t.receivedQuantity == null ? "—" : `${t.receivedQuantity} ${unit}`}{t.unresolved ? <span className="mv-short">{t.unresolved} short{t.otherSideReason || t.discrepancyReason ? ` · ${DISCREPANCY.find(([v]) => v === (t.otherSideReason ?? t.discrepancyReason))?.[1] ?? ""}` : ""}</span> : null}</td>
+    <td className="num">{t.receivedQuantity == null ? "—" : `${t.receivedQuantity} ${unit}`}{t.deadOnArrival ? <span className="mv-short">{t.deadOnArrival} died on the way (dead on arrival)</span> : null}{t.unresolved ? <span className="mv-short">{t.unresolved} short{t.otherSideReason || t.discrepancyReason ? ` · ${DISCREPANCY.find(([v]) => v === (t.otherSideReason ?? t.discrepancyReason))?.[1] ?? ""}` : ""}</span> : null}</td>
     <td><span className={"ds-chip " + (t.state === "RECEIVED" ? "ok" : t.state === "CANCELLED" ? "plain" : t.state === "PARTIAL" || t.state === "REJECTED" ? "warn" : "")}>{STATE_LABEL[t.state] ?? t.state}</span></td>
     <td className="mv-actions">
-      {t.role === "SENDER" && t.state === "IN_TRANSIT" && <button type="button" className="button" disabled={busy} onClick={() => { const reason = window.prompt("Why is this transfer being cancelled?"); if (reason && reason.trim().length >= 3) void act({ action: "cancel", reference: t.reference, reason: reason.trim() }); }}>Cancel</button>}
-      {returned && <button type="button" className="button" disabled={busy} onClick={() => { const n = Number(window.prompt(`How many of the ${t.unresolved} refused birds are back?`, String(t.unresolved))); if (Number.isSafeInteger(n) && n > 0) void act({ action: "confirm-return", reference: t.reference, quantity: n, date: new Date().toISOString() }); }}>Birds are back</button>}
+      {dialog}
+      {t.role === "SENDER" && t.state === "IN_TRANSIT" && <button type="button" className="button" disabled={busy} onClick={async () => { const reason = await ask({ title: `Cancel transfer ${t.reference}?`, detail: "The birds or feed come back to this farm. The other farm can no longer receive it.", label: "Why is it being cancelled?", confirm: "Cancel transfer", danger: true }); if (reason) void act({ action: "cancel", reference: t.reference, reason }); }}>Cancel</button>}
+      {returned && <button type="button" className="button" disabled={busy} onClick={async () => { const n = await ask({ title: "Refused birds back on the farm", detail: `The other farm sent back ${t.unresolved} refused bird(s).`, label: "How many are back?", kind: "number", initial: String(t.unresolved), min: 1, max: t.unresolved ?? 1, confirm: "Add them to the flock" }); if (n) void act({ action: "confirm-return", reference: t.reference, quantity: Number(n), date: new Date().toISOString() }); }}>Birds are back</button>}
       {err && <span className="dialog-error">{err}</span>}
     </td>
   </tr>;
