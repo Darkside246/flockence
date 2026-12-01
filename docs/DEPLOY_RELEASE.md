@@ -17,9 +17,16 @@ the final switch.
    3. `add-feed-water-eggs.sql`
    4. `add-suppliers-feed-catalogue.sql`
    5. `add-vision-findings.sql` (from Vision Intelligence phase 1)
+   6. `add-record-integrity.sql` (AgriData 1a: provenance, and cancelled records kept in `VoidedRecord`)
+   7. `add-ledger-gaps.sql` (AgriData 1b: live sales, lineage, farm transfers, feed stock counts, slaughter outcomes)
+   8. `add-data-sharing.sql` (AgriData 1c: Data Sharing Centre and partner foundation; shares nothing on its own)
+   9. `add-analysis-area.sql` (AgriData 1d: flock-day facts, derived and rebuildable)
+   10. `add-ledger-defaults.sql` (reversing a split or merge)
 
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
-   also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary.
+   also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary. When it uses `ORIYA_RLS_DATABASE_URL`
+   or `CUSTOMER_RLS_DATABASE_URL`, it re-applies `farm-runtime-rls.sql` too: from AgriData 1b the Oriya reader also reads
+   `BirdMovement`, and without the new grant Oriya's farm summary is refused (`FARM_DATABASE_RLS_REQUIRED`).
 5. **Switch.** It writes `/etc/systemd/system/flockence.service.d/zz-release.conf`, which sets the new
    `WorkingDirectory` and start command and sorts after older release drop-ins. Then it restarts the service.
 6. **Verify.** It waits for `/login` on the internal port and checks that the running checkout is the new revision. If

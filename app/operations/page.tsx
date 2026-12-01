@@ -9,6 +9,8 @@ import { ManurePanel } from "@/components/manure-panel";
 import { FoodSafetyChecklist } from "@/components/food-safety-checklist";
 import { DailyFlockCheckForm } from "@/components/daily-flock-check-form";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
+import { RecentRecords } from "@/components/recent-records";
+import { useSession } from "@/components/auth-gate";
 type Batch={id:string;name:string;initialChicks:number;status:string;productionType?:string|null;species?:string};
 type SlaughterEvent={id:string;batchId:string;date:string;slaughtered:number;sentQuantity:number;condemned:number};
 type TransportEvent={id:string;type:string;departureAt:string;arrivalAt?:string|null;origin?:string|null;destination?:string|null;carrier?:string|null;vehicle?:string|null;driverName?:string|null;birdsLoaded?:number|null;birdsArrived?:number|null;birdsDeadOnArrival:number;journeyMinutes?:number|null;distanceKm?:string|number|null;ambientTempC?:string|number|null;waterAvailable?:boolean|null;welfareCheckCompleted:boolean;sanitationCompleted:boolean;notes?:string|null;batch?:{id:string;name:string}|null;slaughterEvent?:SlaughterEvent|null};
@@ -21,6 +23,7 @@ const opsTabs=[["round","Daily check"],["records","Flock records"],["harvest","H
 type OpsTab=typeof opsTabs[number][0];
 
 export default function Operations(){
+ const session=useSession();const[records,setRecords]=useState(0);
  const[batches,setBatches]=useState<Batch[]>([]);const[slaughterEvents,setSlaughterEvents]=useState<SlaughterEvent[]>([]);const[transportEvents,setTransportEvents]=useState<TransportEvent[]>([]);const[msg,setMsg]=useState("");
  const[weightBatchId,setWeightBatchId]=useState("");const[weightType,setWeightType]=useState("LIVE");
  const selectedWeightBatch=batches.find(b=>b.id===weightBatchId);
@@ -44,10 +47,10 @@ export default function Operations(){
  <ChangeBirdNumbers batches={batches}/>
  <FeedUsed batches={batches}/>
  <FeedAndWater batches={batches}/>
- </div></section></div>
+ </div><RecentRecords canCancel={session?.role==="OWNER"||session?.role==="MANAGER"} refreshKey={records} onChanged={()=>fetch("/api/slaughter").then(r=>r.ok?r.json():null).then(rows=>{if(Array.isArray(rows))setSlaughterEvents(rows)}).catch(()=>{})}/></section></div>
  <div role="tabpanel" id="panel-harvest" aria-labelledby="tab-harvest" hidden={tab!=="harvest"}>
  <section><h2 className="visually-hidden">Harvest and processing</h2><div className="grid2">
- <SlaughterForm batches={broilerBatches} onSaved={()=>{fetch("/api/slaughter").then(r=>r.ok?r.json():null).then(rows=>{if(Array.isArray(rows))setSlaughterEvents(rows)}).catch(()=>{})}}/>
+ <SlaughterForm batches={broilerBatches} onSaved={()=>{setRecords(n=>n+1);fetch("/api/slaughter").then(r=>r.ok?r.json():null).then(rows=>{if(Array.isArray(rows))setSlaughterEvents(rows)}).catch(()=>{})}}/>
  <ProcessingPack batches={broilerBatches} slaughterEvents={slaughterEvents}/>
  </div></section>
  <FoodSafetyChecklist/></div>

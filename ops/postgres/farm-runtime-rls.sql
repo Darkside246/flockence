@@ -19,7 +19,9 @@ $role$;
 GRANT USAGE ON SCHEMA public TO flockence_customer_runtime, flockence_oriya_reader;
 GRANT SELECT, INSERT ON public."Customer" TO flockence_customer_runtime;
 GRANT SELECT ("id", "farmId", "status", "initialChicks", "startDate") ON public."Batch" TO flockence_oriya_reader;
-GRANT SELECT ("id", "batchId", "liveCount", "date", "createdAt") ON public."BirdCount" TO flockence_oriya_reader;
+GRANT SELECT ("id", "batchId", "liveCount", "date", "createdAt", "note") ON public."BirdCount" TO flockence_oriya_reader;
+-- Bird movements (added, moved, sold live, transferred, split or merged): Oriya counts live birds the same way Flockence does.
+GRANT SELECT ("id", "farmId", "batchId", "type", "quantity", "date", "createdAt", "fromHouse", "toHouse", "voidedAt") ON public."BirdMovement" TO flockence_oriya_reader;
 GRANT SELECT ("id", "batchId", "quantity", "reason", "date", "createdAt") ON public."MortalityEvent" TO flockence_oriya_reader;
 GRANT SELECT ("id", "batchId", "sentQuantity", "date", "createdAt") ON public."SlaughterEvent" TO flockence_oriya_reader;
 GRANT SELECT ("id", "farmId", "batchId", "bagSizeKg", "quantityBags") ON public."FeedPurchase" TO flockence_oriya_reader;
@@ -38,6 +40,7 @@ BEGIN
       ('Customer', 'flockence_customer_runtime', NULL::text),
       ('Batch', 'flockence_oriya_reader', NULL),
       ('BirdCount', 'flockence_oriya_reader', 'Batch'),
+      ('BirdMovement', 'flockence_oriya_reader', NULL),
       ('MortalityEvent', 'flockence_oriya_reader', 'Batch'),
       ('SlaughterEvent', 'flockence_oriya_reader', 'Batch'),
       ('FeedPurchase', 'flockence_oriya_reader', NULL),

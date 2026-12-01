@@ -137,3 +137,24 @@ export async function getFarmWeather(): Promise<{ configured: false; reason: str
   cache.set(cacheKey, { expiresAt: Date.now() + cacheMinutes * 60_000, weather });
   return { configured: true, weather };
 }
+
+/**
+ * Outside weather on a schedule (AgriData 1e), from the server's 10-minute timer: every farm that pinned its location
+ * gets a snapshot at most once an hour, so the analysis area has the day's weather even when nobody opened it.
+ * One farm's failure never stops the others. Needs WEATHER_API_KEY; without it nothing is fetched.
+ */
+export async function runAllWeather(now = new Date()) {
+  if (!process.env.WEATHER_API_KEY?.trim()) return { farms: 0, fetched: 0 };
+  const { runAsFarm, runUnscoped } = await import("@/lib/farm-scope");
+  const pinned = await runUnscoped(() => prisma.setting.findMany({ where: { key: "weather_latitude", NOT: { value: "" } }, select: { farmId: true } }));
+  let fetched = 0;
+  for (const { farmId } of pinned) {
+    await runAsFarm(farmId, async () => {
+      const latest = await prisma.weatherSnapshot.findFirst({ where: { farmId }, orderBy: { fetchedAt: "desc" }, select: { fetchedAt: true } });
+      if (latest && now.getTime() - latest.fetchedAt.getTime() < 60 * 60_000) return;
+      const result = await getFarmWeather();
+      if (result.configured) fetched += 1;
+    }).catch(() => undefined);
+  }
+  return { farms: pinned.length, fetched };
+}

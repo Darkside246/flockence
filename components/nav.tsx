@@ -14,7 +14,7 @@ const groups: { label: string; items: NavItem[] }[] = [
   { label: "Daily operations", items: [["Daily round", "/operations", "operations"], ["Flocks", "/batches", "flock"], ["Health", "/health", "health"], ["Farm Vision", "/vision", "vision"]] },
   { label: "Production", items: [["Egg production", "/layers", "eggs"], ["Pack eggs", "/layers/packing", "package"], ["Planning", "/planning", "production"], ["Trace", "/trace", "trace"]] },
   { label: "Farm resources", items: [["House", "/house", "house"], ["Pens", "/pens", "pens"], ["Inventory", "/inventory", "inventory"], ["Suppliers", "/suppliers", "users"], ["Cameras", "/cameras", "camera"], ["Devices", "/devices", "devices"]] },
-  { label: "Insights", items: [["Performance", "/performance", "performance"], ["Layer performance", "/layers/performance", "performance"], ["Reports", "/reports", "reports"]] },
+  { label: "Insights", items: [["Performance", "/performance", "performance"], ["Layer performance", "/layers/performance", "performance"], ["Reports", "/reports", "reports"], ["Farm data", "/farm-data", "reports"]] },
 ];
 const teamItem: NavItem = ["Team", "/team", "users"];
 const settings: NavItem = ["Settings", "/settings", "settings"];
@@ -83,7 +83,9 @@ export function Nav() {
   }
   const session = useSession();
   const canManage = session?.role === "OWNER" || session?.role === "MANAGER";
-  const visibleGroups = useMemo(() => [...groups, managementGroup(canManage)], [canManage]);
+  // AgriData movements (split/merge, farm transfers, feed counts) appear only when the server switches them on.
+  const movements = Boolean(session?.agridata) && canManage;
+  const visibleGroups = useMemo(() => [...groups.map(g => g.label === "Daily operations" && movements ? { ...g, items: [...g.items, ["Movements", "/movements", "trace"] as NavItem] } : g), managementGroup(canManage)], [canManage, movements]);
   const visibleItems = useMemo(() => visibleGroups.flatMap(group => group.items), [visibleGroups]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
