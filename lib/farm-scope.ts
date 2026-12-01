@@ -105,7 +105,7 @@ export const FARM_MODELS = new Set([
   "LayerStageEvent", "ManureRecord", "Product", "ProductionPlan", "RecurringExpense", "Sale", "Setting", "StorageLocation",
   "StorageTemperatureLog", "Supplier", "ThermometerReading", "TransportEvent", "TransportationExpense", "Treatment", "User",
   "VisionMedia", "WeatherSnapshot", "VoidedRecord",
-  "FlockLineage", "FarmTransfer", "FeedStockCount",
+  "FlockLineage", "FarmTransfer", "FeedStockCount", "SharingConsent",
 ]);
 
 /** Tables that belong to a farm through a parent: the relation to follow and the parent id field. */
@@ -125,7 +125,8 @@ export const CHILD_MODELS: Record<string, { relation: string; field: string; par
 };
 
 /** Tables with no farm at all (shared by the whole server). */
-export const GLOBAL_MODELS = new Set(["RateLimitBucket"]);
+/** PartnerOrganisation, SharingProgramme and PartnerAccessLog hold no farm data (AgriData 1c); farm sessions only read them. */
+export const GLOBAL_MODELS = new Set(["RateLimitBucket", "PartnerOrganisation", "SharingProgramme", "PartnerAccessLog"]);
 
 /** Every link from one table to another (field -> table), so a write can never point at another farm's record. */
 export const FOREIGN_KEYS: Record<string, Record<string, string>> = {

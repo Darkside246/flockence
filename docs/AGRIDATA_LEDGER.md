@@ -182,3 +182,60 @@ There are no new screens yet.
   national statistics?
 - **Feed product matching:** store reconciliation matches feed by name (case-insensitive). Matching by `FeedProduct`
   id is better once every record carries one.
+
+## Milestone 1c: data quality, census summary, publishing rules and sharing (switched off)
+
+**Farm data page (`/farm-data`)**, for owners and supervisors:
+- **Data quality** (`lib/farm-data.ts` `dataQuality`):
+  - flocks that don't balance, and head-count gaps
+  - birds by house that don't add up
+  - missing daily checks in the last 14 days
+  - feed never counted, or a count gap with no reason
+  - records by provenance
+  - the publishing rules, explained
+- **Census summary** (`censusSummary`):
+  - the holding (from the farm profile)
+  - poultry by type, age band and sex, from the flock ledger
+  - housing from profile pens and Pens-page pens
+  - team by role
+  - a list of what Flockence does not record
+
+  It prints cleanly.
+- **Data sharing:** shown only with `AGRIDATA_ENABLED`.
+
+None of this shares anything.
+
+**Publishing rules (`lib/publishing-rules.mjs`)**
+- `aggregateFigure` publishes a total only when:
+  - at least `minFarms` (5) farms contributed
+  - no farm is more than `dominanceShare` (60%) of it
+  - the period ended at least `publicationDelayDays` (90) ago
+- **Hidden figures:** otherwise the figure is hidden, with the reason.
+- **Labels:** every figure is labelled PARTICIPANTS and carries `METHODOLOGY_VERSION`.
+- **Missing values:** never zero; they're counted as `farmsWithoutData`.
+- **Programme limits:** a programme may tighten the rules, never loosen them below 3 farms, 80% and 30 days.
+
+These thresholds are a floor for a small market, not proof of safety. Each programme's rules are set with the
+recipient and reviewed.
+
+**Sharing tables**
+- **`SharingConsent`** (farm boundary): one farm's permission for one programme, for chosen datasets, with policy
+  version, who granted it, when, expiry and withdrawal.
+  - Never edited: a change closes the old row and adds a new one.
+  - Farms grant consent to ACTIVE programmes only.
+- **`PartnerOrganisation`, `SharingProgramme`, `PartnerAccessLog`** (server-wide, in `GLOBAL_MODELS`): read-only to
+  farm sessions (`farm-tenant-access.sql` grants SELECT), written only by the platform admin as the owner role.
+- **Opening a programme** (DRAFT → ACTIVE) needs both:
+  - `AGRIDATA_EXTERNAL_SHARING=on`, after the legal review
+  - an ACTIVE partner with an agreement reference
+
+**Platform console › AgriData** (with `AGRIDATA_ENABLED`):
+- Add partners and programmes.
+- **Preview** what a programme would publish (consenting farms only), or **Dry run, all farms**, an internal test of
+  the rules that never leaves Flockence.
+- Every preview is logged.
+
+**Partner portal:** not built. Its address will be `PARTNER_PORTAL_HOST` (any host the owner chooses). Partner sign-in,
+API keys and portal pages come with the first signed agreement.
+
+**Migration:** `ops/postgres/add-data-sharing.sql`, additive, in the release script.
