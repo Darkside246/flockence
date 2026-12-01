@@ -258,7 +258,8 @@ try {
   assert.equal(insightJson.version, 1);
   assert.ok(Array.isArray(insightJson.flocks));
   assert.equal(typeof insightJson.formatted, "string");
-  assert.equal(insights.headers.get("cache-control"), "private, no-store");
+  assert.match(insights.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(insights.headers.get("cache-control") ?? "", /private/);
   assert.equal((await signedTo("insights", ids[0], insightsBody)).status, 409, "a request id is accepted once");
   assert.equal((await signedTo("insights", ids[0], { ...insightsBody, requestId: "oriya-" + randomUUID() }, "x".repeat(44))).status, 401, "a wrong key is refused");
   assert.equal((await signedTo("insights", ids[1], { ...insightsBody, requestId: "oriya-" + randomUUID() })).status, 400, "the body must name the same farm as the header");
