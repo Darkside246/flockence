@@ -14,6 +14,8 @@ $guard$;
 
 GRANT USAGE ON SCHEMA public TO flockence_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public."RateLimitBucket" TO flockence_tenant;
+-- AgriData 1c: server-wide sharing tables, read-only to farm sessions (the platform admin writes them as the owner role).
+GRANT SELECT ON public."PartnerOrganisation", public."SharingProgramme", public."PartnerAccessLog" TO flockence_tenant;
 DO $grants$
 DECLARE table_name text;
 BEGIN
