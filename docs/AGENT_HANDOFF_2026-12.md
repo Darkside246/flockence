@@ -4,12 +4,15 @@ This note is for the next agent working on Flockence. It covers what was built b
 
 ## Deployment status
 
-- **Nothing in this note has been deployed by an agent.** Merged to `main` in this period: #99 (1a), #101 (1b), #102 (1b screens), #105 (1c). Everything else is open.
+- **Nothing in this note has been deployed by an agent.** Merged to `main` in this period: #99 (1a), #101 (1b), #102 (1b screens), #105 (1c), #108 (1d), #110 (1e), #111 (ledger decisions), #113 (polish). Everything else is open.
 - The last confirmed service checkout is `/opt/flockence-release-9ed3991/app`. That is older than #99. Before saying anything is live, re-read `systemctl show flockence --no-pager -p WorkingDirectory` and `git -C <dir> rev-parse HEAD` on the VPS.
 - Deploying `main` as it stands needs these SQL files applied first. Each is additive, and `ops/release/switch-release.sh` lists them:
   - `ops/postgres/add-record-integrity.sql` (1a)
   - `ops/postgres/add-ledger-gaps.sql` (1b)
   - `ops/postgres/add-data-sharing.sql` (1c)
+  - `ops/postgres/add-analysis-area.sql` (1d)
+  - `ops/postgres/add-ledger-defaults.sql` (ledger decisions)
+  - With #120: `ops/postgres/add-official-and-partners.sql` (last in the list)
   - `farm-runtime-rls.sql`, re-applied: the Oriya role now reads `BirdMovement`.
 - Deploys and production SQL are the owner's call. Do not run them without the owner.
 
@@ -27,30 +30,25 @@ This note is for the next agent working on Flockence. It covers what was built b
 | #98 | docs/agridata-exchange-brief → main | AgriData Exchange pressure test and refined brief | Docs only |
 | #103 | fix/health-action-gap → main | Gap between buttons in every `.actions` row | |
 | #106 | feature/housing-one-page → main | Houses & pens as one page at `/housing`; `/house` and `/pens` redirect | |
-| #108 | feature/agridata-1d → main | Data catalogue, analysis area (`FlockDayFact`), Farm Performance Intelligence, Oriya insights endpoint | |
 | #109 | fix/filter-count-contrast → main | Readable count on the selected filter tab | |
-| #110 | feature/agridata-1e → feature/agridata-1d | Flock cycles, cost per kg, EPEF, early warnings, scheduled weather | Stacked |
-| #111 | feature/ledger-defaults → feature/agridata-1e | The owner's four ledger decisions using industry defaults | Stacked |
 | #112 | feature/heat-watch → main | Farm Vision heat watch: hot hours (e.g. 11:00–14:00) and a temperature trigger | |
-| #113 | feature/agridata-polish → feature/ledger-defaults | Proper dialogs instead of `window.prompt` on Movements; restore cancelled records | Stacked |
 | #114 | docs/agent-handoff-2026-12 → main | This note | Docs only |
-| #115 | feature/early-warning-alerts → feature/agridata-polish | Early warnings by email, and an Oriya endpoint for WhatsApp (Operator Mode) | Stacked; Oriya side not built |
-| #116 | feature/reserved-birds → feature/agridata-polish | Reserved birds on the flock list and in Finances; flock list counts every movement | Stacked |
-| #117 | feature/no-more-prompts → feature/agridata-polish | All browser `prompt`/`confirm` pop-ups replaced by themed dialogs | Stacked |
-| #119 | feature/premium-agridata-studio → feature/agridata-1d | AgriData Intelligence Studio (`/studio`), the partner and Government analytics workspace | Stacked on 1d |
+| #115 | feature/early-warning-alerts → main | Early warnings by email, and an Oriya endpoint for WhatsApp (Operator Mode) | Cache-header test fixed 1 Dec; Oriya side not built |
+| #116 | feature/reserved-birds → main | Reserved birds on the flock list and in Finances; flock list counts every movement | Stacked |
+| #117 | feature/no-more-prompts → main | All browser `prompt`/`confirm` pop-ups replaced by themed dialogs | Stacked |
+| #119 | feature/premium-agridata-studio → main | AgriData Intelligence Studio (`/studio`): black and light themes, real parish map, exports, reports | Up to date with main |
+| #120 | feature/studio-official-partners → feature/premium-agridata-studio | Official statistics imports and partner sign-in (new tables) | Stacked on #119; needs its SQL |
 
 #2–#18 are an old draft stack from October. They are superseded by what is on `main`. Leave them alone unless the owner asks.
 
-**Merge order for the AgriData stack:** #108 → #110 → #111 → #113, then #115, #116 and #117 (each on #113), and #119 (on #108) at any point after #108.
+**What's left to merge** (all based on `main` now):
 
-- #105 is merged. Main was merged into #108 and carried up through #110, #111 and #113 on 1 Dec, so the old #105/#108 conflict is already resolved. The release list is now, in order:
-  1. `add-data-sharing.sql` (1c)
-  2. `add-analysis-area.sql` (1d)
-  3. `add-ledger-defaults.sql` (decisions)
-- Each stacked PR is based on the one before it. After merging a base, retarget the next PR to `main`; GitHub usually does this when the base branch is deleted.
-- `docs/AGRIDATA_LEDGER.md` also gains a section in each milestone. Keep every section.
+- **#116 and #117:** passed CI. They're waiting for the owner's go-ahead; an agent merge was blocked because the earlier approval covered only #105–#113.
+- **#115:** re-running CI after the test fix.
+- **#119, then #120:** merge in that order.
+- **UI PRs** (#92–#97, #103, #106, #109, #112): main was merged into each on 1 Dec (with conflicts resolved in #97 and #106), so each is ready to merge on its own.
 
-The UI PRs (#92–#97, #103, #106, #109, #112) are independent of each other and of the stack. They may touch shared CSS, so rebase each on `main` right before merging.
+The UI PRs are independent of each other. If main moves again before they merge, bring each up to date first, because they share CSS.
 
 ## What was built (AgriData milestones)
 
@@ -132,20 +130,24 @@ The four decisions follow industry defaults; `docs/AGRIDATA_LEDGER.md` § Decisi
 - **#116:** the flock list shows "N reserved · M free to sell"; Finances pickers show live and reserved birds. Also fixes `GET /api/batches`, which ignored bird movements.
 - **#117:** `askBox`/`confirmBox`/`useConfirm` in `components/ask-dialog.tsx`; all 13 remaining browser pop-ups replaced. `public/offline.js` keeps its own native confirm (the offline browser test relies on it).
 
-### AgriData Intelligence Studio (#119)
+### AgriData Intelligence Studio (#119, #120)
 
 The partner portal (item 5), built to the owner's Studio brief and Issue #118. Full notes: `docs/AGRIDATA_STUDIO.md`.
 
-- **Pages:** `/studio` has Overview, Data Explorer, My Dashboards and the Builder, five topic pages, the catalogue, governance (quality, publishing, audit) and help. Dark, light and high-contrast themes; responsive down to 360px.
-- **Engine:** `lib/studio-rules.mjs` (pure, unit-tested). Every figure goes through 1c's publishing rules, plus complementary suppression. The browser sends a checked query object, never SQL.
-- **Server:** `lib/studio.ts` with these scopes:
-  - all farms (a steward's dry run)
-  - a programme's consenting farms
-  - DEMO: invented and watermarked
-- **Audit:** real queries are logged to `PartnerAccessLog`.
+- **Pages and themes:** `/studio` has Overview, Data Explorer, My Dashboards and the Builder, five topic pages, the catalogue, governance and help.
+  - **Themes:** black and light (the owner chose no green) and a high-contrast mode. Tokens are scoped to `.studio`.
+  - **Inherited styles:** the farm themes' `!important` heading and form colours are overridden inside the Studio.
+- **Engine:** `lib/studio-rules.mjs`. Every figure goes through 1c's publishing rules, plus complementary suppression; the browser sends a checked query, never SQL.
+- **Server and audit:** `lib/studio.ts`. Real queries are logged to `PartnerAccessLog`.
+- **Parish map:** real boundaries from geoBoundaries BRB ADM1 (CC BY 2.5, credited), in `lib/barbados-parishes.ts`. They're approximate; Lands and Surveys' own file needs their licence.
+- **Exports:** `lib/studio-export.mjs` and `lib/xlsx-writer.mjs`, with no dependencies.
+  - Formats: tidy CSV in the OECD/Eurostat style, using SDMX status codes, ISO 8601 periods and ISO 3166-2:BB parish codes; an Excel workbook (Read me, Data, Tables, Definitions, Code lists); and JSON.
+  - Where: an export menu on every card and on every page, plus `/studio/report`, an A4 printable report that can be saved as PDF.
+- **Cross-filtering:** a parish selected on a map or parish bar chart filters the page, on the Overview, topic pages and dashboards.
 - **Without or with AI:** the Studio works fully without AI. `STUDIO_AI=on` lets AI fill in the query controls from a question; it never sees figures.
-- **Access:** platform administrators with `AGRIDATA_ENABLED=on`. Partner sign-in waits on the owner (schema change).
-- **Tests:** CI screenshots of the Studio (7 viewports, both themes) run in the screenshot job, from `tests/studio-visual.mjs`. The job only runs on branches named `feature/premium-*`. Download the `themes-after` artifact to review them.
+- **#120, official statistics:** CSV imports from the Statistical Service, FAOSTAT or WITS, all-or-nothing, each keeping its source and licence. Shown at `/studio/official` labelled OFFICIAL.
+- **#120, partner sign-in:** a steward links an existing account to a partner organisation; that partner sees only its own active programmes.
+- **Tests:** unit tests (`studio-rules`, `studio-export`, `official-stats-rules`) and database tests (`studio.db`, `official-partners.db`, in both CI modes). CI screenshots run in the screenshot job: `tests/studio-visual.mjs` covers 7 viewports and both themes, on `feature/premium-*` branches only. Download the `themes-after` artifact and extract only `studio/`; the C: drive was nearly full on 1 Dec.
 
 ## Remaining work, and why
 
@@ -165,15 +167,12 @@ The partner portal (item 5), built to the owner's Studio brief and Issue #118. F
 
 **Next features**
 
-4. **Partner and Government sign-in for the Studio (#119).**
-   - **Why:** the Studio is built, but only data stewards can open it. Partners need their own accounts to pull published figures.
-   - Needs the owner's approval for a schema change: partner user accounts, organisation membership, and a `StudioDashboard` table for organisation and shared dashboards. Until then, saved dashboards live per steward in settings.
-   - The owner hasn't settled the host name (for example `connect.flockence.com`; `PARTNER_PORTAL_HOST`).
-5. **Studio follow-ups (#119).**
-   - **Real parish boundaries:** the map is a labelled schematic until a licensed boundary source exists.
-   - **AI help:** turning on `STUDIO_AI` is the owner's call.
-   - **Smaller items:** cross-filtering beyond the Overview, a PDF report view, and an ingestion activity page once there are import jobs.
-   - **Why:** these are in the brief but need data, approval or a source first. The details are in `docs/AGRIDATA_STUDIO.md`.
+4. **Studio follow-ups (#119, #120).**
+   - **Partner self-sign-up** without a farm account, and organisation-wide shared dashboards. **Why:** partners currently need an existing Flockence account, and their dashboards are personal.
+   - **Survey-accurate parish boundaries.** **Why:** the current outlines are approximate. They need Lands and Surveys' licence.
+   - **Direct import of the Statistical Service's Excel files.** **Why:** today their figures are copied into the CSV template. It needs one of their files to map the layout, and the owner's OK to download it.
+   - **A server-side PDF** (today the PDF comes from the browser's print), and **turning on `STUDIO_AI`** (the owner's call).
+5. **Host name for the partner portal** (`PARTNER_PORTAL_HOST`, for example `connect.flockence.com`). The owner hasn't decided.
 6. **Verification against processor records.**
    - **Why:** this is the brief's credibility step. It matches farm slaughter records with processor tallies.
 7. **Oriya side.**
