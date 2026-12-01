@@ -19,8 +19,9 @@ the final switch.
    5. `add-vision-findings.sql` (from Vision Intelligence phase 1)
    6. `add-record-integrity.sql` (AgriData 1a: provenance, and cancelled records kept in `VoidedRecord`)
    7. `add-ledger-gaps.sql` (AgriData 1b: live sales, lineage, farm transfers, feed stock counts, slaughter outcomes)
-   8. `add-analysis-area.sql` (AgriData 1d: flock-day facts, derived and rebuildable)
-   9. `add-ledger-defaults.sql` (reversing a split or merge)
+   8. `add-data-sharing.sql` (AgriData 1c: Data Sharing Centre and partner foundation; shares nothing on its own)
+   9. `add-analysis-area.sql` (AgriData 1d: flock-day facts, derived and rebuildable)
+   10. `add-ledger-defaults.sql` (reversing a split or merge)
 
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
    also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary. When it uses `ORIYA_RLS_DATABASE_URL`
