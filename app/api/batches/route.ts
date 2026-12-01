@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
-import { rebuildBirdProjections } from "@/lib/flock-ledger";
+import { rebuildBirdProjections, snapshotMovements } from "@/lib/flock-ledger";
+import { reservedLiveBirds } from "@/lib/ledger-gaps";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { isCalendarDateNotFuture, parseCalendarDate, reconcileLiveBirdsFromSnapshot } from "@/lib/poultry-metrics.mjs";
 
@@ -17,12 +18,15 @@ export async function GET(request: Request) {
       birdCounts: { where: { date: { lte: new Date() } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 1 },
       mortalityEvents: true,
       slaughterEvents: true,
+      birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true } },
       layerStageEvents: { orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 100 },
     },
   });
-  return NextResponse.json(batches.map((batch) => ({
-    ...batch,
-    liveBirdCount: reconcileLiveBirdsFromSnapshot(
+  // Live birds from the whole bird ledger (losses, slaughter, live sales, household, transfers, splits), and the birds
+  // promised on open live-bird orders, which stay in the flock until collected or delivered.
+  const reserved = await reservedLiveBirds(batches.map((b) => b.id));
+  return NextResponse.json(batches.map(({ birdMovements, ...batch }) => {
+    const live = reconcileLiveBirdsFromSnapshot(
       batch.initialChicks,
       batch.birdCounts[0] ?? null,
       [
@@ -36,9 +40,12 @@ export async function GET(request: Request) {
           date: event.date,
           createdAt: event.createdAt,
         })),
+        ...snapshotMovements(birdMovements),
       ],
-    ) ?? 0,
-  })));
+    ) ?? 0;
+    const reservedBirds = Math.min(reserved[batch.id] ?? 0, live);
+    return { ...batch, liveBirdCount: live, reservedBirds, availableBirds: live - reservedBirds };
+  }));
 }
 
 export async function POST(request: Request) {
