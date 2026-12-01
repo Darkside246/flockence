@@ -7,9 +7,11 @@ const nav = read("components/nav.tsx");
 const layout = read("app/layout.tsx");
 
 test("navigation keeps every destination from before the redesign", () => {
-  const routes = ["/", "/batches", "/operations", "/layers", "/layers/performance", "/layers/packing", "/house", "/pens", "/health",
+  const routes = ["/", "/batches", "/operations", "/layers", "/layers/performance", "/layers/packing", "/housing", "/health",
     "/trace", "/cameras", "/vision", "/devices", "/inventory", "/finances", "/suppliers", "/planning", "/performance", "/reports", "/team", "/settings"];
   for (const route of routes) assert.ok(nav.includes(`"${route}"`), "missing nav route " + route);
+  // House and Pens became one page (Dec 2026); their old addresses still lead there.
+  for (const old of ["house", "pens"]) assert.match(read(`app/${old}/page.tsx`), /redirect\("\/housing"\)/, `/${old} must forward to /housing`);
 });
 
 test("navigation is grouped into the six task groups", () => {

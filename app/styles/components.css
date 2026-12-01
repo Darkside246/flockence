@@ -412,3 +412,4 @@
 .record-action { display: flex; justify-content: flex-end; text-align: right; }
 .record-action .button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
 @media (max-width: 640px) { .record-row { grid-template-columns: minmax(0, 1fr) auto; } .record-date { grid-column: 1 / -1; } }
+.pen-pick-quick { border-style: dashed; }

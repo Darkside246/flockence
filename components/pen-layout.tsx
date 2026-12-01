@@ -30,7 +30,7 @@ export function PenLayout({ pens }: { pens: { id: string; name: string }[] }) {
     }).catch((e) => setError(e instanceof Error ? e.message : "Could not load the advice."));
   }, [penId]);
 
-  if (!pens.length) return <div className="card"><p>Add your pens on the <a href="/pens">Pens page</a> to get layout advice.</p></div>;
+  if (!pens.length) return <div className="card"><p>Add your pens on the <a href="/housing">Houses &amp; pens page</a> to get layout advice.</p></div>;
   return <div className="card pen-layout">
     <label>Pen<select value={penId} onChange={(e) => setPenId(e.target.value)}>{pens.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
     {error && <p role="alert" className="notice">{error}</p>}
@@ -45,7 +45,7 @@ export function PenLayout({ pens }: { pens: { id: string; name: string }[] }) {
       {advice.recommendations.length ? <ol className="vision-intel-actions">{advice.recommendations.map((r, i) => <li key={i}>{r.text} <small className="muted">({r.basis})</small></li>)}</ol>
         : <p>Nothing to change from what is recorded and what the cameras showed.</p>}
       {advice.notes.length > 0 && <ul className="muted">{advice.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-      <p className="muted">From the last 7 days: {advice.seen.pictures} picture{advice.seen.pictures === 1 ? "" : "s"} of this pen, {advice.seen.widePictures} showing most of it. Vision does not measure the pen from pictures; size comes from your records on the <a href="/pens">Pens page</a>. Nothing here changes your records.</p>
+      <p className="muted">From the last 7 days: {advice.seen.pictures} picture{advice.seen.pictures === 1 ? "" : "s"} of this pen, {advice.seen.widePictures} showing most of it. Vision does not measure the pen from pictures; size comes from your records on the <a href="/housing">Houses &amp; pens page</a>. Nothing here changes your records.</p>
     </>}
   </div>;
 }

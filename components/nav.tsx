@@ -13,7 +13,7 @@ const groups: { label: string; items: NavItem[] }[] = [
   { label: "Overview", items: [["Overview", "/", "home"]] },
   { label: "Daily operations", items: [["Daily round", "/operations", "operations"], ["Flocks", "/batches", "flock"], ["Health", "/health", "health"], ["Farm Vision", "/vision", "vision"]] },
   { label: "Production", items: [["Egg production", "/layers", "eggs"], ["Pack eggs", "/layers/packing", "package"], ["Planning", "/planning", "production"], ["Trace", "/trace", "trace"]] },
-  { label: "Farm resources", items: [["House", "/house", "house"], ["Pens", "/pens", "pens"], ["Inventory", "/inventory", "inventory"], ["Suppliers", "/suppliers", "users"], ["Cameras", "/cameras", "camera"], ["Devices", "/devices", "devices"]] },
+  { label: "Farm resources", items: [["Houses & pens", "/housing", "house"], ["Inventory", "/inventory", "inventory"], ["Suppliers", "/suppliers", "users"], ["Cameras", "/cameras", "camera"], ["Devices", "/devices", "devices"]] },
   { label: "Insights", items: [["Performance", "/performance", "performance"], ["Layer performance", "/layers/performance", "performance"], ["Reports", "/reports", "reports"]] },
 ];
 const teamItem: NavItem = ["Team", "/team", "users"];
@@ -144,7 +144,7 @@ export function Nav() {
     </nav>
 
     <nav className="bottom-nav" aria-label="Quick navigation">
-      {([["Dash", "/", "home"], ["Cameras", "/cameras", "camera"], ["Flocks", "/batches", "flock"], ["Houses", "/house", "house"]] as NavItem[]).map(([label, href, icon]) =>
+      {([["Dash", "/", "home"], ["Cameras", "/cameras", "camera"], ["Flocks", "/batches", "flock"], ["Houses", "/housing", "house"]] as NavItem[]).map(([label, href, icon]) =>
         <Link key={href} href={href} className={isActive(href) ? "active" : ""} aria-current={isActive(href) ? "page" : undefined}><NavIcon name={icon}/><span>{label}</span></Link>
       )}
       <button type="button" onClick={(event) => openSearch(event.currentTarget)} aria-label="Search Flockence"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="7" cy="7" r="4.25"/><path d="m10.2 10.2 3.25 3.25"/></svg><span>Search</span></button>
