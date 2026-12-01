@@ -1216,7 +1216,7 @@ model BirdMovement {
   batchId String
   date DateTime
   /// ADDITION (more birds join the flock) or TRANSFER (birds move from one house to another; the flock total is unchanged),
-  /// and (AgriData 1b) LIVE_SALE, HOUSEHOLD, LINEAGE_OUT, LINEAGE_IN, FARM_TRANSFER_OUT, FARM_TRANSFER_IN, SLAUGHTER_RETURN.
+  /// and (AgriData 1b) LIVE_SALE, HOUSEHOLD, LINEAGE_OUT, LINEAGE_IN, FARM_TRANSFER_OUT, FARM_TRANSFER_IN, SLAUGHTER_RETURN, FARM_TRANSFER_RETURN.
   /// lib/farm-engine.mjs BIRD_EVENT_TYPES says which way each one moves the flock total.
   type String
   quantity Int

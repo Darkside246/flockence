@@ -3,6 +3,7 @@ import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-
 import { prisma } from "@/lib/prisma";
 import { ensureFarm, currentFarmId } from "@/lib/operations";
 import { recordInventoryMovement } from "@/lib/inventory-ledger";
+import { recordLiveDisposition } from "@/lib/ledger-gaps";
 
 export async function GET(request: Request) {
   const session = await currentUserOrResponse(request);
@@ -23,7 +24,15 @@ export async function POST(request: Request) {
     const quantity = Number(input.quantity);
     const weightKg = input.weightKg == null || input.weightKg === "" ? null : Number(input.weightKg);
     const estimatedValueMinor = Math.max(0, Number(input.estimatedValueMinor ?? 0));
+    // Live birds taken from a flock for the household (AgriData 1b) leave the flock ledger, not stock.
+    const liveBirds = input.liveBirds === true;
+    if (liveBirds && (!batch || !Number.isSafeInteger(quantity) || quantity < 1)) return NextResponse.json({ error: "Choose the flock, and a whole number of live birds." }, { status: 400 });
     const record = await prisma.$transaction(async tx => {
+      if (liveBirds) {
+        const created = await tx.householdConsumption.create({ data: { batchId: batch!.id, date: new Date(input.date), product: String(input.product).trim(), quantity, weightKg, estimatedValueMinor, cashReceivedMinor: 0, liveBirds: true } });
+        await recordLiveDisposition(tx, { batchId: batch!.id, type: "HOUSEHOLD", date: new Date(input.date), quantity, referenceType: "HOUSEHOLD", reference: created.id, userId: session.user!.id, notes: created.product });
+        return created;
+      }
       let inventoryId: string | null = input.inventoryItemId ? String(input.inventoryItemId) : null;
       if (!inventoryId) {
         const candidate = await tx.inventoryItem.findFirst({
