@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { snapshotMovements } from "@/lib/flock-ledger";
 import { currentFarmId } from "@/lib/operations";
 import { calendarDateInTimeZone, calculateIntervalFcr, calculateLiveBirdsAtDate, hasCompleteDailyFeedCoverage, parseCalendarDate, reconcileLiveBirdsFromSnapshot, selectDailyRepresentativeWeights } from "@/lib/poultry-metrics.mjs";
 
@@ -14,6 +15,7 @@ type BatchRow = {
   initialChicks: number;
   birdCounts: { date: Date; liveCount: number; createdAt: Date }[];
   mortalityEvents: { date: Date; quantity: number; createdAt: Date }[];
+  birdMovements: { type: string; quantity: number; date: Date; createdAt: Date }[];
   weights: { date: Date; createdAt: Date; quantity: number; avgWeightKg: unknown; liveOrDressed: string; scope: string }[];
   feedUsage: { date: Date; quantityKg: unknown; costMinor: number }[];
   slaughterEvents: { date: Date; createdAt: Date; sentQuantity: number; slaughtered: number; condemned: number; liveWeightKg: unknown; dressedWeightKg: unknown }[];
@@ -40,6 +42,8 @@ function flockMovements(batch: BatchRow) {
       date: row.date,
       createdAt: row.createdAt,
     })),
+    // Birds added, sold live, household, transfers, splits and merges (AgriData 1b), as the flock ledger counts them.
+    ...snapshotMovements(batch.birdMovements),
   ];
 }
 
@@ -155,6 +159,7 @@ export async function getPoultryPerformance(farmId = currentFarmId(), date = new
     include: {
       birdCounts: { where: { date: { lte: end } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }] },
       mortalityEvents: { orderBy: { date: "desc" } },
+      birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true } },
       weights: { where: { date: { gte: feedCoverageStart, lte: end } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 200 },
       feedUsage: { where: { date: { gte: feedCoverageStart, lte: end } }, orderBy: { date: "asc" } },
       slaughterEvents: { orderBy: { date: "desc" } },

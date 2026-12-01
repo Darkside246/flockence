@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { birdBalance, broilerTargetTemp, growthForecast, meterUsage, tankUsage, temperatureExposure, unusualChange, waterToFeed, type BirdEvent } from "./farm-engine.mjs";
-import { loadFlockLedger } from "./flock-ledger";
+import { flockBirdEvents, loadFlockLedger } from "./flock-ledger";
 import { flockFeed } from "./feed-ledger";
 
 type Tx = Prisma.TransactionClient;
@@ -33,20 +33,14 @@ export async function flockInsights(tx: Tx, farmId: string, batchId: string, tod
   if (!ledger || !ledger.balance.ok) return { ok: false as const, error: ledger?.balance.error ?? "Flock not found." };
   const batch = await tx.batch.findFirst({ where: { id: batchId }, select: { hatchDate: true, startDate: true, productionType: true, species: true, targetSlaughterAgeDays: true, placementHouse: true } });
   const from = new Date(today.getTime() - 14 * DAY);
-  const [feed, checks, losses, sent, moves, counts, waterRows] = await Promise.all([
+  const [feed, checks, events, counts, waterRows] = await Promise.all([
     flockFeed(tx, batchId, from, today),
     tx.dailyFlockCheck.findMany({ where: { batchId, date: { gte: from, lte: today } }, select: { date: true, waterLiters: true } }),
-    tx.mortalityEvent.findMany({ where: { batchId }, select: { date: true, quantity: true, kind: true, createdAt: true } }),
-    tx.slaughterEvent.findMany({ where: { batchId }, select: { date: true, sentQuantity: true, createdAt: true } }),
-    tx.birdMovement.findMany({ where: { batchId, voidedAt: null, type: "ADDITION" }, select: { date: true, quantity: true, createdAt: true } }),
+    // The same bird events as the flock ledger (losses, slaughter, additions, live sales, transfers, splits and merges).
+    flockBirdEvents(tx, batchId),
     tx.birdCount.findMany({ where: { batchId, NOT: { note: { startsWith: "Calculated after" } } }, select: { date: true, liveCount: true, createdAt: true, note: true } }),
     tx.waterReading.findMany({ where: { batchId, readAt: { gte: new Date(from.getTime() - 3 * DAY) } }, orderBy: { readAt: "asc" } }),
   ]);
-  const events: BirdEvent[] = [
-    ...losses.map(l => ({ type: l.kind === "CULLED" ? "CULL" : l.kind === "MISSING" ? "MISSING" : "MORTALITY", quantity: l.quantity, date: l.date, createdAt: l.createdAt })),
-    ...sent.map(s => ({ type: "SLAUGHTER", quantity: s.sentQuantity, date: s.date, createdAt: s.createdAt })),
-    ...moves.map(m => ({ type: "ADDITION", quantity: m.quantity, date: m.date, createdAt: m.createdAt })),
-  ];
   const headCounts = counts.filter(c => c.note !== "Initial count").map(c => ({ count: c.liveCount, date: c.date, createdAt: c.createdAt }));
 
   // water measured from meters and tanks, credited to the day of the later reading
@@ -72,7 +66,7 @@ export async function flockInsights(tx: Tx, farmId: string, batchId: string, tod
     const per = (v: number | null, scale: number) => (v != null && live > 0 ? Math.round((v / live) * scale * 100) / 100 : null);
     days.push({
       date: k, live, feedKg: f?.issuedKg ?? null, eatenKg: f?.eatenKg ?? null, waterL, waterSource: fromCheck != null ? "CHECK" : fromReading != null ? "READING" : null,
-      losses: losses.filter(l => key(l.date) === k).reduce((s, l) => s + l.quantity, 0),
+      losses: events.filter(e => (e.type === "MORTALITY" || e.type === "CULL" || e.type === "MISSING") && key(new Date(e.date)) === k).reduce((s, e) => s + e.quantity, 0),
       feedPerBirdG: per(f?.issuedKg ?? null, 1000), eatenPerBirdG: per(f?.eatenKg ?? null, 1000), waterPerBirdMl: per(waterL, 1000),
       waterToFeed: waterToFeed(waterL, f?.eatenKg ?? f?.issuedKg ?? null),
     });

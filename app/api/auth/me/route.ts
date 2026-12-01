@@ -3,6 +3,7 @@ import { requireCurrentUser, authError } from "@/lib/current-user";
 
 import { prisma } from "@/lib/prisma";
 import { runAsFarm } from "@/lib/farm-scope";
+import { agridataEnabled } from "@/lib/agridata";
 
 export async function GET(request: Request) {
   try {
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     };
     const dashboardHidden = names(hiddenRow?.value);
     const dashboardCamerasHidden = names(camerasRow?.value);
-    return NextResponse.json({ user: { ...user, freeAppearance: membership?.value === "FREE", dashboardHidden, dashboardCamerasHidden } }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ user: { ...user, freeAppearance: membership?.value === "FREE", dashboardHidden, dashboardCamerasHidden, agridata: agridataEnabled() } }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const response = authError(error);
     if (response) return response;

@@ -387,3 +387,28 @@
 .two-factor-key { font-size: var(--text-lg); letter-spacing: .08em; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--ds-surface-2); }
 .two-factor-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none; }
 .two-factor-codes code { display: block; padding: 4px 8px; border: 1px solid var(--ds-border); border-radius: var(--radius-sm); text-align: center; }
+
+/* A two-way choice as two equal cards (sale kind, household kind). */
+.sale-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; padding: 0; border: 0; }
+.sale-kind legend { margin-bottom: 8px; font-weight: 700; }
+.sale-kind label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; margin: 0; padding: 10px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); background: var(--ds-surface); cursor: pointer; }
+.sale-kind label.is-on { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
+.sale-kind input { margin: 3px 0 0; accent-color: var(--ds-accent); }
+.sale-kind span { display: grid; gap: 2px; }
+.sale-kind small { color: var(--ds-text-2); font-size: 12px; }
+@media (max-width: 560px) { .sale-kind { grid-template-columns: minmax(0, 1fr); } }
+.slaughter-tally { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--ds-accent-soft); color: var(--ds-text); font-size: 13px; font-variant-numeric: tabular-nums; }
+.slaughter-tally.is-off { background: color-mix(in srgb, var(--status-warning) 14%, var(--ds-surface)); color: var(--status-warning); font-weight: 600; }
+
+/* Recent records with a Cancel action: date, what, action in one aligned row. */
+.recent-records { margin-top: 16px; }
+.record-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; }
+.record-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 10px 14px; }
+.record-row + .record-row { border-top: 1px solid var(--ds-border); }
+.record-date { color: var(--ds-text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.record-main { display: grid; gap: 2px; min-width: 0; }
+.record-main strong, .record-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-main small { color: var(--ds-text-2); }
+.record-action { display: flex; justify-content: flex-end; text-align: right; }
+.record-action .button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+@media (max-width: 640px) { .record-row { grid-template-columns: minmax(0, 1fr) auto; } .record-date { grid-column: 1 / -1; } }
