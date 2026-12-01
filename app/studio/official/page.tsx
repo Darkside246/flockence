@@ -99,17 +99,35 @@ function ImportsCard({ imports, steward, onChanged }: { imports: Import[]; stewa
   const [form, setForm] = useState({ source: "BSS", dataset: "", title: "", licence: "", sourceUrl: "", notes: "" });
   const [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [problems, setProblems] = useState<Array<{ line: number; message: string }>>([]);
   const [confirmId, setConfirmId] = useState("");
+  // A Statistical Service workbook (.xlsx) is read here in the browser and turned into the template's CSV, so the
+  // server only ever receives checked text, never the Excel file itself.
+  const [converted, setConverted] = useState<{ csv: string; period: string; rows: number; notes: string[] } | null>(null);
+  async function choose(f: File | null) {
+    setFile(f); setConverted(null); setMsg(""); setProblems([]);
+    if (!f || !/\.xlsx$/i.test(f.name)) return;
+    setBusy(true);
+    try {
+      const [{ readWorkbook, browserInflateRaw }, bss] = await Promise.all([import("@/lib/xlsx-reader.mjs"), import("@/lib/bss-trade.mjs")]);
+      const book = await readWorkbook(new Uint8Array(await f.arrayBuffer()), browserInflateRaw);
+      const r = await bss.bssMonthlyTrade(book);
+      if (!r.rows) { setMsg(r.error ?? "No figures were found."); return; }
+      setConverted({ csv: bss.toOfficialCsv(r.rows), period: r.period, rows: r.rows.length, notes: r.notes });
+      const month = new Date(r.period + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+      setForm((x) => ({ ...x, source: bss.BSS_SOURCE.source, dataset: bss.BSS_SOURCE.dataset, title: `${bss.BSS_SOURCE.title}, ${month}`, sourceUrl: bss.BSS_SOURCE.sourceUrl }));
+    } catch (err) { setMsg(err instanceof Error ? err.message : "The workbook could not be read."); } finally { setBusy(false); }
+  }
   async function upload(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) { setMsg("Choose a CSV file."); return; }
+    if (!file) { setMsg("Choose a CSV file or a Statistical Service workbook."); return; }
+    if (/\.xlsx$/i.test(file.name) && !converted) { setMsg("That workbook could not be read as a Statistical Service trade file."); return; }
     setBusy(true); setMsg(""); setProblems([]);
     try {
-      const csv = await file.text();
+      const csv = converted ? converted.csv : await file.text();
       const r = await fetch("/api/studio/official", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ meta: form, csv, fileName: file.name }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setMsg(d.error || "The import failed."); setProblems(d.problems ?? []); return; }
       setMsg(`Imported ${d.import.rows.toLocaleString("en-GB")} figures (${d.summary.series} series, ${d.summary.from} to ${d.summary.to}).`);
-      setFile(null); onChanged();
+      setFile(null); setConverted(null); onChanged();
     } finally { setBusy(false); }
   }
   async function remove(id: string) {
@@ -127,7 +145,7 @@ function ImportsCard({ imports, steward, onChanged }: { imports: Import[]; stewa
             {steward && <td><button type="button" className="st-btn st-btn-sm st-btn-danger" onClick={() => void remove(i.id)} onBlur={() => setConfirmId("")}>{confirmId === i.id ? "Confirm remove" : "Remove"}</button></td>}</tr>)}</tbody></table></div>}</div>
     </section>
     {steward && <section className="st-card st-span-6">
-      <div className="st-card-head"><div className="st-card-title"><h2>Import official figures</h2><p>A CSV in the template&apos;s format. All rows or none.</p></div></div>
+      <div className="st-card-head"><div className="st-card-title"><h2>Import official figures</h2><p>A CSV in the template&apos;s format, or a Statistical Service monthly trade workbook (.xlsx). All rows or none.</p></div></div>
       <form className="st-card-body st-query" onSubmit={upload}>
         <div className="st-query-row" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
           <label className="st-field"><span>Source code</span><input className="st-input" value={form.source} onChange={set("source")} placeholder="BSS, FAOSTAT, WITS" required /></label>
@@ -136,7 +154,8 @@ function ImportsCard({ imports, steward, onChanged }: { imports: Import[]; stewa
         <label className="st-field"><span>Title</span><input className="st-input" value={form.title} onChange={set("title")} placeholder="Imports of poultry and feed, 2014–2021" required /></label>
         <label className="st-field"><span>Licence or attribution notice (shown with every figure)</span><textarea className="st-input" style={{ height: 74 }} value={form.licence} onChange={set("licence")} placeholder="Contains information licensed under the Barbados Statistical Service's Open Licence Agreement." required /></label>
         <label className="st-field"><span>Source link (optional)</span><input className="st-input" type="url" value={form.sourceUrl} onChange={set("sourceUrl")} placeholder="https://stats.gov.bb/…" /></label>
-        <label className="st-field"><span>CSV file</span><input className="st-input" type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} style={{ paddingTop: 8, height: "auto", minHeight: 38 }} required /></label>
+        <label className="st-field"><span>CSV file, or BSS monthly trade workbook (.xlsx)</span><input className="st-input" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => void choose(e.target.files?.[0] ?? null)} style={{ paddingTop: 8, height: "auto", minHeight: 38 }} required /></label>
+        {converted && <div className="st-alert" role="status"><Icon name="info" /><span>Statistical Service workbook for <strong>{converted.period}</strong>: {converted.rows} figures ready (trade by SITC section, by partner and group, and main imports by SITC group, including maize 044, animal feed 081 and soya 222). Figures are marked provisional, as the Service does. Paste the Service&apos;s terms of use as the licence, then Import.{converted.notes.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{converted.notes.map((n) => <li key={n}>{n}</li>)}</ul>}</span></div>}
         {msg && <div className={`st-alert ${problems.length ? "is-error" : ""}`} role="status"><Icon name={problems.length ? "warning" : "info"} /><span>{msg}{problems.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{problems.map((p) => <li key={p.line + p.message}>Line {p.line}: {p.message}</li>)}</ul>}</span></div>}
         <div style={{ display: "flex", justifyContent: "flex-end" }}><button type="submit" className="st-btn st-btn-primary" disabled={busy}><Icon name="publishing" />{busy ? "Checking and importing…" : "Import"}</button></div>
       </form>
