@@ -59,15 +59,16 @@ test("slaughter: every bird sent is slaughtered, condemned, dead on arrival or r
   assert.equal(slaughterOutcome({ sent: 10, slaughtered: 10, rejectionReason: "OTHER" }).ok, false);
 });
 
-test("transfer receipts: short needs a reason; returned birds go back, other shortfalls stay unresolved", () => {
-  assert.deepEqual(transferReceipt({ sent: 10, received: 10 }), { ok: true, status: "RECEIVED", short: 0, returnedToSender: 0, unresolved: 0 });
+test("transfer receipts: short needs a reason; deaths on the road are dead on arrival, returned birds go back, the rest stays unresolved", () => {
+  assert.deepEqual(transferReceipt({ sent: 10, received: 10 }), { ok: true, status: "RECEIVED", short: 0, deadOnArrival: 0, returnedToSender: 0, unresolved: 0 });
   assert.equal(transferReceipt({ sent: 10, received: 8 }).ok, false);
-  assert.deepEqual(transferReceipt({ sent: 10, received: 8, reason: "DIED_IN_TRANSIT" }), { ok: true, status: "PARTIAL", short: 2, returnedToSender: 0, unresolved: 2 });
-  assert.deepEqual(transferReceipt({ sent: 10, received: 7, reason: "REJECTED_RETURNED" }), { ok: true, status: "PARTIAL", short: 3, returnedToSender: 3, unresolved: 0 });
+  assert.deepEqual(transferReceipt({ sent: 10, received: 8, reason: "DIED_IN_TRANSIT" }), { ok: true, status: "PARTIAL", short: 2, deadOnArrival: 2, returnedToSender: 0, unresolved: 0 });
+  assert.deepEqual(transferReceipt({ sent: 10, received: 7, reason: "REJECTED_RETURNED" }), { ok: true, status: "PARTIAL", short: 3, deadOnArrival: 0, returnedToSender: 3, unresolved: 0 });
   assert.equal(transferReceipt({ sent: 10, received: 0, reason: "REJECTED_RETURNED" }).status, "REJECTED");
+  assert.equal(transferReceipt({ sent: 10, received: 8, reason: "MISCOUNT" }).unresolved, 2, "a miscount stays unresolved");
   assert.equal(transferReceipt({ sent: 10, received: 11 }).ok, false);
   assert.equal(transferReceipt({ sent: 10, received: 9.5 }).ok, false, "birds are whole");
-  assert.deepEqual(transferReceipt({ sent: 50, received: 49.75, reason: "SPOILED", kind: "FEED" }), { ok: true, status: "PARTIAL", short: 0.25, returnedToSender: 0, unresolved: 0.25 });
+  assert.deepEqual(transferReceipt({ sent: 50, received: 49.75, reason: "SPOILED", kind: "FEED" }), { ok: true, status: "PARTIAL", short: 0.25, deadOnArrival: 0, returnedToSender: 0, unresolved: 0.25 });
 });
 
 test("transfer references are readable and checked", () => {

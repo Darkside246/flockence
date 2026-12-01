@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { FarmPerformanceIntel } from "@/components/farm-performance-intel";
+import { FlockCycles } from "@/components/flock-cycles";
 
 type Broiler = {
   id: string; name: string; liveBirds: number; mortalityPercent: number | null;
@@ -61,6 +62,7 @@ export default function PerformancePage() {
       {error && <section className="section card" role="alert"><strong>Performance data unavailable</strong><p>{error}</p></section>}
 
       <FarmPerformanceIntel />
+      <FlockCycles />
       <section className="section dashboard-grid">
         <div className="card metric-card"><div className="metric-label">Live broilers</div><div className="metric-value">{data?.farm.liveBroilers.toLocaleString() ?? "—"}</div><div className="metric-foot">{data?.farm.activeBroilerFlocks ?? "—"} active broiler flocks</div></div>
         <div className="card metric-card"><div className="metric-label">Live layer hens</div><div className="metric-value">{data?.farm.liveLayerHens.toLocaleString() ?? "—"}</div><div className="metric-foot">{data?.farm.activeLayerFlocks ?? "—"} active layer flocks</div></div>

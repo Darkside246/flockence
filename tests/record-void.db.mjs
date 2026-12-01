@@ -14,7 +14,7 @@ process.env.AUTH_SECRET ??= "t".repeat(40);
 
 const { prisma } = await import("../lib/prisma.ts");
 const { runAsFarm, runUnscoped } = await import("../lib/farm-scope.ts");
-const { voidRecord, wasVoided, voidedRecords, VoidError } = await import("../lib/record-void.ts");
+const { voidRecord, wasVoided, voidedRecords, restoreRecord, VoidError } = await import("../lib/record-void.ts");
 const { loadFlockLedger } = await import("../lib/flock-ledger.ts");
 
 const A = "void-farm-a", B = "void-farm-b";
@@ -134,5 +134,29 @@ test("one farm can neither cancel nor see another farm's records or cancellation
   await runAsFarm(B, async () => {
     assert.equal(await prisma.voidedRecord.count(), 0);
     assert.deepEqual(await voidedRecords(), []);
+  });
+});
+
+test("a cancelled record can be restored exactly as it was, once, and only by its own farm", async () => {
+  const { loss, tomb, batchId } = await runAsFarm(A, async () => {
+    const batch = await flock("Restore flock");
+    const loss = await prisma.mortalityEvent.create({ data: { batchId: batch.id, date: new Date("2026-10-11"), quantity: 6, kind: "CULLED", reason: "weak" } });
+    await voidRecord("MortalityEvent", loss.id, "Thought it was a mistake", userA.id);
+    const tomb = await prisma.voidedRecord.findFirst({ where: { entityId: loss.id } });
+    return { loss, tomb, batchId: batch.id };
+  });
+  await runAsFarm(B, () => assert.rejects(() => restoreRecord(tomb.id, userB.id), (e) => e instanceof VoidError && e.code === "NOT_FOUND"));
+  await runAsFarm(A, async () => {
+    const r = await restoreRecord(tomb.id, userA.id);
+    assert.equal(r.liveBirdsNow, 94);
+    const back = await prisma.mortalityEvent.findFirst({ where: { id: loss.id } });
+    assert.equal(back.quantity, 6);
+    assert.equal(back.kind, "CULLED");
+    assert.equal(back.reason, "weak");
+    assert.equal(back.date.toISOString(), loss.date.toISOString());
+    assert.equal(await prisma.voidedRecord.count({ where: { id: tomb.id } }), 0);
+    assert.equal(await prisma.auditLog.count({ where: { action: "RESTORE", entityId: loss.id } }), 1);
+    await assert.rejects(() => restoreRecord(tomb.id, userA.id), (e) => e instanceof VoidError && e.code === "NOT_FOUND");
+    assert.equal(await live(batchId), 94);
   });
 });

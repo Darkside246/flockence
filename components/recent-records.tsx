@@ -24,6 +24,7 @@ export function RecentRecords({ canCancel, refreshKey = 0, onChanged }: { canCan
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [target, setTarget] = useState<Row | null>(null);
+  const [view, setView] = useState<"recent" | "cancelled">("recent");
 
   const load = useCallback(async () => {
     try {
@@ -45,7 +46,9 @@ export function RecentRecords({ canCancel, refreshKey = 0, onChanged }: { canCan
   useEffect(() => { void load(); }, [load, refreshKey]);
 
   return <section className="card recent-records">
-    <div className="section-head"><div><h3>Recent records</h3><p>Entered something by mistake? Cancel it with a reason. It is kept in the history, and the bird and feed totals follow.</p></div></div>
+    <div className="section-head"><div><h3>Recent records</h3><p>Entered something by mistake? Cancel it with a reason. It is kept in the history, and the bird and feed totals follow.</p></div>
+      <div className="section-tabs" role="tablist" aria-label="Records"><button type="button" role="tab" aria-selected={view === "recent"} className={view === "recent" ? "active" : ""} onClick={() => setView("recent")}>Recent</button><button type="button" role="tab" aria-selected={view === "cancelled"} className={view === "cancelled" ? "active" : ""} onClick={() => setView("cancelled")}>Cancelled</button></div></div>
+    {view === "cancelled" ? <CancelledRecords canRestore={canCancel} onChanged={() => { void load(); onChanged?.(); }} /> : <>
     {error && <p className="notice" role="alert">{error}</p>}
     {!rows && !error && <p className="muted" role="status">Loading…</p>}
     {rows && rows.length === 0 && <p className="muted">Nothing recorded yet.</p>}
@@ -54,6 +57,7 @@ export function RecentRecords({ canCancel, refreshKey = 0, onChanged }: { canCan
       <span className="record-main"><strong>{r.title}</strong>{r.detail && <small>{r.detail}</small>}</span>
       <span className="record-action">{!canCancel ? null : r.locked ? <small className="muted">{r.locked}</small> : <button type="button" className="button" onClick={() => setTarget(r)}>Cancel</button>}</span>
     </li>)}</ul>}
+    </>}
     <CancelDialog row={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void load(); onChanged?.(); }} />
   </section>;
 }
@@ -95,4 +99,46 @@ function CancelDialog({ row, onClose, onDone }: { row: Row | null; onClose: () =
       </div>
     </form>
   </dialog>;
+}
+
+type Cancelled = { id: string; entity: string; entityId: string; reason: string; voidedAt: string; snapshot: Record<string, unknown> };
+const ENTITY_LABEL: Record<string, string> = { MortalityEvent: "Loss", FeedUsage: "Feed put out", FeedPurchase: "Feed bought", SlaughterEvent: "Slaughter", ProcessingOutput: "Processing output", Batch: "Flock from a reversed split" };
+const RESTORABLE = new Set(["MortalityEvent", "FeedUsage", "FeedPurchase"]);
+const describe = (c: Cancelled) => {
+  const s = c.snapshot;
+  if (c.entity === "MortalityEvent") return `${s.quantity} ${KIND_LABEL[String(s.kind ?? "DIED")] ?? "lost"}`;
+  if (c.entity === "FeedUsage") return `${s.quantityKg} kg ${s.feedType ?? "feed"} put out`;
+  if (c.entity === "FeedPurchase") return `${s.quantityBags} × ${s.bagSizeKg} kg ${s.feedType ?? "feed"} bought`;
+  if (c.entity === "SlaughterEvent") return `${s.sentQuantity} sent to slaughter`;
+  if (c.entity === "Batch") return String(s.name ?? "A flock");
+  return ENTITY_LABEL[c.entity] ?? c.entity;
+};
+
+/** Records cancelled by mistake, with who-why-when. Losses and feed can be restored exactly as they were. */
+function CancelledRecords({ canRestore, onChanged }: { canRestore: boolean; onChanged: () => void }) {
+  const [rows, setRows] = useState<Cancelled[] | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState(""), [msg, setMsg] = useState("");
+  const load = useCallback(() => fetch("/api/records/void", { cache: "no-store" }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Could not load."); setRows(d.records ?? []); }).catch((e) => setErr(e.message)), []);
+  useEffect(() => { void load(); }, [load]);
+  async function restore(c: Cancelled) {
+    setBusy(c.id); setErr(""); setMsg("");
+    try {
+      const r = await fetch("/api/records/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voidedId: c.id }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Could not restore.");
+      setMsg(d.liveBirdsNow != null ? `Restored. ${d.liveBirdsNow} live birds in the flock now.` : "Restored.");
+      await load(); onChanged();
+    } catch (e) { setErr(e instanceof Error ? e.message : "Could not restore."); } finally { setBusy(""); }
+  }
+  if (err && !rows) return <p className="notice" role="alert">{err}</p>;
+  if (!rows) return <p className="muted" role="status">Loading…</p>;
+  if (!rows.length) return <p className="muted">Nothing has been cancelled.</p>;
+  return <>
+    {err && <p className="dialog-error" role="alert">{err}</p>}
+    {msg && <p className="notice" role="status">{msg}</p>}
+    <ul className="record-list">{rows.map((c) => <li key={c.id} className="record-row">
+      <span className="record-date">{day(c.voidedAt)}</span>
+      <span className="record-main"><strong>{ENTITY_LABEL[c.entity] ?? c.entity}: {describe(c)}</strong><small>Cancelled: {c.reason}</small></span>
+      <span className="record-action">{canRestore && RESTORABLE.has(c.entity) ? <button type="button" className="button" disabled={Boolean(busy)} onClick={() => void restore(c)}>{busy === c.id ? "Restoring…" : "Restore"}</button> : <small className="muted">{RESTORABLE.has(c.entity) ? "" : "Enter it again"}</small>}</span>
+    </li>)}</ul>
+  </>;
 }

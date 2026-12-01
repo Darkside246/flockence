@@ -283,3 +283,66 @@ API keys and portal pages come with the first signed agreement.
 - **What it never returns:** other farms, raw records, money, or shared data.
 - **Plans:** free on every plan.
 - **Existing Oriya links:** the pen report, push, provisioning and camera frames are unchanged.
+
+## Milestone 1e: cycle results, cost per kg, early warnings, scheduled weather
+
+**Scheduled weather** (`lib/weather.ts` `runAllWeather`)
+- **What:** every farm that pinned its location gets an outside weather snapshot at most hourly, from the server's
+  10-minute timer, so the analysis area has each day's weather even when nobody opened it.
+- **Needs:** `WEATHER_API_KEY`.
+
+**Flock cycles** (`lib/flock-cycle.ts`, `GET /api/flock-cycles`, Performance page). For each flock (active, and
+finished in the last two years):
+- **Placement:** date, birds, breed, hatchery.
+- **Results:** livability, mortality, cycle FCR, average live weight and EPEF (broilers).
+  - **Cycle FCR** = all feed put out ÷ all live weight produced (sent to slaughter, plus live birds × latest weight).
+  - **EPEF** = livability % × live kg ÷ (age × FCR) × 100.
+- **Slaughter:** sent, slaughtered, condemned, dead on arrival, refused alive, and dressed yield.
+- **Costs:** chicks, feed (feed-use cost, or purchases for the flock), bedding, flock expenses, slaughter, transport,
+  and a share of farm-wide costs.
+  - **Cash cost** = what was paid.
+  - **Full cost** = economic costs only (`Expense.economicCost`), with transport at `max(cash, economic)`.
+  - **Farm-wide costs** (expenses and transport with no flock) are split between the flocks on the farm that day:
+    equally for `EQUAL_ACTIVE_BATCH`, otherwise by live birds.
+    - The split is cent-exact (largest remainder).
+    - A cost on a day with no flock is charged to nobody, and is shown.
+- **Cost per kg:** cash and full cost divided by dressed kg, or by estimated live kg before slaughter. Unpaid labour is
+  not recorded, so it's listed as missing.
+- **Revenue and margin:** sales lines and household value linked to the flock, and the margin over cash cost.
+- **Comparison:** an active flock is compared with the farm's own finished flocks of the same type, each average with
+  the number of cycles behind it.
+- **Missing inputs** are listed, never filled. A flock from a split or merge has no chick cost yet; that's an open
+  decision.
+
+**Early warnings** (`lib/economics-rules.mjs` `earlyWarnings`). Facts about the farm's own records, never a diagnosis,
+judged on the latest day that has records:
+- **Water:** 20%+ below the 3 recorded days before.
+- **Deaths:** at least double the 7-day average, and at least 0.1% of birds.
+- **Feed:** 25%+ below the 3 days before.
+- **Heat:** a hot day (32 °C+) with losses above average. Shown as happening together, not as the cause.
+
+## The owner's decisions on the poultry ledger (Dec 2026), following industry practice
+
+1. **Costs follow the birds through splits and merges (cost-pool method).**
+   - At each leg, the source's costs to date move to the target in proportion to the birds moved
+     (`splitCostTransfers`).
+   - Costs to date = chick cost, plus other costs spread by bird-days.
+   - Merges add the pools together. The transfers always sum to zero.
+   - Shown in the cycle report as `splitTransferCashMinor` and `splitTransferFullMinor`.
+2. **Reversing a split or merge** works only while nothing was recorded on its flocks since (`reverseLineage`).
+   - The legs are voided, with a reason.
+   - Flocks it created are removed and kept whole in `VoidedRecord`.
+   - `FlockLineage.reversedAt` records it.
+   - Once later records exist, a split or merge back is recorded instead.
+3. **Live birds on an order leave the flock when it is out for delivery or completed** (transfer of control, as in
+   IFRS 15) (`syncLiveSale`).
+   - Before that they are reserved (`reservedLiveBirds`).
+   - Going back to an earlier status, or cancelling, returns them.
+   - Sales recorded as completed in the past leave on the sale date.
+4. **Birds that die on the road are dead on arrival:** a transit loss of the sender's dispatch, kept out of either
+   flock's on-farm mortality.
+   - Transfers show `deadOnArrival` separately.
+   - Only miscounts and losses stay "unresolved".
+   - Confirmed returns stop being unresolved.
+
+Migration: `ops/postgres/add-ledger-defaults.sql` (the three reversal columns on `FlockLineage`).

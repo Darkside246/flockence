@@ -26,3 +26,4 @@
 .mv-off { color: var(--status-warning); font-weight: 700; }
 @media (max-width: 900px) { .mv-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .mv-leg-flock { grid-template-columns: minmax(0, 1fr); } .mv-legs-head, .mv-leg { grid-template-columns: minmax(0, 1fr) 90px 40px; } .mv-reference { grid-template-columns: minmax(0, 1fr) auto; } .mv-reference > span { grid-column: 1 / -1; } }
+.mv-lineages { display: grid; gap: 8px; margin-top: 16px; } .mv-lineages h4 { margin: 0; }

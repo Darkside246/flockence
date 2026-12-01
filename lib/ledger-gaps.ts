@@ -64,6 +64,42 @@ export async function recordLiveDisposition(tx: Tx, input: {
   return { movement, liveNow };
 }
 
+/** Order statuses at which live birds have physically left the farm: delivered, out for delivery, or collected. */
+export const LIVE_BIRDS_LEAVE_AT = ["OUT_FOR_DELIVERY", "COMPLETED"];
+
+/**
+ * Keeps an order's live birds in step with its status (owner's decision, Dec 2026, following IFRS 15 "transfer of
+ * control"): until the order is out for delivery or completed the birds are reserved and stay in the flock; at that
+ * point they leave (dated that day); if the order goes back to an earlier status or is cancelled, they return.
+ */
+export async function syncLiveSale(tx: Tx, sale: { id: string; orderStatus: string; date: Date; items: Array<{ id: string; batchId: string | null; liveBirds: boolean; quantity: unknown; description: string }> }, userId: string | null, now = new Date()) {
+  const lines = sale.items.filter((i) => i.liveBirds && i.batchId);
+  if (!lines.length) return { left: 0, returned: 0 };
+  const active = await tx.birdMovement.findMany({ where: { farmId: currentFarmId(), referenceType: "SALE_ITEM", reference: { in: lines.map((l) => l.id) }, voidedAt: null }, select: { reference: true } });
+  const moved = new Set(active.map((a) => a.reference));
+  if (LIVE_BIRDS_LEAVE_AT.includes(sale.orderStatus)) {
+    let left = 0;
+    // Leaving today (or on the sale date when it was recorded as already done in the past).
+    const date = sale.date < now && sale.orderStatus === "COMPLETED" && !moved.size ? sale.date : now;
+    for (const l of lines) if (!moved.has(l.id)) { await recordLiveDisposition(tx, { batchId: l.batchId!, type: "LIVE_SALE", date, quantity: Number(l.quantity), referenceType: "SALE_ITEM", reference: l.id, userId, notes: l.description }); left += 1; }
+    return { left, returned: 0 };
+  }
+  const back = lines.filter((l) => moved.has(l.id)).map((l) => l.id);
+  if (back.length) await voidLiveDispositions(tx, "SALE_ITEM", back, userId, sale.orderStatus === "CANCELLED" ? "Order cancelled" : `Order moved back to ${sale.orderStatus.toLowerCase().replace(/_/g, " ")}`);
+  return { left: 0, returned: back.length };
+}
+
+/** Live birds reserved on orders that have not left yet, per flock. */
+export async function reservedLiveBirds(batchIds?: string[]) {
+  const lines = await prisma.saleItem.findMany({
+    where: { liveBirds: true, batchId: batchIds ? { in: batchIds } : { not: null }, sale: { farmId: currentFarmId(), orderStatus: { in: ["NEW", "CONFIRMED", "PREPARING", "READY"] } } },
+    select: { batchId: true, quantity: true },
+  });
+  const out: Record<string, number> = {};
+  for (const l of lines) if (l.batchId) out[l.batchId] = (out[l.batchId] ?? 0) + Number(l.quantity);
+  return out;
+}
+
 /** Cancels the live-bird movements of a sale or household record (e.g. the sale was cancelled). */
 export async function voidLiveDispositions(tx: Tx, referenceType: "SALE_ITEM" | "HOUSEHOLD", references: string[], userId: string | null, why: string) {
   if (!references.length) return 0;
@@ -146,6 +182,77 @@ export async function recordLineage(input: {
     for (const s of sources) await closeIfEmpty(tx, s.id, "CLOSED");
     await tx.auditLog.create({ data: { farmId, userId, action: input.kind, entity: "FlockLineage", entityId: lineage.id, afterJson: JSON.stringify({ outs: outs.map((o) => ({ from: o.batchId, to: targetIds.get(o.target), birds: o.quantity })), balances }) } });
     return { lineageId: lineage.id, targets: [...targetIds.values()], balances };
+  });
+}
+
+/** Recent splits and merges, with whether each can still be reversed. */
+export async function listLineages() {
+  const farmId = currentFarmId();
+  const rows = await prisma.flockLineage.findMany({ where: { farmId }, orderBy: { createdAt: "desc" }, take: 30 });
+  return Promise.all(rows.map(async (l) => {
+    const legs = await prisma.birdMovement.findMany({ where: { farmId, referenceType: "LINEAGE", reference: l.id }, select: { batchId: true, type: true, quantity: true, voidedAt: true } });
+    const created = await prisma.batch.findMany({ where: { farmId, derivedFromLineageId: l.id }, select: { id: true, name: true, initialChicks: true } });
+    const blocker = l.reversedAt ? null : await prisma.$transaction((tx) => reversalBlocker(tx, l));
+    return { ...l, legs, created, canReverse: !l.reversedAt && !blocker, blocker };
+  }));
+}
+
+/** Why a split or merge cannot be reversed, or null: anything recorded on its flocks after it was entered blocks it. */
+async function reversalBlocker(tx: Tx, lineage: { id: string; createdAt: Date }) {
+  const farmId = currentFarmId();
+  const legs = await tx.birdMovement.findMany({ where: { farmId, referenceType: "LINEAGE", reference: lineage.id, voidedAt: null }, select: { batchId: true } });
+  const created = await tx.batch.findMany({ where: { farmId, derivedFromLineageId: lineage.id }, select: { id: true } });
+  const ids = [...new Set([...legs.map((l) => l.batchId), ...created.map((c) => c.id)])];
+  const after = { gt: lineage.createdAt };
+  const checks: Array<[string, Promise<number>]> = [
+    ["a loss", tx.mortalityEvent.count({ where: { batchId: { in: ids }, createdAt: after } })],
+    ["a bird movement", tx.birdMovement.count({ where: { batchId: { in: ids }, createdAt: after, OR: [{ referenceType: null }, { NOT: { referenceType: "LINEAGE", reference: lineage.id } }] } })],
+    ["a slaughter", tx.slaughterEvent.count({ where: { batchId: { in: ids }, createdAt: after } })],
+    ["feed put out", tx.feedUsage.count({ where: { batchId: { in: ids }, createdAt: after } })],
+    ["a daily check", tx.dailyFlockCheck.count({ where: { batchId: { in: ids }, createdAt: after } })],
+    ["a weighing", tx.weightRecord.count({ where: { batchId: { in: ids }, createdAt: after } })],
+    ["a sale", tx.saleItem.count({ where: { batchId: { in: ids }, sale: { createdAt: after } } })],
+    ["a head count", tx.birdCount.count({ where: { batchId: { in: ids }, createdAt: after, NOT: { note: { startsWith: "Calculated after" } } } })],
+    ["a transfer", tx.farmTransfer.count({ where: { batchId: { in: ids }, createdAt: after } })],
+  ];
+  for (const [what, count] of checks) if ((await count) > 0) return `${what[0].toUpperCase() + what.slice(1)} was recorded on these flocks after it. Record a split or merge back instead.`;
+  return null;
+}
+
+/**
+ * Reverses a split or merge (owner's decision, Dec 2026, as farm and accounting systems do): only while nothing was
+ * recorded on its flocks since. The legs are voided (kept, with the reason), flocks it created are removed (kept whole
+ * in VoidedRecord; they have no other records by then), and the birds are back where they were. Repeating is harmless.
+ */
+export async function reverseLineage(lineageId: string, reason: string, userId: string) {
+  const why = reason.trim().replace(/\s+/g, " ").slice(0, 300);
+  if (why.length < 3) throw new LedgerGapError("Say why the split or merge is being reversed.", 400);
+  const farmId = currentFarmId();
+  return prisma.$transaction(async (tx) => {
+    const lineage = await tx.flockLineage.findFirst({ where: { id: lineageId, farmId } });
+    if (!lineage) throw new LedgerGapError("Split or merge not found.", 404);
+    if (lineage.reversedAt) return { reversed: true, repeated: true };
+    const legs = await tx.birdMovement.findMany({ where: { farmId, referenceType: "LINEAGE", reference: lineage.id, voidedAt: null } });
+    const created = await tx.batch.findMany({ where: { farmId, derivedFromLineageId: lineage.id } });
+    await lockFlockOperations(tx, [...legs.map((l) => l.batchId), ...created.map((c) => c.id)]);
+    const blocker = await reversalBlocker(tx, lineage);
+    if (blocker) throw new LedgerGapError(blocker);
+    const now = new Date();
+    await tx.birdMovement.updateMany({ where: { id: { in: legs.map((l) => l.id) } }, data: { voidedAt: now, voidReason: `Split or merge reversed: ${why}`, voidedByUserId: userId } });
+    for (const b of created) {
+      await tx.voidedRecord.create({ data: { farmId, entity: "Batch", entityId: b.id, batchId: b.id, snapshot: snapshotOf(b as unknown as Record<string, unknown>) as Prisma.InputJsonValue, reason: `Split or merge reversed: ${why}`, voidedByUserId: userId } });
+      await tx.flockDayFact.deleteMany({ where: { batchId: b.id } });
+      await tx.batch.delete({ where: { id: b.id } });
+    }
+    const balances: Record<string, number> = {};
+    for (const id of new Set(legs.map((l) => l.batchId).filter((id) => !created.some((c) => c.id === id)))) {
+      balances[id] = await checkLedger(tx, id);
+      const batch = await tx.batch.findFirst({ where: { id }, select: { status: true } });
+      if (batch?.status === "CLOSED" && balances[id] > 0) await tx.batch.update({ where: { id }, data: { status: "ACTIVE" } });
+    }
+    await tx.flockLineage.update({ where: { id: lineage.id }, data: { reversedAt: now, reversedByUserId: userId, reverseReason: why } });
+    await tx.auditLog.create({ data: { farmId, userId, action: "REVERSE", entity: "FlockLineage", entityId: lineage.id, afterJson: JSON.stringify({ why, removedFlocks: created.map((c) => c.id), balances }) } });
+    return { reversed: true, repeated: false, removedFlocks: created.length, balances };
   });
 }
 
@@ -324,9 +431,16 @@ export async function listTransfers() {
     const sent = Number(r.quantity);
     const received = r.role === "SENDER" ? (other ? Number(other.receivedQuantity ?? 0) : null) : Number(r.receivedQuantity ?? 0);
     const state = r.external ? "EXTERNAL" : r.status === "CANCELLED" ? "CANCELLED" : r.role === "SENDER" ? (other?.status ?? "IN_TRANSIT") : r.status;
+    const reason = r.role === "SENDER" ? other?.discrepancyReason ?? null : r.discrepancyReason;
+    const short = received === null || r.external || r.status === "CANCELLED" ? null : Math.round((sent - received) * 1000) / 1000;
+    // Birds that died on the road are dead on arrival (a transit loss of the dispatch), not unresolved; refused birds
+    // stop being unresolved once the sender confirms they are back.
+    const deadOnArrival = short !== null && r.kind === "BIRDS" && reason === "DIED_IN_TRANSIT" ? short : 0;
+    const returned = r.role === "SENDER" && r.kind === "BIRDS" && reason === "REJECTED_RETURNED"
+      ? (await prisma.birdMovement.aggregate({ where: { farmId, referenceType: "FARM_TRANSFER", reference: r.reference, type: "FARM_TRANSFER_RETURN", voidedAt: null }, _sum: { quantity: true } }))._sum.quantity ?? 0 : 0;
     return {
-      ...r, quantity: sent, receivedQuantity: received, state,
-      unresolved: received === null || r.external || r.status === "CANCELLED" ? null : Math.round((sent - received) * 1000) / 1000,
+      ...r, quantity: sent, receivedQuantity: received, state, deadOnArrival, returnedConfirmed: returned,
+      unresolved: short === null ? null : Math.round((short - deadOnArrival - returned) * 1000) / 1000,
       otherSideReason: other?.discrepancyReason ?? null,
     };
   }));

@@ -1400,6 +1400,10 @@ model FlockLineage {
   notes String?
   createdByUserId String?
   createdAt DateTime @default(now())
+  /// Set when the split or merge was reversed (only possible while nothing was recorded on its flocks since).
+  reversedAt DateTime?
+  reversedByUserId String?
+  reverseReason String?
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, date])
 }
