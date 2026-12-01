@@ -76,7 +76,7 @@ try {
         const response = await page.goto(origin + route);
         assert.ok(response?.ok(), route + " returned " + response?.status());
         await settle(page);
-        const metrics = await page.evaluate(() => ({ documentWidth: document.documentElement.scrollWidth, viewportWidth: document.documentElement.clientWidth, demoBanner: Boolean(document.querySelector(".st-alert.is-demo")), theme: document.querySelector(".studio")?.getAttribute("data-st-theme") }));
+        const metrics = await page.evaluate(() => ({ documentWidth: document.documentElement.scrollWidth, viewportWidth: document.documentElement.clientWidth, demoBanner: Boolean(document.querySelector(".st-alert.is-demo, .st-report-demo")), theme: document.querySelector(".studio")?.getAttribute("data-st-theme") }));
         const overflow = metrics.documentWidth > metrics.viewportWidth + 2;
         report.push({ theme, viewport: name, route, ...metrics, overflow, errors: [...errors] });
         await page.screenshot({ path: join(output, `${theme}-${name}-${label}.png`), fullPage: true, animations: "disabled", timeout: 20000 });
