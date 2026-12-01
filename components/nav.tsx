@@ -14,7 +14,7 @@ const groups: { label: string; items: NavItem[] }[] = [
   { label: "Daily operations", items: [["Daily round", "/operations", "operations"], ["Flocks", "/batches", "flock"], ["Health", "/health", "health"], ["Farm Vision", "/vision", "vision"]] },
   { label: "Production", items: [["Egg production", "/layers", "eggs"], ["Pack eggs", "/layers/packing", "package"], ["Planning", "/planning", "production"], ["Trace", "/trace", "trace"]] },
   { label: "Farm resources", items: [["Houses & pens", "/housing", "house"], ["Inventory", "/inventory", "inventory"], ["Suppliers", "/suppliers", "users"], ["Cameras", "/cameras", "camera"], ["Devices", "/devices", "devices"]] },
-  { label: "Insights", items: [["Performance", "/performance", "performance"], ["Layer performance", "/layers/performance", "performance"], ["Reports", "/reports", "reports"]] },
+  { label: "Insights", items: [["Performance", "/performance", "performance"], ["Layer performance", "/layers/performance", "performance"], ["Reports", "/reports", "reports"], ["Farm data", "/farm-data", "reports"]] },
 ];
 const teamItem: NavItem = ["Team", "/team", "users"];
 const settings: NavItem = ["Settings", "/settings", "settings"];
