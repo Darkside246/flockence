@@ -359,6 +359,27 @@ DETECTOR_TOKEN=<secret> DETECTOR_WEIGHTS=runs/birds/train/checkpoint_best_total.
 
 then on the Flockence server add `VISION_DETECTOR=on`, `DETECTOR_URL` and the same `DETECTOR_TOKEN` to the settings.
 
+### Until then: a Roboflow workflow as the counter (28 Nov 2026)
+
+The farm's own Roboflow workflow can count birds before the farm's detector is trained. Set it only in the server `.env`, never in chat or a file in the repository:
+
+```
+VISION_DETECTOR=on
+ROBOFLOW_API_KEY=<from Roboflow: Settings → API keys>
+ROBOFLOW_WORKSPACE=<workspace name in the workflow URL>
+ROBOFLOW_WORKFLOW_ID=<workflow id in the workflow URL>
+ROBOFLOW_CLASSES=chicken
+```
+
+Then restart, and switch it on for the farm under Cameras → Vision → Bird counter.
+
+- **How it calls Roboflow:** each picture is one `POST https://serverless.roboflow.com/<workspace>/workflows/<id>` with the picture and `classes`, matching the workflow's `classes` parameter. Up to 3 pictures go side by side, each with a 12-second limit.
+- **Reading the answer:** the predictions are read from whichever workflow output holds `image` and `predictions`, so any detection or zero-shot workflow works.
+- **Privacy:** pictures go to Roboflow's servers.
+- **Cost:** each picture counts against the Roboflow account's usage.
+- **Which counter is used:** the farm's own detector (`DETECTOR_URL`) is used instead whenever it is set.
+- **If Roboflow fails:** an error or unreadable answer means the check carries on without a count, as with the detector.
+
 ## Quick-to-read reports and closer bird counts (2026-11-27)
 
 - **At a glance** (`components/vision-glance.tsx`, `lib/vision-glance-rules.mjs`): after a check, and in the report
