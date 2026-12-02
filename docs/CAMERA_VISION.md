@@ -347,7 +347,8 @@ behaviour against the right target for their age.
 - At most 4 requests at once and 12 seconds each; if the counter is busy, slow, down or answers badly, the check goes
   on exactly as before.
 
-To switch it on later, on the detector machine:
+The full step-by-step, from labelling the farm's pictures to running the counter on the VPS, is in
+[BIRD_COUNTER_TRAINING.md](BIRD_COUNTER_TRAINING.md). In short, on the detector machine:
 
 ```sh
 pip install -r services/detector/requirements.txt

@@ -1,6 +1,6 @@
 # Flockence engineering handoff
 
-_Last checked November 27, 2026._
+_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026._
 
 This handoff records the production release, what was verified, and where to resume. Use GitHub for source and the Spaceship VPS for deployment and staging. Production is [flockence.com](https://flockence.com). The Flockence repository is `Darkside246/flockence` and the deployment source is `main`. Keep work in Flockence. Changes to the Oriya repository, its deployment, and its Operator configuration are outside the current instructions. Use its existing contracts for compatibility checks.
 
@@ -70,6 +70,56 @@ The user wants the farm administrator to select a role and enter an email. The r
 - **Camera readiness** Check the service startup and runtime configuration using [VPS startup](VPS_STARTUP_AND_EMAIL.md), [Camera Vision](CAMERA_VISION.md), and [gateway requirements](CAMERA_GATEWAY.md). Wyze Web View is a vendor login link. The separately paired private Wyze Bridge discovers enabled, approved cameras and publishes encrypted snapshots. Live account and camera setup still needs hardware verification.
 - **Offline and native apps** Extend the current [offline architecture](SETTINGS_AND_OFFLINE.md) one record type at a time. Preserve encrypted drafts, original-account binding, duplicate prevention, and conflict review. Financial and inventory records need reconciliation rules. Keep a separate native test and distribution track using real Android/iOS devices.
 - **Vision and Oriya** Review the [poultry intelligence research](POULTRY_INTELLIGENCE.md) before adding a licensed detector or live tracking. Validate across farm conditions before presenting results as operational signals. For [Oriya Operator](ORIYA_OPERATOR_PENS.md), use an already-authorized premium staging business and linked farm to verify pen lookup, updates, real reminder delivery and downgrade/cross-farm rejection. The Flockence HTTP tests are contract checks, not a WhatsApp end-to-end test.
+
+## Main since the a30b4ab release (checked November 30, 2026)
+
+GitHub `main` is at `566c580` (the merge of PR #59). It is ahead of the last confirmed live revision, `a30b4ab`, and
+the live revision has not been re-checked since November 27. Read it from the VPS before deploying.
+
+**Merged into main** (PRs #48 to #88, and #59):
+- **Premium redesign** (#58, #60 to #69): every main screen.
+- **Accounts and teams:**
+  - two-factor sign-in (#80)
+  - pen-level access for Farm Hands (#81)
+  - farm-wide settings belong to the owner (#57)
+  - self-service farm deletion (#78)
+  - plans from Oriya and Farm Vision storage limits (#77)
+  - a platform console (#82)
+- **Email:** alert emails (#76), templates per category (#70), and Resend's refusal reasons (#73).
+- **Cameras:**
+  - Wyze sign-in and live view (#84, #86)
+  - a one-command camera worker per farm (#79)
+- **Farm Vision:**
+  - reference library (#55)
+  - biosecurity and people timeline (#54)
+  - layers and eggs (#53)
+  - checks of saved recordings (#52)
+  - report first, settings in tabs (#75)
+  - reports at a glance and a report explorer (#59)
+  - accuracy labels (#85)
+  - PIO count test and dataset licences (#87)
+- **Bird counter:** built and switched off (#56), and moved to RF-DETR, Apache 2.0 (#88).
+- **Other:** accessibility pass (#83), offline farm summary (#51), phone install (#49).
+
+**Bird counter: where it stands**
+- **Code:** the counter (`services/detector`) and its trainer (`scripts/train-bird-detector.py`) are on main.
+  No model has been trained, so it stays off.
+- **Guide:** [BIRD_COUNTER_TRAINING.md](BIRD_COUNTER_TRAINING.md) is the step-by-step:
+  - export the farm's pictures
+  - draw boxes on them in Roboflow
+  - train on a DigitalOcean RTX 4000 Ada GPU Droplet ($0.76 an hour, checked November 30)
+  - read the report
+  - run the counter on the VPS as `flockence-detector.service`, and measure it against the Accuracy labels
+- **Accuracy labels hold counts, not boxes.** They measure the counter but cannot train it, so the farm's pictures
+  must be boxed first (step 2 of the guide).
+- **Open PRs:**
+  - [#89](https://github.com/Darkside246/flockence/pull/89) adds the Chicks4FreeID dataset (CC BY 4.0) to the trainer.
+  - [#90](https://github.com/Darkside246/flockence/pull/90) counts with the farm's Roboflow workflow until the farm's
+    own counter runs.
+  - Neither has been tried against real data.
+- **Next:** the owner boxes the pictures and runs the training. Record the real training time, cost and
+  `report.json` figures in the guide, and the CPU count time on the VPS. If the VPS is too slow, retrain with
+  `--size small`.
 
 ## Completion criteria for future handoffs
 
