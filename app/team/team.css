@@ -1,0 +1,43 @@
+/* Farm team: members and pending invitations share one aligned grid, so every row lines up. */
+.team-list { display: grid; gap: 0; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--ds-surface); }
+.team-row, .team-list-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.7fr) minmax(150px, 1fr) minmax(120px, 0.8fr) 140px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+.team-list-head { padding-block: 8px; background: var(--ds-surface-2); color: var(--ds-text-3); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.team-row + .team-row, .team-list-head + .team-row, .team-subhead + .team-row { border-top: 1px solid var(--ds-border); }
+.team-subhead { padding: 10px 16px 6px; border-top: 1px solid var(--ds-border); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 13px; font-weight: 700; }
+.team-avatar {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pill);
+  background: var(--ds-accent-soft); color: var(--ds-accent); font-weight: 800; font-size: 14px;
+}
+.team-avatar.is-invite { background: var(--ds-surface-2); color: var(--ds-text-2); border: 1px dashed var(--ds-border-strong); }
+.team-person { min-width: 0; display: grid; gap: 2px; }
+.team-person strong, .team-person span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-person span, .team-meta { color: var(--ds-text-2); font-size: 13px; }
+.team-you { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--ds-accent-soft); color: var(--ds-accent); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.team-role select { width: 100%; min-height: 38px; }
+.team-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border-radius: var(--radius-pill); background: var(--ds-surface-2); border: 1px solid var(--ds-border); font-size: 13px; font-weight: 600; }
+.team-actions { display: flex; justify-content: flex-end; }
+.team-actions .button { width: 100%; min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.team-note { padding: 10px 16px; border-top: 1px solid var(--ds-border); color: var(--ds-text-3); font-size: 13px; }
+
+/* The invite form on one line: email, role, expiry, button. */
+.team-invite { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr) minmax(120px, 0.8fr) auto; gap: 12px; align-items: end; }
+.team-invite label { display: grid; gap: 6px; margin: 0; }
+.team-invite .button { min-height: 42px; white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .team-list-head { display: none; }
+  .team-row { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "avatar person person" "role role actions" "meta meta meta"; row-gap: 10px; }
+  .team-row > .team-avatar { grid-area: avatar; }
+  .team-row > .team-person { grid-area: person; }
+  .team-row > .team-role { grid-area: role; }
+  .team-row > .team-meta { grid-area: meta; }
+  .team-row > .team-actions { grid-area: actions; }
+  .team-invite { grid-template-columns: 1fr 1fr; }
+  .team-invite label:first-child, .team-invite .button { grid-column: 1 / -1; }
+}
