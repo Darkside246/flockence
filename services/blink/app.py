@@ -525,7 +525,7 @@ def _blink_live_video_args() -> list[str]:
     return [
         "-c:v", "libx264", "-preset", "faster", "-crf", "18", "-maxrate", "6M", "-bufsize", "12M",
         "-pix_fmt", "yuv420p", "-profile:v", "high",
-        "-force_key_frames", "expr:gte(t,n_forced*2)", "-sc_threshold", "0",
+        "-force_key_frames", "expr:gte(t,n_forced*1)", "-sc_threshold", "0",
         "-c:a", "aac", "-b:a", "128k",
     ]
 
@@ -756,16 +756,29 @@ async def _live_start(name: str):
             if is_rtsp:
                 proc = await rtsp.spawn_live(name, out, stderr=ffmpeg_log)
             else:
-                stream = await _init_blink_stream(_camera(name))
-                await stream.start(host="127.0.0.1")
                 # BlinkPy needs both start() and feed(): start() opens the
                 # local TCP listener, while feed() authenticates to the IMMI
-                # relay and forwards MPEG-TS packets to FFmpeg.
-                feed_task = await _start_blink_feed(stream, name)
+                # relay and forwards MPEG-TS packets to FFmpeg. A relay that
+                # refuses the first connection (often Blink still closing the
+                # previous Live View, whose "done" call it throttled) usually
+                # accepts a fresh Live View request a few seconds later, so
+                # that one case is retried once instead of failing the viewer.
+                for attempt in (1, 2):
+                    stream = await _init_blink_stream(_camera(name))
+                    await stream.start(host="127.0.0.1")
+                    try:
+                        feed_task = await _start_blink_feed(stream, name)
+                        break
+                    except HTTPException as exc:
+                        stream = None
+                        if attempt == 2 or exc.status_code != 502:
+                            raise
+                        log.warning("Blink relay refused Live View for %s; asking Blink for a fresh relay in 3 s", name)
+                        await asyncio.sleep(3)
                 proc = await asyncio.create_subprocess_exec(
                     FFMPEG, "-loglevel", "warning", "-fflags", "+genpts+discardcorrupt", "-i", stream.url,
                     *_blink_live_video_args(),
-                    "-f", "hls", "-hls_time", "2", "-hls_list_size", "6",
+                    "-f", "hls", "-hls_time", "1", "-hls_list_size", "10",
                     "-hls_flags", "delete_segments+omit_endlist+independent_segments", str(out / "index.m3u8"),
                     stdout=asyncio.subprocess.DEVNULL, stderr=ffmpeg_log,
                 )
