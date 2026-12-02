@@ -548,3 +548,8 @@
 .sensor-tile.is-hot { border-color: var(--status-danger, #c2410c); }
 .sensor-tile.is-cold { border-color: var(--status-info, #2563eb); }
 .sensor-tile.is-stale { opacity: 0.7; }
+
+/* Settings → Devices: choose the sensor brand first (like Camera connections), then one brand's card. */
+.sensor-brand-pick { display: grid; gap: 6px; max-width: 360px; margin: 0 0 12px; }
+.sensor-brand-pick select { min-height: 42px; }
+.sensor-brand-pick + .sensor-meta { margin-bottom: 12px; }
