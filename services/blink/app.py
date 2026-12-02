@@ -630,7 +630,12 @@ async def _init_blink_stream(camera):
         raise HTTPException(502, "Blink returned an invalid Live View response.")
     server = response.get("server")
     if not isinstance(server, str) or not server.startswith("immis://"):
-        raise HTTPException(502, "Blink did not return a supported IMMI live-video endpoint.")
+        # Say what Blink answered instead (never tokens or addresses): usually the camera is still busy with the
+        # previous Live View, whose "done" call Blink throttled, or it is asleep/offline. 503 = worth asking again.
+        scheme = server.split(":", 1)[0] if isinstance(server, str) and ":" in server else type(server).__name__
+        log.warning("Blink Live View for %s returned no IMMI relay: server=%s code=%s message=%r keys=%s",
+                    camera.name, scheme, response.get("code"), str(response.get("message", ""))[:160], sorted(response.keys())[:12])
+        raise HTTPException(503, "Blink did not return a supported IMMI live-video endpoint.")
 
     # BlinkPy 0.25.9 discards this response field when init_livestream()
     # constructs BlinkLiveStream, then sends 64 zero bytes in its IMMI auth
@@ -763,16 +768,30 @@ async def _live_start(name: str):
                 # previous Live View, whose "done" call it throttled) usually
                 # accepts a fresh Live View request a few seconds later, so
                 # that one case is retried once instead of failing the viewer.
-                for attempt in (1, 2):
-                    stream = await _init_blink_stream(_camera(name))
+                # Blink answering without a relay (503: usually still closing the previous Live View) is asked
+                # again twice, 5 s apart, within the waking time the viewer already sees.
+                relay_retries, busy_retries = 1, 2
+                while True:
+                    try:
+                        stream = await _init_blink_stream(_camera(name))
+                    except HTTPException as exc:
+                        if exc.status_code != 503 or busy_retries == 0:
+                            if exc.status_code == 503:
+                                raise HTTPException(503, "Blink says this camera is still busy, asleep or offline. If you just closed a live view, wait a minute and try again; otherwise check the camera in the Blink app.") from None
+                            raise
+                        busy_retries -= 1
+                        log.info("Asking Blink again for %s Live View in 5 s (%d tries left)", name, busy_retries)
+                        await asyncio.sleep(5)
+                        continue
                     await stream.start(host="127.0.0.1")
                     try:
                         feed_task = await _start_blink_feed(stream, name)
                         break
                     except HTTPException as exc:
                         stream = None
-                        if attempt == 2 or exc.status_code != 502:
+                        if relay_retries == 0 or exc.status_code != 502:
                             raise
+                        relay_retries -= 1
                         log.warning("Blink relay refused Live View for %s; asking Blink for a fresh relay in 3 s", name)
                         await asyncio.sleep(3)
                 proc = await asyncio.create_subprocess_exec(
