@@ -555,3 +555,12 @@
 .sensor-brand-pick + .sensor-meta { margin-bottom: 12px; }
 .sensor-board-tools { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .sensor-board-tools .button { min-height: 34px; padding-block: 4px; }
+
+/* Cameras → live view: the last picture at full quality while the camera wakes, with a clear badge on top. */
+.live-wake { position: relative; background: #000; border-radius: var(--radius-md); overflow: hidden; }
+.live-wake img { display: block; width: 100%; max-height: 520px; object-fit: contain; }
+.live-wake-badge { position: absolute; left: 12px; top: 12px; display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.live-wake-badge small { display: block; font-size: 12px; opacity: 0.85; }
+.live-wake-spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: live-wake-spin 0.9s linear infinite; flex: none; }
+@keyframes live-wake-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .live-wake-spinner { animation: none; } }
