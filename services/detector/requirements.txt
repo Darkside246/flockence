@@ -3,3 +3,6 @@
 fastapi==0.115.12
 uvicorn==0.34.2
 rfdetr==1.12.1
+# Training only (scripts/train-bird-detector.py with Chicks4FreeID): reading its parquet files and downloading it.
+pyarrow
+huggingface_hub[cli]
