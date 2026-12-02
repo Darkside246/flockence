@@ -239,6 +239,45 @@ try {
   assert.equal((await signedRequest(ids[0], validBody)).status, 409);
   assert.equal((await signedRequest(ids[1], validBody)).status, 400);
   assert.equal((await signedRequest(ids[1], penBody(ids[1], "Other farm pen"))).status, 401);
+
+  // Oriya insights (AgriData 1d) and early warnings for WhatsApp: the same signed link, replay and farm rules.
+  const signedTo = (path, farmId, body, key = secret) => {
+    const raw = JSON.stringify(body), now = Math.floor(Date.now() / 1000);
+    return fetch(origin + "/api/integrations/oriya/" + path, {
+      method: "POST", body: raw, headers: {
+        "Content-Type": "application/json", "X-Flockence-Farm": farmId, "X-Oriya-Timestamp": String(now),
+        "X-Oriya-Signature": signOriyaBody(key, now, raw),
+      },
+    });
+  };
+  const insightsBody = { purpose: "flockence.farm-insights.v1", farmId: ids[0], requestId: "oriya-" + randomUUID() };
+  const insights = await signedTo("insights", ids[0], insightsBody);
+  assert.equal(insights.status, 200, await insights.clone().text());
+  const insightJson = await insights.json();
+  assert.equal(insightJson.kind, "FARM_INSIGHTS");
+  assert.equal(insightJson.version, 1);
+  assert.ok(Array.isArray(insightJson.flocks));
+  assert.equal(typeof insightJson.formatted, "string");
+  assert.match(insights.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(insights.headers.get("cache-control") ?? "", /private/);
+  assert.equal((await signedTo("insights", ids[0], insightsBody)).status, 409, "a request id is accepted once");
+  assert.equal((await signedTo("insights", ids[0], { ...insightsBody, requestId: "oriya-" + randomUUID() }, "x".repeat(44))).status, 401, "a wrong key is refused");
+  assert.equal((await signedTo("insights", ids[1], { ...insightsBody, requestId: "oriya-" + randomUUID() })).status, 400, "the body must name the same farm as the header");
+  assert.equal((await signedTo("insights", ids[1], { ...insightsBody, farmId: ids[1], requestId: "oriya-" + randomUUID() })).status, 401, "farm B's link has its own key");
+  assert.equal((await signedTo("insights", ids[0], { ...insightsBody, requestId: "oriya-" + randomUUID(), flock: "No such flock" })).status, 404);
+  assert.equal((await signedTo("insights", ids[0], { ...insightsBody, requestId: "oriya-" + randomUUID(), purpose: "flockence.pen-report.v1" })).status, 400);
+  assert.equal((await signedTo("insights", ids[0], { ...insightsBody, requestId: "oriya-" + randomUUID(), extra: true })).status, 400, "unknown fields are refused");
+
+  const warningsBody = { purpose: "flockence.farm-warnings.v1", farmId: ids[0], requestId: "oriya-" + randomUUID(), sent: [] };
+  const warned = await signedTo("warnings", ids[0], warningsBody);
+  assert.equal(warned.status, 200, await warned.clone().text());
+  const warnJson = await warned.json();
+  assert.equal(warnJson.kind, "FARM_WARNINGS");
+  assert.ok(Array.isArray(warnJson.warnings));
+  assert.equal(warnJson.formatted === "", warnJson.warnings.length === 0, "the WhatsApp text is empty exactly when there is nothing new");
+  assert.equal((await signedTo("warnings", ids[0], warningsBody)).status, 409);
+  assert.equal((await signedTo("warnings", ids[0], { ...warningsBody, requestId: "oriya-" + randomUUID(), sent: ["not an id"] })).status, 400);
+  assert.equal((await signedTo("warnings", ids[1], { ...warningsBody, farmId: ids[1], requestId: "oriya-" + randomUUID() })).status, 401);
   const videoInspect = (camera, consent = true) => {
     const form = new FormData();
     form.set("camera", camera);

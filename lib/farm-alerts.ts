@@ -5,7 +5,8 @@ import { accountPreferences } from "@/lib/account-preferences";
 import { farmBriefingToday } from "@/lib/farm-briefing";
 import { farmLocal } from "@/lib/vision-daily-report";
 import { sendFarmAlertEmail } from "@/lib/mail";
-import { farmAlertEmail, planFarmAlerts, type FarmAlertState } from "@/lib/farm-alert-rules.mjs";
+import { farmAlertEmail, planFarmAlerts, warningItems, type FarmAlertState } from "@/lib/farm-alert-rules.mjs";
+import { farmWarnings } from "@/lib/flock-cycle";
 
 /**
  * Farm alert emails from the farm's own records (lib/farm-alert-rules.mjs has the rules). Runs from the automatic round
@@ -37,7 +38,10 @@ export async function runFarmAlerts(now: Date, send = sendFarmAlertEmail): Promi
   const local = farmLocal(now);
   const today = parseCalendarDate(local.date);
   if (!today) return null;
-  const items = await farmBriefingToday(farmId, today);
+  // The briefing, plus early warnings from the daily records (water, losses, feed, heat). A warning that cannot be
+  // worked out this round never stops the rest of the email.
+  const warnings = await farmWarnings(now).catch(() => []);
+  const items = [...await farmBriefingToday(farmId, today), ...warningItems(warnings, local.date)];
   const plan = planFarmAlerts(items, await loadState(), local, now.getTime());
   if (!plan.send) { await saveState(plan.state); return null; }
 
