@@ -11,6 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from clip_archive import ClipArchive, transfer_url
 
 
+async def no_v4(blink, url):
+    return None
+
+
 class ArchiveTests(unittest.IsolatedAsyncioTestCase):
     async def test_copies_only_opted_in_clips_once_and_enforces_retention(self):
         now = datetime.now(timezone.utc)
@@ -39,6 +43,7 @@ class ArchiveTests(unittest.IsolatedAsyncioTestCase):
         with TemporaryDirectory() as directory:
             archive = ClipArchive(Path(directory), {"Pen 1"}, days=8)
             transport = SimpleNamespace(stream_clip=stream)
+            archive.post = no_v4  # Blink's v4 list unavailable: the old list is used
             await archive.sync(blink, transport)
             await archive.sync(blink, transport)
             self.assertEqual(fetched, ["https://rest.immedia-semi.com/api/v1/clips/123"])
@@ -75,6 +80,7 @@ class ArchiveTests(unittest.IsolatedAsyncioTestCase):
         with TemporaryDirectory() as directory:
             archive = ClipArchive(Path(directory), {"Pen 1"}, days=8, keep=3)
             transport = SimpleNamespace(stream_clip=stream)
+            archive.post = no_v4  # Blink's v4 list unavailable: the old list is used
             # Five clips, plus newer ones from a camera that is not archived: only the newest three of Pen 1 are copied.
             listed[:] = [clip(1, 50), clip(2, 40), clip(3, 30), clip(4, 20), clip(5, 10), clip(90, 1, "Pen 2"), clip(91, 2, "Pen 2")]
             await archive.sync(blink, transport)

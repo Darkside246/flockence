@@ -9,8 +9,11 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from cloud_clips import cloud_clips
+
 ID = re.compile(r"^[a-f0-9]{64}$")
-SAFE_PATH = re.compile(r"/api/[A-Za-z0-9_./-]{1,400}")
+# Blink's newer clip list links can carry a signed query string; the host is always the signed-in Blink host.
+SAFE_PATH = re.compile(r"/api/[A-Za-z0-9_./~-]{1,400}(\?[A-Za-z0-9_.~=&%+-]{0,1000})?")
 MAX_CLIP = 48 * 1024 * 1024
 DEFAULT_KEEP_CLIPS = 20
 
@@ -43,6 +46,8 @@ class ClipArchive:
         self.quota = quota
         # A rolling window (owner, 2 Dec 2026): only the newest `keep` clips are kept; each new clip pushes out the oldest.
         self.keep = keep
+        # The HTTP POST used for Blink's v4 clip list (cloud_clips.py); None means blinkpy's own. Tests replace it.
+        self.post = None
 
     def rows(self, cutoff=None):
         rows = []
@@ -161,7 +166,7 @@ class ClipArchive:
         now = datetime.now(timezone.utc)
         used = self.prune(now)
         since = now - timedelta(days=min(self.days, 7))
-        clips = await blink.get_videos_metadata(since=since.isoformat(), stop=5)
+        clips = await cloud_clips(blink, since.timestamp(), pages=2, post=self.post)
         dated = []
         for clip in clips:
             if not isinstance(clip, dict) or clip.get("device_name") not in self.cameras:
