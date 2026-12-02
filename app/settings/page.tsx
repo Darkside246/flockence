@@ -8,6 +8,7 @@ import { FarmLocationPicker } from "@/components/farm-location-picker";
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { SettingsCameraProviders } from "@/components/settings-camera-providers";
+import { DashboardCameraPicker } from "@/components/dashboard-camera-picker";
 import { SensorAccounts } from "@/components/sensor-accounts";
 import { SensorLayout } from "@/components/sensor-layout";
 import { FarmDeletionCard } from "@/components/farm-deletion-card";
@@ -204,7 +205,7 @@ export default function SettingsPage() {
       {section === "devices" && editable && <SensorAccounts />}
       {section === "devices" && editable && <SensorLayout />}
 
-      {section === "cameras" && <SettingsCameraProviders />}
+      {section === "cameras" && <><SettingsCameraProviders /><DashboardCameraPicker /></>}
 
       {section === "email" && <SettingsEmailTemplates />}
 
