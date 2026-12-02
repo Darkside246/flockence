@@ -517,3 +517,34 @@
 @media (max-width: 700px) { .fcy-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fcy-grid { grid-template-columns: minmax(0, 1fr); } }
 .fcy .mv-off { color: var(--status-warning); font-weight: 700; }
 .fcy .fd-total th, .fcy .fd-total td { font-weight: 800; }
+
+/* Settings → Devices → Sensors and pens. */
+.sensor-show { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; padding: 0; border: 0; }
+.sensor-show legend { font-weight: 700; margin-bottom: 6px; }
+.sensor-show label { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
+.sensor-layout-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sensor-layout-table th, .sensor-layout-table td { padding: 8px; border-bottom: 1px solid var(--ds-border); text-align: left; vertical-align: top; }
+.sensor-layout-table input[type="number"] { width: 6.5em; min-height: 38px; }
+.sensor-layout-table select { min-height: 38px; max-width: 14em; }
+.sensor-layout-table input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ds-accent); }
+.sensor-layout-table tr.is-alert td { background: var(--ds-accent-soft); }
+.sensor-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.sensor-limits label { display: grid; gap: 6px; margin: 0; }
+.sensor-events { margin-top: 12px; font-size: 14px; }
+.sensor-events ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+@media (max-width: 720px) { .sensor-limits { grid-template-columns: minmax(0, 1fr); } }
+
+/* Dashboard: pen sensor tiles under the cameras. */
+.sensor-board { margin-top: 16px; }
+.sensor-board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.sensor-board-head h3 { margin: 0; }
+.sensor-board-head a { font-size: 13px; }
+.sensor-board ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.sensor-tile { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.sensor-tile-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sensor-tile-sub { font-size: 12px; color: var(--ds-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sensor-tile-value { display: flex; gap: 10px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.sensor-tile-value strong { font-size: 22px; }
+.sensor-tile.is-hot { border-color: var(--status-danger, #c2410c); }
+.sensor-tile.is-cold { border-color: var(--status-info, #2563eb); }
+.sensor-tile.is-stale { opacity: 0.7; }

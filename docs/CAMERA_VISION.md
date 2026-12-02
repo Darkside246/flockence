@@ -398,3 +398,37 @@ Farm Vision check the scheduled cameras more often then, and makes each of those
   - The camera's last result records that it was a heat check.
 - **Off by default.** Each check is a paid analysis and wakes a Blink camera, which uses its battery; the settings show
   roughly how many extra checks the hot hours add.
+
+## Temperature-triggered camera checks and clips
+
+Settings → Devices → **Sensors and pens** lists every thermometer Flockence has heard from (Govee, SensorPush,
+SwitchBot or the readings API). For each one the owner can:
+
+- tick whether the dashboard's **Pen sensors** card shows it (and whether temperature and/or humidity are shown);
+- put it in a **pen**;
+- set **Too hot °C** and **Too cold °C** (only once it has a pen), and whether the camera should **record a clip**.
+
+Every 10 minutes (`flockence-vision-rounds.timer`), straight after the sensors are read, `lib/sensor-triggers.ts`
+looks at readings no older than 20 minutes. A pen past its limit gets:
+
+1. a Farm Vision check of that pen's own camera(s) (at most two), focused on heat or cold stress, shared with Oriya
+   (which sends the WhatsApp alert);
+2. then, if ticked, a **record clip** request to each Blink camera (`POST /cameras/{name}/record` on the camera
+   service, the same as the Blink app's record button). The clip lasts as long as that camera's clip length in the
+   Blink app. It is collected with the other Blink clips, and kept in Flockence only if the camera is listed in
+   `BLINK_ARCHIVE_CAMERAS` on the camera service. Wyze and network cameras cannot be told to record; they get the
+   picture check only.
+
+One trigger per pen per round; a cooldown per pen and direction (15 minutes to 4 hours, default 30) and a daily limit
+(default 12) stop a long hot spell from repeating. The camera service also refuses a second record request for the
+same camera within a minute. Nothing is woken when cameras are switched off, when the person who saved the limits
+has turned picture analysis off, or when the month's Vision budget is spent; the event is still listed in Settings
+with the reason.
+
+Updating the camera service (it runs from its own copy, not the website's release directory):
+
+```bash
+dir=$(systemctl show flockence-blink.service -p WorkingDirectory --value)
+sudo install -m 0644 -o flockence -g flockence /opt/flockence-release-<short>/app/services/blink/app.py "$dir/app.py"
+sudo systemctl restart flockence-blink.service
+```
