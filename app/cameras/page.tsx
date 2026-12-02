@@ -76,7 +76,7 @@ function LiveView({ camera, source, ffmpeg }: { camera: string; source: "blink" 
     let startAccepted = false;
 
     setState("starting");
-    setMessage("Waking the camera… this can take 10–20 seconds.");
+    setMessage(source === "blink" ? "Waking the camera… Blink cameras usually take 5 to 15 seconds. Its last picture is shown meanwhile." : "Connecting to the camera…");
     try {
       // Do not abort the start request itself: the server may already have
       // started FFmpeg. Invalidate the run and send stop if the user cancels.
@@ -122,9 +122,9 @@ function LiveView({ camera, source, ffmpeg }: { camera: string; source: "blink" 
       const el = video.current;
       if (!el) throw new Error("The video player is no longer available.");
       if (Hls.isSupported()) {
-        // Play about 6 s behind live (3 pieces of 2 s) so a slow moment from Blink's relay does not freeze the
+        // Play about 3 s behind live (3 pieces of 1 s) so a slow moment from Blink's relay does not freeze the
         // picture; catch up gently instead of jumping. Recover from network and decoding hiccups instead of stopping.
-        const h = new Hls({ liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 8, maxLiveSyncPlaybackRate: 1.15, backBufferLength: 10, maxBufferHole: 1 });
+        const h = new Hls({ liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 10, maxLiveSyncPlaybackRate: 1.15, backBufferLength: 10, maxBufferHole: 1 });
         let recoveries = 0;
         h.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal || recoveries >= 5) return;
@@ -173,6 +173,11 @@ function LiveView({ camera, source, ffmpeg }: { camera: string; source: "blink" 
     {!ffmpeg && <p role="alert">ffmpeg is not installed on the camera service, so live video is unavailable. Still images and recordings still work.</p>}
     {message && <p role={state === "failed" ? "alert" : "status"}>{message}</p>}
     <video ref={video} controls playsInline style={{ width: "100%", maxHeight: 520, background: "#000", display: state === "playing" ? "block" : "none" }} />
+    {state === "starting" && !near && (
+      // The camera's last picture (from Blink's cloud, so it does not wake the camera twice) while live video starts.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={api(`cameras/${enc(camera)}/snapshot`)} alt={`Last picture from ${camera} while live video starts`} style={{ width: "100%", maxHeight: 520, objectFit: "contain", background: "#000", opacity: 0.75 }} />
+    )}
     {near && state !== "playing" && (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={api(`cameras/${enc(camera)}/snapshot?fresh=true&t=${tick}`)} alt={`Latest picture from ${camera}`} style={{ width: "100%" }} />
