@@ -125,9 +125,11 @@ async function mutate(request: Request, ctx: Ctx, method: "POST" | "DELETE", own
       } as RequestInit, 15 * 60_000));
     }
     const body = method === "POST" && owner ? await request.text() : undefined;
+    // Live start may ask Blink again while the camera finishes its previous session (camera service retries), so it
+    // gets more time than other calls before the website gives up.
     return relay(await blinkFetch(`/${segments.map(encodeURIComponent).join("/")}`, {
       method, body, headers: body !== undefined ? { "content-type": "application/json" } : {},
-    }));
+    }, live?.[2] === "start" ? 90_000 : undefined));
   } catch {
     return notRunning();
   }
