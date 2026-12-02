@@ -168,7 +168,7 @@ export default function SettingsPage() {
           </label>)}
         </fieldset>
         {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save operating costs"}</button>}
-        <p><Link className="action" href="/pens">Pen records and configuration</Link></p>
+        <p><Link className="action" href="/housing">Houses and pens</Link></p>
       </form>
       <form className="section card form" onSubmit={(event) => save(event, ["default_bag_kg", "feed_record_method", "feed_low_days", "default_breed"])}>
         <h2>Feed defaults</h2>
