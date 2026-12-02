@@ -425,10 +425,18 @@ same camera within a minute. Nothing is woken when cameras are switched off, whe
 has turned picture analysis off, or when the month's Vision budget is spent; the event is still listed in Settings
 with the reason.
 
-Updating the camera service (it runs from its own copy, not the website's release directory):
+Updating the camera service (it runs from its own copy, not the website's release directory). Copy **every**
+`services/blink/*.py` file from the new release, never `app.py` alone: `app.py` imports the other modules
+(`video_sample.py`, `clip_frames.py`, …), and an older copy without them fails to start with `ModuleNotFoundError`
+(this happened on 2 December 2026). `flockadmin` cannot list the service folder, so the backup glob runs inside
+`sudo sh -c`. Python packages only need reinstalling if `services/blink/requirements.txt` changed.
 
 ```bash
-dir=$(systemctl show flockence-blink.service -p WorkingDirectory --value)
-sudo install -m 0644 -o flockence -g flockence /opt/flockence-release-<short>/app/services/blink/app.py "$dir/app.py"
-sudo systemctl restart flockence-blink.service
+dir=$(systemctl show flockence-blink.service -p WorkingDirectory --value); echo "camera service: $dir"
+sudo sh -c 'mkdir -p "$1/../backup-$2" && cp -p "$1"/*.py "$1/../backup-$2/"' _ "$dir" <short>
+sudo install -m 0644 -o flockence -g flockence /opt/flockence-release-<short>/app/services/blink/*.py "$dir/"
+sudo systemctl reset-failed flockence-blink.service; sudo systemctl restart flockence-blink.service
+sleep 8; systemctl is-active flockence-blink.service; sudo journalctl -u flockence-blink.service --no-pager -n 5
 ```
+
+Undo: `sudo sh -c 'cp -p "$1/../backup-$2"/*.py "$1/"' _ "$dir" <short>` and restart the service.
