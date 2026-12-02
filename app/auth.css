@@ -7,3 +7,10 @@
 .partner-notes { margin: 4px 0 0; padding-left: 18px; color: var(--muted, #5b6470); font-size: 13px; line-height: 1.5; }
 p.partner-notes { padding-left: 0; }
 .partner-notes li + li { margin-top: 4px; }
+
+/* The security check: Google's wide, slim box (304 x 78) rather than the tall compact square. On very narrow phones it
+   is scaled down to fit instead of overflowing the form. */
+.auth-captcha { width: 304px; max-width: 100%; height: 78px; }
+@media (max-width: 360px) {
+  .auth-captcha { transform: scale(0.9); transform-origin: left top; height: 70px; }
+}

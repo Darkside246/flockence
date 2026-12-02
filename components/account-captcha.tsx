@@ -9,7 +9,7 @@ type Recaptcha = {
   execute?: (siteKey: string, options: { action: CaptchaAction }) => Promise<string>;
   render: (element: HTMLElement, options: {
     sitekey: string;
-    size: "compact";
+    size: "normal";
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": () => void;
@@ -44,7 +44,7 @@ export function useAccountCaptcha(siteKey: string | null, mode: CaptchaMode, act
     try {
       captchaWidget.current = widget.render(captchaElement.current, {
         sitekey: siteKey ?? "",
-        size: "compact",
+        size: "normal",
         callback: (response) => { setCaptchaToken(response); setCaptchaError(""); },
         "expired-callback": () => setCaptchaToken(""),
         "error-callback": captchaUnavailable,
@@ -100,7 +100,7 @@ export function useAccountCaptcha(siteKey: string | null, mode: CaptchaMode, act
   const renderParam = mode === "v3" ? encodeURIComponent(siteKey ?? "") : "explicit";
   const widget = siteKey === null ? null : <>
     {siteKey && <>
-      {mode === "v2" && <div ref={captchaElement} />}
+      {mode === "v2" && <div className="auth-captcha" ref={captchaElement} />}
       <Script src={`https://www.google.com/recaptcha/api.js?render=${renderParam}`} onReady={waitForCaptcha} onError={captchaUnavailable} />
     </>}
     {(!siteKey || captchaError) && <p className="auth-message auth-error" role="alert">{captchaError || "Account security check is temporarily unavailable."}</p>}
