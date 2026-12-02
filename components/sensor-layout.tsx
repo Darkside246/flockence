@@ -32,6 +32,17 @@ export function SensorLayout() {
     setShow(d.layout.show); setCooldown(String(d.layout.cooldownMinutes)); setDaily(String(d.layout.dailyLimit));
   };
   useEffect(() => { send("GET").then(load).catch((e) => setError(e.message)); }, []);
+  const [reading, setReading] = useState(false);
+  async function readNow() {
+    setReading(true); setError(""); setMsg("");
+    try {
+      const r = await fetch("/api/sensor-layout", { method: "POST", cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "The sensors could not be read.");
+      load(await send("GET"));
+      setMsg(d.stored ? "Sensors read just now." : "Read, but no newer values yet: sensors upload to their cloud every few minutes.");
+    } catch (e) { setError(e instanceof Error ? e.message : "The sensors could not be read."); } finally { setReading(false); }
+  }
   const set = (name: string, patch: Partial<Row>) => { setRows((r) => ({ ...r, [name]: { ...r[name], ...patch } })); setMsg(""); };
 
   async function save() {
@@ -77,7 +88,8 @@ export function SensorLayout() {
         <label>At most, per day<select value={daily} onChange={(e) => setDaily(e.target.value)}>{[4, 8, 12, 24, 48].map((n) => <option key={n} value={n}>{n} camera wake-ups</option>)}</select></label>
       </div>
       <p className="muted">The clip lasts as long as the camera&apos;s clip length in the Blink app (for 20 seconds, set 20 seconds there). Only Blink cameras can record on request; other cameras get a picture check. Clips appear under Cameras → Recordings when the camera is in the farm&apos;s clip archive.{!data.camerasOn && " Cameras are switched off on this server, so limits are recorded but no camera is woken."}</p>
-      <div className="actions"><button type="button" className="button button-primary" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save sensors and limits"}</button>{msg && <span className="sensor-ok" role="status">{msg}</span>}</div>
+      <p className="muted">When readings are taken: every 10 minutes with the camera round, again just before each camera picture (so the picture and the pen&apos;s readings belong together), and whenever you press <strong>Read now</strong> (at most once a minute). Opening this page does not read them. A sensor sends its values to its own cloud every few minutes, so &quot;now&quot; is that sensor&apos;s latest upload; the time shown is when Flockence received it.</p>
+      <div className="actions"><button type="button" className="button button-primary" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save sensors and limits"}</button><button type="button" className="button" disabled={reading} onClick={() => void readNow()}>{reading ? "Reading…" : "Read now"}</button>{msg && <span className="sensor-ok" role="status">{msg}</span>}</div>
       {data.events.length > 0 && <details className="sensor-events"><summary>Recent temperature alerts ({data.events.length})</summary>
         <ul>{data.events.map((e) => <li key={e.at + e.sensor}><strong>{new Date(e.at).toLocaleString()}</strong>: {e.penName ?? "A pen"} {e.status === "HIGH" ? "too hot" : "too cold"}, {e.temperatureC} °C (limit {e.limitC} °C, {e.sensor}). {e.checked ? `${e.checked} camera check${e.checked === 1 ? "" : "s"}` : "No camera check"}{e.recorded ? `, ${e.recorded} clip${e.recorded === 1 ? "" : "s"} recording` : ""}.{e.note ? ` ${e.note}` : ""}</li>)}</ul>
       </details>}

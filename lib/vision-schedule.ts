@@ -6,6 +6,8 @@ import { currentFarmId, runAsFarm, runUnscoped } from "@/lib/farm-scope";
 import { runRecordingChecks } from "@/lib/vision-recordings";
 import { accountPreferences } from "@/lib/account-preferences";
 import { assignedCameraPen } from "@/lib/vision-camera-pens";
+import { pollSensorAccounts } from "@/lib/sensor-accounts";
+import { penConditions } from "@/lib/sensor-triggers";
 import { visionCameras, visionCamerasEnabled, visionLiveEnabled } from "@/lib/vision-camera";
 import { AUTOMATIC_MEDIA_PREFIX, runVisionInspection, visionStorageDir } from "@/lib/vision-inspection";
 import { shareInspectionWithOriya } from "@/lib/vision-oriya";
@@ -142,15 +144,21 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
           state.cameras[entry.name] = recordAttempt(state.cameras[entry.name], now, { ok: false, error: "The camera was not found. It may be offline or renamed." });
           continue;
         }
-        if (!(await assignedCameraPen(camera))) {
+        const pen = await assignedCameraPen(camera);
+        if (!pen) {
           state.cameras[entry.name] = recordAttempt(state.cameras[entry.name], now, { ok: false, error: "Assign this camera to a pen on the Farm Vision page." });
           continue;
         }
+        // Readings and picture together: read the sensors again if the last read is over a minute old, then tell the
+        // check what this pen's sensors read at the moment of the picture.
+        await pollSensorAccounts(false, new Date(), 1).catch(() => 0);
+        const conditions = await penConditions(pen.id).catch(() => null);
+        const focus = [heat.active ? heatFocus(heat) : null, conditions].filter(Boolean).join(" ");
         state.runsToday += 1;
         const result = await runVisionInspection({
           category: entry.category as never, batchId: null, notes: "", camera,
           video: entry.mode === "video" && visionLiveEnabled(), automatic: true,
-          ...(heat.active ? { focus: heatFocus(heat) } : {}),
+          ...(focus ? { focus } : {}),
         }).catch(() => ({ ok: false as const, status: 500, error: "The inspection failed unexpectedly." }));
         const line = recordAttempt(state.cameras[entry.name], new Date(), result.ok
           ? { ok: true, summary: result.analysis.summary, observationId: result.observation.id, severity: result.observation.severity }

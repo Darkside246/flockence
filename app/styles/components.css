@@ -553,3 +553,5 @@
 .sensor-brand-pick { display: grid; gap: 6px; max-width: 360px; margin: 0 0 12px; }
 .sensor-brand-pick select { min-height: 42px; }
 .sensor-brand-pick + .sensor-meta { margin-bottom: 12px; }
+.sensor-board-tools { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.sensor-board-tools .button { min-height: 34px; padding-block: 4px; }
