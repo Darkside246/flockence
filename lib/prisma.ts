@@ -101,22 +101,37 @@ function tenantFacade(identity: PrismaClient, tenant: PrismaClient): PrismaClien
     return isUnscoped() ? null : currentFarmId();
   }
 
+  // Every farm transaction binds its farm and confirms it runs as the restricted role. The full check that every farm
+  // table has its active boundary policy reads the policy catalogue, so it runs at most once a minute per process
+  // (policies only change with a release, which restarts the app) instead of on every query.
+  let policiesVerifiedAt = 0;
+  const POLICY_RECHECK_MS = 60_000;
+
   function inTransaction<T>(farm: string | null, work: (tx: Tx) => Promise<T>, options?: TxOptions) {
     const db = farm === null ? identity : tenant;
     return db.$transaction(async (tx) => {
       if (farm !== null) {
-        const [bound] = await tx.$queryRaw<{ farm: string; role: string; active: number }[]>`
-          SELECT set_config('app.farm_id', ${farm}, true) AS farm, current_user::text AS role,
-            (
-              SELECT count(*)::int FROM pg_policies
-              WHERE schemaname = 'public' AND tablename::text IN (${Prisma.join(farmTables)})
-                AND policyname = 'flockence_farm_boundary' AND permissive = 'RESTRICTIVE'
-                AND 'flockence_tenant' = ANY(roles)
-                AND row_security_active(to_regclass(format('public.%I', tablename)))
-            ) AS active
-        `;
-        if (bound?.farm !== farm || bound.role !== "flockence_tenant" || bound.active !== farmTables.length) {
-          throw new FarmScopeError("FARM_DATABASE_RLS_REQUIRED");
+        if (Date.now() - policiesVerifiedAt > POLICY_RECHECK_MS) {
+          const [bound] = await tx.$queryRaw<{ farm: string; role: string; active: number }[]>`
+            SELECT set_config('app.farm_id', ${farm}, true) AS farm, current_user::text AS role,
+              (
+                SELECT count(*)::int FROM pg_policies
+                WHERE schemaname = 'public' AND tablename::text IN (${Prisma.join(farmTables)})
+                  AND policyname = 'flockence_farm_boundary' AND permissive = 'RESTRICTIVE'
+                  AND 'flockence_tenant' = ANY(roles)
+                  AND row_security_active(to_regclass(format('public.%I', tablename)))
+              ) AS active
+          `;
+          if (bound?.farm !== farm || bound.role !== "flockence_tenant" || bound.active !== farmTables.length) {
+            policiesVerifiedAt = 0;
+            throw new FarmScopeError("FARM_DATABASE_RLS_REQUIRED");
+          }
+          policiesVerifiedAt = Date.now();
+        } else {
+          const [bound] = await tx.$queryRaw<{ farm: string; role: string }[]>`
+            SELECT set_config('app.farm_id', ${farm}, true) AS farm, current_user::text AS role
+          `;
+          if (bound?.farm !== farm || bound.role !== "flockence_tenant") throw new FarmScopeError("FARM_DATABASE_RLS_REQUIRED");
         }
       }
       return transactions.run({ farm, client: tx }, () => work(tx));
@@ -220,7 +235,17 @@ function scopeLegacyTransactions(client: PrismaClient): PrismaClient {
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 const legacy = buildClient(base) as unknown as PrismaClient;
 const url = process.env.FARM_RLS_DATABASE_URL;
-const restricted = url ? buildClient(new PrismaClient({ datasourceUrl: url })) as unknown as PrismaClient : null;
+/** The restricted login wraps each query in its own short transaction, so it gets a larger pool than Prisma's default
+ * (CPUs x 2 + 1, only 5 on a 2-CPU server) unless the URL sets connection_limit itself. */
+function withPool(value: string) {
+  try {
+    const u = new URL(value);
+    if (!u.searchParams.has("connection_limit")) u.searchParams.set("connection_limit", "10");
+    if (!u.searchParams.has("pool_timeout")) u.searchParams.set("pool_timeout", "20");
+    return u.toString();
+  } catch { return value; }
+}
+const restricted = url ? buildClient(new PrismaClient({ datasourceUrl: withPool(url) })) as unknown as PrismaClient : null;
 
 export const prisma: PrismaClient = globalForPrisma.prisma ?? (restricted ? tenantFacade(legacy, restricted) : scopeLegacyTransactions(legacy));
 // Only the rate limiter uses this client. The table contains no farm records.
