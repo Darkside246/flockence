@@ -38,6 +38,7 @@ async function readSetting<T>(key: string): Promise<T | null> {
 }
 async function writeSetting(key: string, value: unknown) {
   const farmId = currentFarmId(), sealed = seal(value, secret());
+  if (key === CONNECTION) cameraListCache.delete(farmId);
   await prisma.setting.upsert({ where: { farmId_key: { farmId, key } }, create: { farmId, key, value: sealed }, update: { value: sealed } });
 }
 const dropSetting = (key: string) => prisma.setting.deleteMany({ where: { farmId: currentFarmId(), key } });
@@ -97,6 +98,7 @@ export async function finishWyzeSignIn(code: string): Promise<SignInResult> {
 }
 
 export async function disconnectWyze() {
+  cameraListCache.delete(currentFarmId());
   await dropSetting(CONNECTION);
   await dropSetting(PENDING);
 }
@@ -128,8 +130,25 @@ async function refreshed(stale: Connection): Promise<Connection | null> {
 }
 
 /** The farm's Wyze cameras with their latest cloud picture address; empty when not connected. */
+/**
+ * Wyze's camera list, kept for a minute per farm (one request in flight at a time). Every camera drop-down, the vision
+ * round and each Wyze picture used to ask Wyze's cloud afresh, which made pages wait on Wyze. A failure is not kept.
+ */
+const cameraListCache = new Map<string, { at: number; list: Promise<WyzeCloudCamera[]> }>();
+const CAMERA_LIST_MS = 60_000;
+
 export async function wyzeCloudCameras(): Promise<WyzeCloudCamera[]> {
   if (!wyzeCloudEnabled()) return [];
+  const farmId = currentFarmId();
+  const hit = cameraListCache.get(farmId);
+  if (hit && Date.now() - hit.at < CAMERA_LIST_MS) return hit.list;
+  const list = fetchWyzeCloudCameras();
+  cameraListCache.set(farmId, { at: Date.now(), list });
+  list.catch(() => { if (cameraListCache.get(farmId)?.list === list) cameraListCache.delete(farmId); });
+  return list;
+}
+
+async function fetchWyzeCloudCameras(): Promise<WyzeCloudCamera[]> {
   let connection = await readSetting<Connection>(CONNECTION);
   if (!connection) return [];
   for (let attempt = 0; attempt < 2; attempt++) {

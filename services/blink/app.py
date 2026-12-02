@@ -327,6 +327,10 @@ async def cameras():
     return out
 
 
+snapshot_cache: dict[str, tuple[str, float, bytes]] = {}
+SNAPSHOT_KEEP_SECONDS = 300
+
+
 @app.get("/cameras/{name}/snapshot")
 async def snapshot(name: str, fresh: bool = False):
     """Latest thumbnail, or take a new picture (wakes the camera, uses battery)."""
@@ -337,10 +341,19 @@ async def snapshot(name: str, fresh: bool = False):
         await cam.snap_picture()
         await asyncio.sleep(3)
         await _blink().refresh(force=True)
+    # The latest picture is kept until Blink reports a newer one (its thumbnail address changes) or for 5 minutes, so
+    # every page and drop-down showing the camera does not fetch the same picture from Blink's cloud again.
+    thumb = str(getattr(cam, "thumbnail", "") or "")
+    kept = snapshot_cache.get(name)
+    if not fresh and kept and thumb and kept[0] == thumb and time.monotonic() - kept[1] < SNAPSHOT_KEEP_SECONDS:
+        return Response(kept[2], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
     resp = await cam.get_media()
     if resp is None or resp.status != 200:
         raise HTTPException(502, "Blink returned no image")
-    return Response(await resp.read(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    data = await resp.read()
+    if thumb and len(data) <= 2 * 1024 * 1024:
+        snapshot_cache[name] = (thumb, time.monotonic(), data)
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 last_record_request: dict[str, float] = {}

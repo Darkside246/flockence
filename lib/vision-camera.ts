@@ -2,7 +2,7 @@ import { blinkConfigured, blinkFetch } from "@/lib/blink-sidecar";
 import { cameraViewRoles } from "@/lib/camera-guard";
 import type { FarmAccessRole } from "@/lib/current-user";
 import { boundedBody } from "@/lib/camera-gateway-http";
-import { wyzeCloudEnabled, wyzeCloudSnapshot, wyzeVisionCameras } from "@/lib/wyze-cloud";
+import { wyzeCloudCameras, wyzeCloudEnabled, wyzeCloudSnapshot, wyzeVisionCameras } from "@/lib/wyze-cloud";
 
 export const maxVisionImageBytes = 8 * 1024 * 1024;
 
@@ -27,8 +27,12 @@ export function validVisionCameraName(name: unknown): name is string {
 
 export async function visionCameras(): Promise<VisionCamera[]> {
   if (!visionCamerasEnabled()) return [];
-  const blink = blinkConfigured() ? await blinkVisionCameras() : [];
-  // Wyze cameras signed in through the farm's Wyze account (lib/wyze-cloud.ts). A Wyze outage never hides the others.
+  // Blink and Wyze are asked at the same time. Wyze cameras come from the farm's Wyze account (lib/wyze-cloud.ts, kept
+  // for a minute); a Wyze outage never hides the others.
+  const [blink] = await Promise.all([
+    blinkConfigured() ? blinkVisionCameras() : Promise.resolve([] as VisionCamera[]),
+    wyzeCloudEnabled() ? wyzeCloudCameras().catch(() => []) : Promise.resolve([]),
+  ]);
   const wyze = await wyzeVisionCameras(blink.map((c) => c.name)).catch(() => []);
   return [...blink, ...wyze];
 }
