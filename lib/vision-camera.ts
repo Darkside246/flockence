@@ -94,6 +94,20 @@ export async function recordedClipFrames(clip: { source: string; media: string }
   return frames;
 }
 
+/**
+ * Ask a Blink camera to record a clip now (the Blink app's record button). The clip length is the camera's own setting
+ * in the Blink app; the clip arrives with the farm's other Blink clips. Other cameras cannot be told to record.
+ */
+export async function recordCameraClip(camera: VisionCamera): Promise<{ recording: boolean; archived?: boolean; reason?: string }> {
+  if (camera.source !== "blink") return { recording: false, reason: camera.source === "rtsp" ? "This camera records continuously." : "Only Blink cameras can be told to record a clip." };
+  if (!blinkConfigured()) return { recording: false, reason: "The camera service is not set up." };
+  const response = await blinkFetch("/cameras/" + encodeURIComponent(camera.name) + "/record", { method: "POST" }, 30_000).catch(() => null);
+  if (!response) return { recording: false, reason: "The camera service did not answer." };
+  const data = await response.json().catch(() => null) as { archived?: unknown; detail?: unknown } | null;
+  if (!response.ok) return { recording: false, reason: typeof data?.detail === "string" ? data.detail.slice(0, 200) : `The camera service answered ${response.status}.` };
+  return { recording: true, archived: data?.archived === true };
+}
+
 export async function captureVisionVideoSample(camera: VisionCamera) {
   // Wyze cloud pictures are single stills; a video sample needs the camera service.
   if (camera.source === "wyze" || !blinkConfigured()) return null;

@@ -343,6 +343,37 @@ async def snapshot(name: str, fresh: bool = False):
     return Response(await resp.read(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
+last_record_request: dict[str, float] = {}
+RECORD_GAP_SECONDS = 60
+
+
+@app.post("/cameras/{name}/record")
+async def record_clip(name: str):
+    """Ask a Blink camera to record a clip now, the same as the record button in the Blink app (wakes the camera, uses
+    battery). The clip lasts as long as the camera's own clip length set in the Blink app. Flockence collects it with the
+    other Blink clips (clip_archive.py; the camera must be in BLINK_ARCHIVE_CAMERAS to be kept). At most one request per
+    camera a minute, so a burst of triggers cannot drain the battery or upset Blink."""
+    if rtsp.has(name):
+        raise HTTPException(409, "This camera records continuously; use its saved recordings.")
+    cam = _camera(name)
+    now = time.monotonic()
+    if now - last_record_request.get(name, -RECORD_GAP_SECONDS) < RECORD_GAP_SECONDS:
+        raise HTTPException(429, "A recording was requested for this camera less than a minute ago.")
+    last_record_request[name] = now
+    try:
+        response = await cam.record()
+    except Exception as exc:  # blinkpy raises on network or auth failures
+        raise HTTPException(502, "Blink did not start the recording.") from exc
+    if response is None or (isinstance(response, dict) and response.get("code") not in (None, 0) and not response.get("id")):
+        raise HTTPException(502, "Blink did not start the recording.")
+    try:
+        kept = configured_archive(archive_storage.root)
+        archived = bool(kept and name in kept.cameras)
+    except (ValueError, TypeError):
+        archived = False
+    return {"recording": True, "camera": name, "requestedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "archived": archived}
+
+
 @app.get("/blink/temperature-sample")
 async def temperature_sample():
     global last_temperature_sample
