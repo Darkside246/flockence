@@ -3,7 +3,7 @@ import { SETTINGS_ROLES } from "@/lib/farm-roles";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { saveLayout, sensorBoard, sensorSettings } from "@/lib/sensor-triggers";
+import { readSensorsNow, saveLayout, sensorBoard, sensorSettings } from "@/lib/sensor-triggers";
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -20,6 +20,20 @@ export async function GET(request: Request) {
   const access = await currentUserOrRoleResponse(request, SETTINGS_ROLES);
   if (access.response) return access.response;
   return NextResponse.json(await sensorSettings(), { headers });
+}
+
+/**
+ * Read now: every connected sensor account, straight away, for anyone on the farm. Once a minute per farm, because
+ * Govee and SensorPush limit how often their clouds may be asked (and a sensor only uploads every few minutes anyway).
+ */
+export async function POST(request: Request) {
+  const session = await currentUserOrResponse(request);
+  if (session.response) return session.response;
+  if (!isTrustedAppOrigin(request)) return NextResponse.json({ error: "Request origin is not allowed." }, { status: 403, headers });
+  const limit = await checkRateLimit("sensor-read:" + session.user.farmId, 1, 60_000);
+  if (!limit.allowed) return NextResponse.json({ error: `The sensors were read less than a minute ago. Try again in ${limit.retryAfterSeconds} s.` }, { status: 429, headers });
+  const result = await readSensorsNow();
+  return NextResponse.json({ ...result, board: await sensorBoard() }, { headers });
 }
 
 /** Save what is shown, each sensor's pen and limits, the cooldown and the daily limit. */

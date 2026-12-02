@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { pollSensorAccounts } from "@/lib/sensor-accounts";
 import { currentFarmId, runAsFarm, runUnscoped } from "@/lib/farm-scope";
 import { accountPreferences } from "@/lib/account-preferences";
 import { camerasWithPens } from "@/lib/vision-camera-pens";
@@ -101,6 +102,31 @@ export async function sensorBoard() {
       })
       .sort((a, b) => (a.pen ?? "~").localeCompare(b.pen ?? "~") || a.name.localeCompare(b.name)),
   };
+}
+
+/**
+ * What a camera capture is told about its pen's conditions: the latest reading of each sensor in that pen, if read in
+ * the last 15 minutes. Read just before the capture (see the vision round), so picture and readings belong together.
+ */
+export async function penConditions(penId: string, now = new Date()): Promise<string | null> {
+  const layout = await loadLayout();
+  const names = Object.entries(layout.sensors).filter(([, s]) => s.penId === penId).map(([name]) => name);
+  if (!names.length) return null;
+  const rows = await prisma.thermometerReading.findMany({
+    where: { farmId: currentFarmId(), sensor: { in: names }, readAt: { gte: new Date(now.getTime() - 15 * 60_000), lte: new Date(now.getTime() + 60_000) } },
+    orderBy: { readAt: "desc" }, distinct: ["sensor"], select: { sensor: true, readAt: true, temperatureC: true, humidityPercent: true },
+  });
+  if (!rows.length) return null;
+  const parts = rows.map((r) => {
+    const minutes = Math.max(0, Math.round((now.getTime() - r.readAt.getTime()) / 60_000));
+    return `${r.sensor} ${Number(r.temperatureC).toFixed(1)} °C${r.humidityPercent == null ? "" : `, ${Math.round(Number(r.humidityPercent))}% humidity`} (${minutes ? `${minutes} min` : "under a minute"} before this picture)`;
+  });
+  return `Pen sensor readings at the time of this picture: ${parts.join("; ")}. Say whether the birds' behaviour fits these conditions.`;
+}
+
+/** The Read now button: every connected sensor account, straight away (the route limits it to once a minute per farm). */
+export async function readSensorsNow() {
+  return { stored: await pollSensorAccounts(true).catch(() => 0) };
 }
 
 type Outcome = { checked: number; recorded: number; cameras: string[]; note: string | null };

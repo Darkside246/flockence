@@ -20,11 +20,13 @@ async function guard(request: Request, write: boolean) {
   return null;
 }
 
-/** The farm's sensor accounts and the latest reading of each sensor. Reads them first when 5 minutes have passed. */
+/**
+ * The farm's sensor accounts and the latest reading of each sensor. Opening Settings does not read the sensors: they
+ * are read on the 10-minute round (just before the camera captures) and with the Read now button.
+ */
 export async function GET(request: Request) {
   const refused = await guard(request, false);
   if (refused) return refused;
-  await pollSensorAccounts(false).catch(() => 0);
   return NextResponse.json({ accounts: await sensorAccountsStatus() }, { headers });
 }
 

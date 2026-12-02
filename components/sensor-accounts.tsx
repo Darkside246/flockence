@@ -25,17 +25,37 @@ const ago = (iso: string) => {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString();
 };
 
-/** Settings → Devices: connect the farm's Govee or SensorPush account, then tick which thermometers Flockence reads. */
+/**
+ * Settings → Devices: like the camera connections, choose the sensor brand first, then only that brand's sign-in (or,
+ * once connected, its sensors) is shown. Opens on the first connected brand, if any.
+ */
 export function SensorAccounts() {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { send("GET").then(d => setAccounts(d.accounts)).catch(e => setError(e.message)); }, []);
+  const [provider, setProvider] = useState<Provider | "">("");
+  useEffect(() => {
+    send("GET").then(d => {
+      setAccounts(d.accounts);
+      setProvider(p => p || (d.accounts.find(a => a.connected)?.provider ?? ""));
+    }).catch(e => setError(e.message));
+  }, []);
+  const chosen = accounts?.find(a => a.provider === provider) ?? null;
+  const connected = accounts?.filter(a => a.connected).map(a => BRANDS[a.provider].name) ?? [];
 
   return <section className="section card">
-    <div className="section-head"><div><div className="hero-kicker">Smart devices</div><h3>Thermometers and humidity sensors</h3><p>Connect your sensor account once. Flockence reads the sensors you tick about every 10 minutes and uses them in flock checks, Farm Vision and alerts.</p></div></div>
+    <div className="section-head"><div><div className="hero-kicker">Smart devices</div><h3>Thermometers and humidity sensors</h3><p>Choose your sensor brand to connect it, or to see and choose its sensors. Flockence reads them about every 10 minutes and uses them in flock checks, Farm Vision and alerts.</p></div></div>
     {error && <p className="notice" role="alert">{error}</p>}
     {!accounts && !error && <p className="muted" role="status">Loading your sensor accounts…</p>}
-    {accounts && <div className="sensor-accounts">{accounts.map(a => <AccountCard key={a.provider} account={a} onChange={setAccounts} />)}</div>}
+    {accounts && <>
+      <label className="sensor-brand-pick">Sensor brand
+        <select value={provider} onChange={e => setProvider(e.target.value as Provider | "")}>
+          <option value="">Select a brand</option>
+          {accounts.map(a => <option key={a.provider} value={a.provider}>{BRANDS[a.provider].name}{a.connected ? " (connected)" : ""}</option>)}
+        </select>
+      </label>
+      {connected.length > 0 && <p className="muted sensor-meta">Connected: {connected.join(" and ")}.</p>}
+      {chosen && <AccountCard key={chosen.provider} account={chosen} onChange={setAccounts} />}
+    </>}
     <p className="muted sensor-foot">Your key or password is kept encrypted for this farm and never shown again. Only Govee&apos;s and SensorPush&apos;s own servers are contacted.</p>
   </section>;
 }

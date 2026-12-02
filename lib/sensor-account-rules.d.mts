@@ -15,7 +15,7 @@ export function goveeStateRequest(sensor: { sku?: string; device?: string }, req
 export function sensorPushSensors(json: unknown): AccountSensor[];
 export function sensorPushReadings(json: unknown): Map<string, Reading & { readAt: Date }>;
 export function readingNames<T extends { name: string }>(sensors: T[], brand: string, taken?: string[]): T[];
-export function pollDue(lastPollAt: string | null | undefined, now?: number): boolean;
+export function pollDue(lastPollAt: string | null | undefined, now?: number, minutes?: number): boolean;
 export function maskEmail(email: string): string;
 export function seal(value: unknown, authSecret: string): string;
 export function unseal(sealed: string, authSecret: string): unknown;

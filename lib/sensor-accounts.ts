@@ -167,12 +167,15 @@ export async function sensorAccountsStatus() {
 
 // ---- Reading ----
 
-/** Reads this farm's ticked sensors, at most every 5 minutes (or now, when forced). Failures are recorded, never thrown. */
-export async function pollSensorAccounts(force = false, now = new Date()) {
+/**
+ * Reads this farm's ticked sensors: on the 10-minute round, again just before each camera capture if the last read is
+ * over a minute old (minMinutes 1), or now when forced (the Read now button). Failures are recorded, never thrown.
+ */
+export async function pollSensorAccounts(force = false, now = new Date(), minMinutes?: number) {
   let stored = 0;
   for (const provider of ["GOVEE", "SENSORPUSH"] as Provider[]) {
     const c = await read(provider);
-    if (!c || (!force && !pollDue(c.lastPollAt, now.getTime()))) continue;
+    if (!c || (!force && !pollDue(c.lastPollAt, now.getTime(), minMinutes))) continue;
     const ticked = c.sensors.filter((s) => s.on);
     c.lastPollAt = now.toISOString();
     try {

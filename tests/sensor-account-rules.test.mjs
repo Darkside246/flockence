@@ -56,6 +56,9 @@ test("keys, emails, polling and the encrypted store", () => {
   assert.equal(pollDue(null, now), true);
   assert.equal(pollDue("2026-11-30T09:57:00Z", now), false);
   assert.equal(pollDue("2026-11-30T09:54:00Z", now), true);
+  // Just before a camera capture, a read more than a minute old is refreshed.
+  assert.equal(pollDue("2026-11-30T09:58:30Z", now, 1), true);
+  assert.equal(pollDue("2026-11-30T09:59:30Z", now, 1), false);
   const secret = "x".repeat(40);
   const box = seal({ apiKey: "k" }, secret);
   assert.ok(!box.includes("apiKey"));

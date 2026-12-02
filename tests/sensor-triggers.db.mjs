@@ -71,6 +71,15 @@ test("the dashboard shows only ticked sensors and only the chosen measures", asy
   await runAsFarm(farmB, async () => assert.deepEqual((await triggers.sensorBoard()).sensors, [], "another farm sees none of these readings"));
 });
 
+test("a camera capture is told its own pen's readings, and nothing for a pen without sensors", async () => {
+  await runAsFarm(farmA, async () => {
+    const text = await triggers.penConditions(penA);
+    assert.match(text, /House 1 34\.2 °C, 61% humidity/);
+    assert.doesNotMatch(text, /Store/, "Store is not in this pen");
+    assert.equal(await triggers.penConditions("no-such-pen"), null);
+  });
+});
+
 test("a hot pen is recorded once per cooldown; with cameras off, nothing is woken and the reason is kept", async () => {
   const now = new Date();
   const first = await runAsFarm(farmA, () => triggers.runSensorTriggers(now));
