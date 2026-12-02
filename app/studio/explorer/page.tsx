@@ -130,7 +130,7 @@ function Explorer() {
               <div className="st-query-row" style={{ marginTop: 12, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
                 {meta.dimensions.map((d) => <fieldset key={d.id} className="st-field" style={{ border: 0, padding: 0, margin: 0 }}>
                   <legend style={{ color: "var(--st-text-2)", fontSize: 12, fontWeight: 550, marginBottom: 6, display: "flex", justifyContent: "space-between", width: "100%" }}>{d.name}
-                    <span><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => ({ ...f, [d.id]: [...d.values] }))}>All</button><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => { const n = { ...f }; delete n[d.id]; return n; })}>Clear</button></span></legend>
+                    <span style={{ display: "inline-flex", gap: 6 }}><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => ({ ...f, [d.id]: [...d.values] }))}>All</button><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => { const n = { ...f }; delete n[d.id]; return n; })}>Clear</button></span></legend>
                   <div className="st-checks">{d.values.map((v) => <label key={v}><input type="checkbox" checked={Boolean(filters[d.id]?.includes(v))} onChange={() => toggle(d.id, v)} />{v}</label>)}</div>
                 </fieldset>)}
               </div>

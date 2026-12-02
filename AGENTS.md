@@ -13,3 +13,8 @@
 - Preserve existing farm data, secrets, memberships and permissions. A visual change does not authorize unrelated schema, database or service-configuration changes.
 
 The README's **Live environment and working agreement** is the current operational reference. Windows/local setup notes in the November 1 handoff are historical and are superseded for this installation.
+
+## Performance — owner standing rule, 2 December 2026
+
+- Every build follows `docs/PERFORMANCE_PRINCIPLES.md`. In short: measure first; caches are always keyed by farm and never shared between farms or users; show the old value and refresh in the background; load heavy parts only when needed; never trade security, farm isolation, accuracy or existing design for speed.
+- Button rows always have a gap between buttons (`ds-actions`/`actions`, or a flex row with `gap`).
