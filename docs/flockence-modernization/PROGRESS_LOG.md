@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 3c, continued)
+**Phase:** 3c
+**Task:** Check the coded Ross values against the Ross Broiler Management Handbook 2025
+**Status:** Checked; owner decisions needed
+**What was done:** with the owner's OK, the handbook PDF was downloaded from Aviagen (17.3 MB) and read locally. It is not stored in the repository. Every Ross value in code was compared, with the page and table recorded in REFERENCE_VALUES.md.
+**Result:**
+- Stocking ceilings 30/25/18 kg/m² match the hot-climate table (p. 98).
+- Nipples 12/9 per nipple match Table 5.4.
+- Bell drinkers: the code uses 90 birds each; Ross says 125 (Table 5.6).
+- Feeder pans 45–65 fall inside Ross's 45–80 (Table 5.8).
+- The temperature table values match Ross Table 2.4, but Ross keys them by body weight and 50 % RH after day 3; the code keys them by age at 60–70 % RH.
+**Owner direction (2026-12-03):** Flockence is for the Caribbean first. Hot-climate figures take priority. This raised KI-17: a 20 °C house target cannot be reached in open-sided tropical houses.
+**Not changed:** no value in the code. Corrections are versioned changes (§20) after the owner's decisions.
+**Approval required:** KI-06 (bell drinker figure) and KI-17 (temperature advice for open-sided tropical houses).
+
+---
+
 **Date and time:** 2026-12-03 (session 3)
 **Phase:** 3c (reference provenance, KI-06)
 **Task:** Check the editions of breed and husbandry targets in code
