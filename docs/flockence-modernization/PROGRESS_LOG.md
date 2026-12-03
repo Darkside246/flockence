@@ -4,6 +4,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 2)
+**Phase:** 4d (acceptance tests)
+**Task:** Directive §68 duplicate submission and §69 historical correction, against a real database
+**Status:** Implemented, pending verification (CI)
+**What was discovered:** retry protection already exists on every route the test covers: losses and feed use (`submissionId`), sales (`externalId`), offline expenses (`offline` id, app origin only). Corrections of losses (`PATCH /api/mortality`) already need an owner or manager, a reason, set `correctedAt` and write an audit entry with the before and after figures. Online expenses entered without an offline id have no retry key (noted in KNOWN_ISSUES as KI-12).
+**What was changed:** `tests/duplicate-submission.db.mjs` (§68) and `tests/historical-correction.db.mjs` (§69), both calling the app's route handlers with a real session; both added to the CI "Farm isolation and transaction checks" steps. No application code changed.
+**Files affected:** the two tests, `.github/workflows/ci.yml`, this log, TEST_RESULTS, KNOWN_ISSUES.
+**Existing functionality preserved:** yes; tests only.
+**Duplicate entry eliminated:** none (verification).
+**Mathematical or data-integrity impact:** proves one effect per retried loss, feed entry, sale and offline expense, and that a past correction moves today's and the earlier period's live birds together while the original stays in the audit trail.
+**Tests performed:** syntax check locally; DB tests run in CI only.
+**Approval required:** Yes, for merging this PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)

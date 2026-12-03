@@ -2,6 +2,13 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/4d-duplicates-corrections` (base `modernization/phase-0-foundation` 3af8b4c)
+
+| Check | Where | Result |
+|---|---|---|
+| `tests/duplicate-submission.db.mjs` (§68: loss, feed use, sale, offline expense each sent twice) | GitHub Actions CI | see the PR |
+| `tests/historical-correction.db.mjs` (§69: owner corrects a September loss; worker refused; reason required; ledger-breaking correction refused) | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 
 | Check | Where | Result |

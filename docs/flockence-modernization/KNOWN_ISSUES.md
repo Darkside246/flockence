@@ -22,3 +22,4 @@ Pre-existing issues found during the audit are listed separately from issues cau
 | KI-09 | `npm ci` / typecheck / production build could not be run locally in this session (dependency install was refused by the session's permission check). CI runs all three on the PR. | CI is the evidence; see TEST_RESULTS.md. |
 | KI-10 | Field-by-field form audit (§13) and duplicate-entry report not started. | Phase 7. |
 | KI-11 | `.github/workflows/ci.yml` health check probes database `chicken_op` while the service creates `flockence_ci_test`; `pg_isready` still succeeds because it checks the server, so it is harmless. | Info only. |
+| KI-12 | `POST /api/expenses` online (no `offline` id) has no retry key: a double tap on a slow connection can save the expense twice. Offline sync, losses, feed use, sales and slaughter are retry-safe (§68 test). | Add a `submissionId` like the other routes; small, separate PR. |
