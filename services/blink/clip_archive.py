@@ -9,9 +9,13 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from cloud_clips import cloud_clips
+
 ID = re.compile(r"^[a-f0-9]{64}$")
-SAFE_PATH = re.compile(r"/api/[A-Za-z0-9_./-]{1,400}")
+# Blink's newer clip list links can carry a signed query string; the host is always the signed-in Blink host.
+SAFE_PATH = re.compile(r"/api/[A-Za-z0-9_./~-]{1,400}(\?[A-Za-z0-9_.~=&%+-]{0,1000})?")
 MAX_CLIP = 48 * 1024 * 1024
+DEFAULT_KEEP_CLIPS = 20
 
 
 def utc_stamp(raw):
@@ -35,11 +39,15 @@ def transfer_url(base, media):
 
 
 class ClipArchive:
-    def __init__(self, root, cameras, days=30, quota=1024 * 1024 * 1024):
+    def __init__(self, root, cameras, days=30, quota=1024 * 1024 * 1024, keep=DEFAULT_KEEP_CLIPS):
         self.root = root
         self.cameras = cameras
         self.days = days
         self.quota = quota
+        # A rolling window (owner, 2 Dec 2026): only the newest `keep` clips are kept; each new clip pushes out the oldest.
+        self.keep = keep
+        # The HTTP POST used for Blink's v4 clip list (cloud_clips.py); None means blinkpy's own. Tests replace it.
+        self.post = None
 
     def rows(self, cutoff=None):
         rows = []
@@ -72,10 +80,9 @@ class ClipArchive:
             raise FileNotFoundError("Archive clip not found.")
         return media
 
-    def prune(self, now):
-        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        cutoff = now - timedelta(days=self.days)
-        used = 0
+    def _kept(self):
+        """Every stored clip as (time, size, media file), newest first."""
+        found = []
         for file in self.root.iterdir():
             if file.is_symlink() or not ID.fullmatch(file.stem):
                 continue
@@ -86,12 +93,28 @@ class ClipArchive:
                 timestamp = utc_stamp(json.loads(index.read_text())["createdAt"])
             except (OSError, ValueError, TypeError, AttributeError, KeyError):
                 timestamp = datetime.fromtimestamp(file.stat().st_mtime, timezone.utc)
-            if timestamp < cutoff:
-                index.unlink(missing_ok=True)
+            found.append((timestamp, file.stat().st_size, file))
+        return sorted(found, key=lambda entry: entry[0], reverse=True)
+
+    def prune(self, now):
+        """Keeps the newest `keep` clips that are inside the age limit and fit the storage cap; deletes the rest."""
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        cutoff = now - timedelta(days=self.days)
+        used = kept = 0
+        for timestamp, size, file in self._kept():
+            if timestamp < cutoff or kept >= self.keep or used + size > self.quota:
+                file.with_suffix(".json").unlink(missing_ok=True)
                 file.unlink(missing_ok=True)
-            else:
-                used += file.stat().st_size
+                continue
+            used += size
+            kept += 1
         return used
+
+    def oldest_kept(self):
+        """The time of the oldest clip when the window is full, else None. Older clips are not copied (they would be
+        deleted straight away and fetched again on every round)."""
+        entries = self._kept()
+        return entries[self.keep - 1][0] if len(entries) >= self.keep else None
 
     async def save(self, clip, account, origin, headers, transport, remaining):
         name = clip.get("device_name")
@@ -142,14 +165,11 @@ class ClipArchive:
     async def sync(self, blink, transport):
         now = datetime.now(timezone.utc)
         used = self.prune(now)
-        if used >= self.quota:
-            return
         since = now - timedelta(days=min(self.days, 7))
-        clips = await blink.get_videos_metadata(since=since.isoformat(), stop=5)
-        saved = 0
-        attempts = 0
+        clips = await cloud_clips(blink, since.timestamp(), pages=2, post=self.post)
+        dated = []
         for clip in clips:
-            if not isinstance(clip, dict):
+            if not isinstance(clip, dict) or clip.get("device_name") not in self.cameras:
                 continue
             try:
                 capture = utc_stamp(clip.get("created_at"))
@@ -157,10 +177,20 @@ class ClipArchive:
                 continue
             if capture < since or capture > now + timedelta(minutes=5):
                 continue
+            dated.append((capture, clip))
+        # Newest first, and never more than the window holds, so the newest clips are the ones kept.
+        dated.sort(key=lambda entry: entry[0], reverse=True)
+        floor = self.oldest_kept()
+        saved = 0
+        attempts = 0
+        for capture, clip in dated[:self.keep]:
+            if floor is not None and capture <= floor:
+                break
             # A switch to another provider account keeps old clips in this farm,
             # while the account component prevents record ID collisions.
             try:
-                size = await self.save(clip, blink.account_id, blink.urls.base_url, blink.auth.header, transport, self.quota - used)
+                # Room for one clip even when the cap is reached: the prune below then drops the oldest to fit again.
+                size = await self.save(clip, blink.account_id, blink.urls.base_url, blink.auth.header, transport, max(self.quota - used, MAX_CLIP))
             except (OSError, TimeoutError) as exc:
                 logging.getLogger(__name__).warning("Blink clip transfer interrupted (%s)", type(exc).__name__)
                 attempts += 1
@@ -171,6 +201,8 @@ class ClipArchive:
             saved += bool(size)
             if used >= self.quota or saved >= 12:
                 break
+        if saved:
+            self.prune(now)
 
 
 def configured_archive(root):
@@ -185,4 +217,5 @@ def configured_archive(root):
         raise ValueError("BLINK_ARCHIVE_CAMERAS must be an array of camera names.")
     days = min(365, max(1, int(os.environ.get("BLINK_ARCHIVE_KEEP_DAYS", "30"))))
     quota = min(20480, max(64, int(os.environ.get("BLINK_ARCHIVE_MAX_MIB", "1024")))) * 1024 * 1024
-    return ClipArchive(Path(root), set(names), days, quota)
+    keep = min(200, max(1, int(os.environ.get("BLINK_ARCHIVE_KEEP_CLIPS", str(DEFAULT_KEEP_CLIPS)))))
+    return ClipArchive(Path(root), set(names), days, quota, keep)

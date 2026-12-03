@@ -32,6 +32,7 @@ from pydantic import BaseModel
 import rtsp
 from blink_controls import BlinkChange, change_setting, night_mode, readings
 from clip_archive import ClipArchive, configured_archive
+from cloud_clips import cloud_clips
 from immi import extract_transport_stream_packets, patch_liveview_auth_header
 from settings import RECORDINGS_DIR
 from settings import DATA_DIR, FFMPEG, LIVE_DIR, MIN_TOKEN_LENGTH, TOKEN, client_allowed, credentials_encrypted, open_credentials, require_token, seal_credentials, slug as _slug
@@ -454,7 +455,9 @@ async def clips(camera: str | None = None, since: str | None = None, pages: int 
     out.extend(clip for clip in saved[:300] if not camera or clip["camera"] == camera)
     if not (state.blink and state.blink.available) or (camera and rtsp.has(camera)):
         return out
-    media = await state.blink.get_videos_metadata(since=since, stop=max(2, min(pages + 1, 6)))
+    # Blink's current clip list (cloud_clips.py); the old one stopped receiving new clips on 23 November 2026.
+    # Up to 10 pages, then the newest 300, so a busy month never hides the latest clips behind older ones.
+    media = (await cloud_clips(state.blink, cutoff, pages=10))[:300]
     for m in media:
         if camera and m.get("device_name") != camera:
             continue

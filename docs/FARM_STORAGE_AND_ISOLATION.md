@@ -31,9 +31,12 @@ retention. Cameras → Recordings lists the archived clips and offers an MP4
 download and a CSV index. Each worker stores its private files under
 `BLINK_DATA_DIR/archives`; the archive is not in the public web root.
 
-`BLINK_ARCHIVE_KEEP_DAYS` defaults to 30 days and
-`BLINK_ARCHIVE_MAX_MIB` to 1024 MiB per worker. At the storage cap, copying
-pauses until clips expire. Back up this private directory in addition to
+The archive is a rolling window (owner, 2 December 2026): it keeps only the
+newest `BLINK_ARCHIVE_KEEP_CLIPS` clips (default 20, 1 to 200). Each new clip
+deletes the oldest one, and older clips are not copied in the first place.
+`BLINK_ARCHIVE_KEEP_DAYS` (default 30) and `BLINK_ARCHIVE_MAX_MIB` (default
+1024 MiB per worker) still apply. A clip past either one is deleted, oldest
+first, so new clips always have room. Back up this private directory in addition to
 PostgreSQL if you need recordings in a restore. Apply your usual encrypted
 backup and retention policy to both copies.
 
