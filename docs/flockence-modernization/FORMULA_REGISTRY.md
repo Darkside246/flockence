@@ -13,7 +13,9 @@ Rules (directive §20, §25): one implementation per metric; integer birds and e
 | `layer.hen_day_percent` | 1 | Hen-day production | `lib/farm-engine.mjs` `henDayProduction` | % | LAYER | MISSING when hens or eggs are unknown or hen-days is 0. |  |
 | `layer.saleable_eggs` | 1 | Saleable eggs | `lib/farm-engine.mjs` `classifyEggs` | eggs | LAYER | A breakdown larger than the eggs collected is refused. |  |
 | `layer.pack_plan_fifo` | 1 | Egg packing plan (oldest lots first) | `lib/poultry-metrics.mjs` `buildEggPackingPlan` | eggs per source lot | LAYER | Refused when lots cannot cover the run. |  |
-| `layer.period_performance` | 1 | Hen-housed production, egg mass and feed per dozen | inline: app/api/layers/performance/route.ts (inline) | eggs per hen housed; g per hen-day; kg feed per dozen | LAYER | Blank (null) where any required day is missing. | (extract: Move into a pure module and register each indicator separately (Phase 3).) |
+| `layer.hen_housed_output` | 1 | Hen-housed output (eggs per 100 hens placed) | `lib/layer-metrics.mjs` `henHousedPer100` | eggs per 100 hens housed | LAYER | null without hens placed. |  |
+| `layer.egg_mass_per_hen_day` | 1 | Egg mass per hen-day | `lib/layer-metrics.mjs` `eggMassPerHenDay` | g per hen-day | LAYER | null if any day lacks a weight sample. |  |
+| `layer.per_dozen_saleable` | 1 | Feed and feed cost per dozen saleable eggs | `lib/layer-metrics.mjs` `perDozenSaleable` | kg or minor units per dozen | LAYER | null without saleable eggs. |  |
 | `feed.store_balance` | 1 | Feed in store and feed eaten | `lib/farm-engine.mjs` `feedBalance` | kg | BROILER, LAYER | Eaten is MISSING when no leftover was weighed; partial weighing is CALCULATED_PARTIAL. | app/api/procurement/route.ts feedOnHandKg |
 | `feed.unit_to_kg` | 1 | Feed quantity to kilograms | `lib/farm-engine.mjs` `feedToKg` | kg | BROILER, LAYER | A bag or measure without its weight is refused with what to set. |  |
 | `feed.per_bird_day` | 1 | Feed per bird per day | `lib/farm-engine.mjs` `perBirdDay` | kg per bird-day | BROILER, LAYER | null when either side is missing or bird-days is 0. |  |
@@ -25,7 +27,7 @@ Rules (directive §20, §25): one implementation per metric; integer birds and e
 | `finance.shared_cost_allocation` | 1 | Shared cost allocation | `lib/economics-rules.mjs` `allocateShared` | minor currency units per flock | BROILER, LAYER | Unallocated amount is returned, never dropped. |  |
 | `broiler.processing_yield` | 1 | Processing yield | `lib/farm-engine.mjs` `processingYield` | % | BROILER | MISSING without a live weight. |  |
 | `broiler.growth_forecast` | 1 | Weight forecast | `lib/farm-engine.mjs` `growthForecast` | kg | BROILER | MISSING with fewer than 3 weighing days. |  |
-| `housing.stocking_density` | 1 | Stocking density | inline: lib/pen-layout-rules.mjs (inline in the pen assessment) | kg/m² | BROILER | Not worked out without a weight; a note says so. | (extract: Extract to a pure registered function (Phase 3).) |
+| `housing.stocking_density` | 1 | Stocking density | `lib/housing-metrics.mjs` `stockingDensity` | kg/m² | BROILER | null without area, birds or weight (never 0). |  |
 | `environment.broiler_target_temperature` | 1 | Broiler house target temperature by age | `lib/farm-engine.mjs` `broilerTargetTemp` | °C | BROILER | null without a valid age. |  |
 | `stats.baseline_comparison` | 1 | Change against the flock's own baseline | `lib/farm-engine.mjs` `compareToBaseline` | percentage points | BROILER, LAYER | MISSING with fewer than 5 recorded days. |  |
 

@@ -4,6 +4,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3)
+**Phase:** 3b (layer period figures, stocking density, EPEF and cost check)
+**Task:** KI-05, and one stocking-density calculation
+**Status:** Implemented, pending verification (CI)
+**What was discovered:**
+- Stocking density was calculated in three places: the pen advice (lib/pen-layout-rules.mjs), the housing page (lib/house-advisor.ts, which gave 0 when unknown) and Farm Vision's context (lib/vision-context.ts).
+- EPEF (`lib/economics-rules.mjs epef`) matches directive §22: livability as a percentage × kg ÷ (days × FCR) × 100. Verified, no change.
+- Cost per kg is already a tested pure function. Cost per saleable egg exists only as feed cost per dozen; a full allocated cost per egg is not implemented (left for Phase 12 economics).
+- The hen-housed figure is eggs per 100 hens, not per hen (KI-14, owner decision).
+**What was changed:**
+- `lib/layer-metrics.mjs` (`henHousedPer100`, `eggMassPerHenDay`, `perDozenSaleable`) and `lib/housing-metrics.mjs` (`stockingDensity`, null never 0), each with a `.d.mts`.
+- The layer performance route, the pen advice, the housing page and Farm Vision call them.
+- The registry replaces the inline `layer.period_performance` with three entries, and `housing.stocking_density` now points at its module.
+- `tests/layer-metrics.test.mjs`.
+**Existing functionality preserved:** the same numbers on every page. The housing page still shows "—" when density is unknown.
+**Tests performed:** `npm test` 394 / 394, `tsc --noEmit` clean locally.
+**Approval required:** Yes, for merging this PR (stacked on #140); KI-14 needs an owner decision.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, Phase 3a)
 **Phase:** 3a
 **Task:** KI-04: one hen-day % and one FCR implementation

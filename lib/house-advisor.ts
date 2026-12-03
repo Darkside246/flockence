@@ -1,3 +1,5 @@
+import { stockingDensity } from "@/lib/housing-metrics.mjs";
+
 export type HousingType = "CONTROLLED" | "OPEN_SIDED_GOOD" | "OPEN_SIDED_HOT";
 
 export const STANDARD_BASIS = {
@@ -15,9 +17,9 @@ export function biomassKg(birds: number, avgWeightKg: number) {
   return Math.max(0, birds * avgWeightKg);
 }
 
+/** The housing page's density: the registered stockingDensity, with 0 when unknown (the page shows "—" for 0). */
 export function stockingDensityKgM2(lengthM: number, widthM: number, birds: number, avgWeightKg: number) {
-  const area = floorAreaM2(lengthM, widthM);
-  return area > 0 ? biomassKg(birds, avgWeightKg) / area : 0;
+  return stockingDensity({ liveBirds: birds, avgWeightKg, areaM2: floorAreaM2(lengthM, widthM) }) ?? 0;
 }
 
 export function stockingLimitKgM2(type: HousingType) {
