@@ -6,23 +6,16 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const nav = read("components/nav.tsx");
 const layout = read("app/layout.tsx");
 
-test("navigation keeps every destination from before the redesign", () => {
+test("navigation keeps every destination from before the redesign", async () => {
+  const { allDestinations } = await import("../lib/nav-config.mjs");
+  const hrefs = allDestinations().map(([, href]) => href);
   const routes = ["/", "/batches", "/operations", "/layers", "/layers/performance", "/layers/packing", "/housing", "/health",
-    "/trace", "/cameras", "/vision", "/devices", "/inventory", "/finances", "/suppliers", "/planning", "/performance", "/reports", "/team", "/settings"];
-  for (const route of routes) assert.ok(nav.includes(`"${route}"`), "missing nav route " + route);
+    "/trace", "/cameras", "/vision", "/devices", "/inventory", "/finances", "/suppliers", "/planning", "/performance", "/reports",
+    "/farm-data", "/movements", "/team", "/settings"];
+  for (const route of routes) assert.ok(hrefs.includes(route), "missing nav route " + route);
+  assert.match(nav, /visibleWorkspaces\(/, "the sidebar reads the shared navigation configuration");
   // House and Pens became one page (Dec 2026); their old addresses still lead there.
   for (const old of ["house", "pens"]) assert.match(read(`app/${old}/page.tsx`), /redirect\("\/housing"\)/, `/${old} must forward to /housing`);
-});
-
-test("navigation is grouped into the six task groups", () => {
-  for (const label of ["Overview", "Daily operations", "Production", "Farm resources", "Insights", "Management"]) {
-    assert.ok(nav.includes(`label: "${label}"`), "missing group " + label);
-  }
-});
-
-test("Team stays limited to owners and supervisors", () => {
-  assert.match(nav, /canManage = session\?\.role === "OWNER" \|\| session\?\.role === "MANAGER"/);
-  assert.match(nav, /canManage \? \[teamItem\] : \[\]/);
 });
 
 test("mobile search and More menu keep their accessible names", () => {

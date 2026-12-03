@@ -4,6 +4,17 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Phase 6a)
+**Phase:** 6a
+**Task:** One navigation configuration for nine workspaces + Settings & administration
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:** `lib/nav-config.mjs` holds the workspaces, the bottom bar and the visibility rules (Team for owners and supervisors; Movements also needs the AgriData switch). `components/nav.tsx` (sidebar, drawer, bottom bar, search) reads it and no longer has its own lists. Grouping recorded as D-13. All 22 earlier destinations are kept; no page moved, so no redirects.
+**Verified:** `npm test` 392/392, including new `tests/nav-config.test.mjs` (order, no duplicates, a page exists for every link, role rules) and the updated design-system test.
+**Not changed:** no page, route, role rule or server check.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
