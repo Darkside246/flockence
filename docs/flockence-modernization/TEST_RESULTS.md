@@ -2,7 +2,7 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
-## 2026-12-03 â€” branch `modernization/7b-form-audit` (on #147)
+## 2026-12-03 — branch `modernization/7b-form-audit` (on #147)
 
 | Check | Where | Result |
 |---|---|---|
@@ -10,7 +10,7 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | `npm test`, `npx tsc --noEmit` | local | 417 / 417 pass; typecheck clean |
 | `tests/day-records.db.mjs` (per-day counts, another farm 404, bad input 400, no session 401) | GitHub Actions CI | see the PR |
 
-## 2026-12-03 â€” branch `modernization/7a-record-activity` (base `feature/quick-log-voice` 6b3e52b)
+## 2026-12-03 — branch `modernization/7a-record-activity` (base `feature/quick-log-voice` 6b3e52b)
 
 | Check | Where | Result |
 |---|---|---|
@@ -18,7 +18,7 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | `tsc --noEmit` | local | clean |
 | Browser check of the panel | https://flockence.com after deployment | not done (not deployed) |
 
-## 2026-12-03 â€” branch `modernization/phase-0-foundation` (base `main` 2815de5)
+## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 
 | Check | Where | Result |
 |---|---|---|
@@ -28,4 +28,4 @@ Record every verification run: date, branch and commit, command or CI run, resul
 
 Pre-existing failures: none seen in the unit suite on `main` content plus this branch.
 
-Acceptance scenarios covered by pure-function tests so far (directive): Â§62 feed purchase and consumption (store figures only), Â§64 mortality, Â§65 transfer, Â§66 egg lifecycle up to packing, Â§71 insufficient data, Â§74 hand-worked reference examples. Not yet covered: Â§63 (gap KI-03), Â§66 sale step, Â§67â€“Â§70, Â§72, Â§73, Â§75 (need DB or browser tests).
+Acceptance scenarios covered by pure-function tests so far (directive): §62 feed purchase and consumption (store figures only), §64 mortality, §65 transfer, §66 egg lifecycle up to packing, §71 insufficient data, §74 hand-worked reference examples. Not yet covered: §63 (gap KI-03), §66 sale step, §67–§70, §72, §73, §75 (need DB or browser tests).
