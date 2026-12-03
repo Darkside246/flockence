@@ -1,8 +1,8 @@
 import { prisma } from "./prisma";
-import { ledgerBalance, snapshotMovements } from "@/lib/flock-ledger";
+import { ledgerBalance, ledgerLive } from "@/lib/flock-ledger";
 import { DEFAULT_FARM_ID, currentFarmId, currentFarmIdOrNull } from "./farm-scope";
 import { alerts, farmScore } from "./insights";
-import { calculateIntervalFcr, calculateLiveBirdsAtDate, hasCompleteDailyFeedCoverage, reconcileLiveBirdsFromSnapshot, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
+import { calculateIntervalFcr, hasCompleteDailyFeedCoverage, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
 
 export function money(minor: number) { return new Intl.NumberFormat("en-BB", { style: "currency", currency: "BBD" }).format(minor / 100); }
 export function daysBetween(start: Date, end = new Date()) {
@@ -113,13 +113,10 @@ export async function batchSummary(id: string) {
   const batch = await prisma.batch.findUnique({ where: { id }, include: { birdCounts: true, birdMovements: true, mortalityEvents: true, feedPurchases: true, feedUsage: true, beddingPurchases: true, expenses: true, slaughterEvents: true, weights: true, sales: true, householdUses: true, processingOutputs: true } });
   if (!batch) return null;
   const mortality = batch.mortalityEvents.reduce((s, x) => s + x.quantity, 0);
-  const latestSnapshot = [...batch.birdCounts].filter(row => row.date <= new Date()).sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
-  const movements = [
-    ...batch.mortalityEvents.map(event => ({ quantity: event.quantity, date: event.date, createdAt: event.createdAt })),
-    ...batch.slaughterEvents.map(event => ({ quantity: event.sentQuantity, date: event.date, createdAt: event.createdAt })),
-    ...snapshotMovements(batch.birdMovements.filter(m => m.voidedAt === null)),
-  ];
-  const survival = reconcileLiveBirdsFromSnapshot(batch.initialChicks, latestSnapshot, movements) ?? 0;
+  // Live birds from the flock ledger (KI-01), the same number as the dashboard and flock page. Null, not 0, when the
+  // flock's records do not add up; the reports page then says so.
+  const ledgerRows = { deaths: batch.mortalityEvents, sent: batch.slaughterEvents, moves: batch.birdMovements.filter(m => m.voidedAt === null), counts: batch.birdCounts };
+  const survival = ledgerLive(batch, ledgerRows, new Date());
   const feedPurchase = batch.feedPurchases.reduce((s, x) => s + Number(x.quantityBags) * x.unitCostMinor, 0); const feedUsage = batch.feedUsage.reduce((s, x) => s + x.costMinor, 0); const feedCost = feedUsage || feedPurchase;
   const bedding = batch.beddingPurchases.reduce((s, x) => s + Number(x.quantity) * x.unitCostMinor, 0); const expenses = batch.expenses.reduce((s, x) => s + x.amountMinor, 0); const slaughter = batch.slaughterEvents.reduce((s, x) => s + x.slaughterCostMinor, 0);
   const revenue = batch.sales.reduce((s, x) => s + x.totalMinor, 0); const householdValue = batch.householdUses.reduce((s, x) => s + x.estimatedValueMinor, 0); const totalCost = batch.initialChicks * batch.chickCostMinor + feedCost + bedding + expenses + slaughter;
@@ -130,12 +127,7 @@ export async function batchSummary(id: string) {
   const adgKgPerDay = firstWeight && latestWeight && weightDays > 0 ? (Number(latestWeight.avgWeightKg) - Number(firstWeight.avgWeightKg)) / weightDays : null;
   const lifecycleAnchor = batch.hatchDate ?? batch.purchaseDate ?? batch.startDate;
   const baselineDays = firstWeight ? daysBetween(lifecycleAnchor, firstWeight.date) : 999;
-  const liveBirdsAt = (date: Date) => {
-    const snapshot = batch.birdCounts
-      .filter(row => row.date.getTime() <= date.getTime())
-      .sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
-    return calculateLiveBirdsAtDate(batch.initialChicks, snapshot, movements, date);
-  };
+  const liveBirdsAt = (date: Date) => ledgerLive(batch, ledgerRows, date);
   const baselineSupported = !isLayerBatch && firstWeight && latestWeight &&
     firstWeight.quantity > 0 && latestWeight.quantity > 0 &&
     weightDays > 0 && baselineDays <= 2;

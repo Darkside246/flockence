@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { ensureFarm, currentFarmId } from "@/lib/operations";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { closeIfEmpty, loadFlockLedger, rebuildBirdProjections } from "@/lib/flock-ledger";
-import { calculateLiveBirdsAtDate, isCalendarDateNotFuture, isWithinInitialFlockCount, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
+import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
 import { penRecordDenied } from "@/lib/pen-access";
 import { wasVoided } from "@/lib/record-void";
 
@@ -95,55 +95,15 @@ export async function POST(request: Request) {
       });
       if (!currentBatch) throw new Error("Batch not found.");
 
-      const [allMortality, allSlaughter] = await Promise.all([
-        tx.mortalityEvent.aggregate({
-          where: { batchId: batch.id },
-          _sum: { quantity: true },
-        }),
-        tx.slaughterEvent.aggregate({
-          where: { batchId: batch.id },
-          _sum: { sentQuantity: true },
-        }),
-      ]);
-      const [latestSnapshot, deathsToDate, dispatchesToDate] = await Promise.all([
-        tx.birdCount.findFirst({
-          where: { batchId: batch.id, date: { lte: date } },
-          orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        }),
-        tx.mortalityEvent.findMany({
-          where: { batchId: batch.id, date: { lte: date } },
-          select: { quantity: true, date: true, createdAt: true },
-        }),
-        tx.slaughterEvent.findMany({
-          where: { batchId: batch.id, date: { lte: date } },
-          select: { sentQuantity: true, date: true, createdAt: true },
-        }),
-      ]);
-      const availableOnFarm = calculateLiveBirdsAtDate(
-        currentBatch.initialChicks,
-        latestSnapshot,
-        [
-          ...deathsToDate.map(row => ({
-            quantity: row.quantity, date: row.date, createdAt: row.createdAt,
-          })),
-          ...dispatchesToDate.map(row => ({
-            quantity: row.sentQuantity, date: row.date, createdAt: row.createdAt,
-          })),
-        ],
-        date,
-      );
-      if (availableOnFarm == null || quantity > availableOnFarm) {
-        throw new MortalityConflict("Deaths recorded for this date cannot exceed the reconciled birds on the farm.");
+      // Birds on the farm on that date come from the flock ledger: birds placed, added, moved in and out, lost and sent,
+      // with real head counts. Projection rows are not trusted, and birds added after placement are counted (KI-01).
+      const before = await loadFlockLedger(tx, batch.id, date);
+      if (!before?.balance.ok || before.balance.live == null) {
+        throw new MortalityConflict(before?.balance.error ?? "The flock's records do not add up on that date. Check them before recording a loss.");
       }
-
-      if (!isWithinInitialFlockCount(
-        currentBatch.initialChicks,
-        allMortality._sum.quantity ?? 0,
-        allSlaughter._sum.sentQuantity ?? 0,
-        quantity,
-        0,
-      )) {
-        throw new MortalityConflict("Deaths, slaughtered birds and condemned birds cannot exceed the flock's initial bird count.");
+      const availableOnFarm = before.balance.live;
+      if (quantity > availableOnFarm) {
+        throw new MortalityConflict("Deaths recorded for this date cannot exceed the reconciled birds on the farm.");
       }
 
       const created = await tx.mortalityEvent.create({

@@ -47,6 +47,12 @@ export function ledgerBalance(batch: { initialChicks: number; placementHouse: st
   return birdBalance({ initialBirds: batch.initialChicks, events, headCounts, asOf, placementHouse: batch.placementHouse });
 }
 
+/** Live birds from rows already loaded, or null when the flock's records do not add up (never 0 in its place). */
+export function ledgerLive(batch: { initialChicks: number; placementHouse: string | null }, rows: { deaths: Death[]; sent: Sent[]; moves: Move[]; counts: Count[] }, asOf?: Date): number | null {
+  const balance = ledgerBalance(batch, rows, asOf);
+  return balance.ok && typeof balance.live === "number" ? balance.live : null;
+}
+
 type Death = { quantity: number; kind: string; date: Date; createdAt: Date };
 type Sent = { sentQuantity: number; date: Date; createdAt: Date };
 type Move = { type: string; quantity: number; date: Date; createdAt: Date; fromHouse: string | null; toHouse: string | null };

@@ -6,13 +6,13 @@ import { FarmPerformanceIntel } from "@/components/farm-performance-intel";
 import { FlockCycles } from "@/components/flock-cycles";
 
 type Broiler = {
-  id: string; name: string; liveBirds: number; mortalityPercent: number | null;
+  id: string; name: string; liveBirds: number | null; mortalityPercent: number | null;
   latestLiveWeightKg: number | null; targetLiveWeightKg: number | null; weightGapKg: number | null;
   intervalFcr: number | null; dressingYieldPercent: number | null; expectedHarvestDate: string | null;
   daysToHarvest: number | null; feedUsed7dKg: number; feedCost7dMinor: number; signals: string[];
 };
 type Layer = {
-  id: string; name: string; liveHens: number;
+  id: string; name: string; liveHens: number | null;
   sevenDay: {
     eggs: number; saleableEggs: number; henDayProduction: number | null; saleableRate: number | null;
     feedKg: number; feedKgPerDozen: number | null; feedCostPerDozenMinor: number | null;
@@ -81,7 +81,7 @@ export default function PerformancePage() {
 
         {view === "broilers" ? <div className="list">
           {data?.broilers.length ? data.broilers.map((row) => <article className="card" key={row.id}>
-            <div className="section-head"><div><strong>{row.name}</strong><p>{row.liveBirds.toLocaleString()} live birds · {row.expectedHarvestDate ? "harvest target " + new Date(row.expectedHarvestDate).toLocaleDateString("en-BB") : "no harvest date recorded"}</p></div><span className={row.signals.length ? "badge badge-danger" : "badge"}>{row.signals.length ? row.signals.length + " SIGNALS" : "ON TRACK"}</span></div>
+            <div className="section-head"><div><strong>{row.name}</strong><p>{row.liveBirds==null?"Live birds not known (check the flock's records)":`${row.liveBirds.toLocaleString()} live birds`} · {row.expectedHarvestDate ? "harvest target " + new Date(row.expectedHarvestDate).toLocaleDateString("en-BB") : "no harvest date recorded"}</p></div><span className={row.signals.length ? "badge badge-danger" : "badge"}>{row.signals.length ? row.signals.length + " SIGNALS" : "ON TRACK"}</span></div>
             <div className="stats">
               <div><span>Mortality</span><strong>{row.mortalityPercent == null ? "—" : row.mortalityPercent.toFixed(1) + "%"}</strong></div>
               <div><span>Latest live weight</span><strong>{row.latestLiveWeightKg == null ? "—" : row.latestLiveWeightKg.toFixed(2) + " kg"}</strong></div>
@@ -98,7 +98,7 @@ export default function PerformancePage() {
           </article>) : <div className="card empty"><strong>No active broiler flock performance yet.</strong><span>Record a flock, daily checks, feed usage and live weights to activate these calculations.</span></div>}
         </div> : <div className="list">
           {data?.layers.length ? data.layers.map((row) => <article className="card" key={row.id}>
-            <div className="section-head"><div><strong>{row.name}</strong><p>{row.liveHens.toLocaleString()} live hens · seven-day production view</p></div><span className={row.signals.length ? "badge badge-danger" : "badge"}>{row.signals.length ? row.signals.length + " SIGNALS" : "ON TRACK"}</span></div>
+            <div className="section-head"><div><strong>{row.name}</strong><p>{row.liveHens==null?"Live hens not known (check the flock's records)":`${row.liveHens.toLocaleString()} live hens`} · seven-day production view</p></div><span className={row.signals.length ? "badge badge-danger" : "badge"}>{row.signals.length ? row.signals.length + " SIGNALS" : "ON TRACK"}</span></div>
             <div className="stats">
               <div><span>Eggs collected</span><strong>{row.sevenDay.eggs.toLocaleString()}</strong></div>
               <div><span>Hen-day production</span><strong>{row.sevenDay.henDayProduction == null ? "—" : row.sevenDay.henDayProduction.toFixed(1) + "%"}</strong></div>

@@ -6,7 +6,7 @@ Rules (directive §20, §25): one implementation per metric; integer birds and e
 
 | Id | v | Metric | Implementation | Output | Applies to | Missing data | Still duplicated in |
 |---|---|---|---|---|---|---|---|
-| `flock.live_population` | 1 | Live birds | `lib/farm-engine.mjs` `birdBalance` | birds | BROILER, LAYER | Unknown event types or non-whole quantities return ok:false. | lib/poultry-metrics.mjs calculateLiveBirdsAtDate / reconcileLiveBirdsFromSnapshot |
+| `flock.live_population` | 1 | Live birds | `lib/farm-engine.mjs` `birdBalance` | birds | BROILER, LAYER | Unknown event types or non-whole quantities return ok:false. | none (all app callers use the ledger since 2a-2) |
 | `flock.bird_days` | 1 | Bird-days (hen-days for layers) | `lib/farm-engine.mjs` `birdDays` | bird-days | BROILER, LAYER | Days that fail the ledger give an empty population and 0 bird-days; callers must treat 0 as unavailable. |  |
 | `flock.livability` | 1 | Livability | `lib/flock-math.mjs` `livabilityPercent` | % | BROILER, LAYER | null when losses are unknown or no birds joined. |  |
 | `flock.weight_uniformity` | 1 | Body-weight CV and uniformity | `lib/flock-math.mjs` `weightUniformity` | % (CV and share within ±10 % of the mean) | BROILER, LAYER | Fewer than 2 weights: MISSING. A non-positive weight: UNVERIFIED. |  |

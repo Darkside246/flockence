@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
-import { reconcileLiveBirdsFromSnapshot, FARM_TIME_ZONE } from "@/lib/poultry-metrics.mjs";
+import { FARM_TIME_ZONE } from "@/lib/poultry-metrics.mjs";
+import { ledgerLive } from "@/lib/flock-ledger";
 import { contextText, eggLines, feedLines, orderSections, type ContextSection } from "@/lib/vision-context-rules.mjs";
 import { checkAgainstGuidance, guidanceFor } from "@/lib/reference-library.mjs";
 
@@ -48,18 +49,17 @@ export async function inspectionContext(input: { batchId: string | null; pen?: {
       where: { id: batchId, farmId },
       select: {
         name: true, initialChicks: true, startDate: true, hatchDate: true, productionType: true, species: true, breed: true, placementHouse: true,
-        birdCounts: { where: { date: { lte: now } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 1, select: { liveCount: true, date: true, createdAt: true } },
-        mortalityEvents: { select: { quantity: true, date: true, createdAt: true } },
+        birdCounts: { where: { date: { lte: now } }, select: { liveCount: true, date: true, createdAt: true, note: true } },
+        mortalityEvents: { select: { quantity: true, kind: true, date: true, createdAt: true } },
+        birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } },
         slaughterEvents: { select: { sentQuantity: true, date: true, createdAt: true } },
         dailyFlockChecks: { orderBy: { date: "desc" }, take: 1, select: { date: true, waterLiters: true, avgWeightKg: true, temperatureC: true, humidityPercent: true, ammoniaPpm: true, litterCondition: true, pantingObserved: true, wingSpreadingObserved: true, notes: true } },
       },
     });
     if (batch) {
-      const reconciled = reconcileLiveBirdsFromSnapshot(batch.initialChicks, batch.birdCounts[0] ?? null, [
-        ...batch.mortalityEvents.map((m) => ({ quantity: m.quantity, date: m.date, createdAt: m.createdAt })),
-        ...batch.slaughterEvents.map((e) => ({ quantity: e.sentQuantity, date: e.date, createdAt: e.createdAt })),
-      ], now);
-      live = typeof reconciled === "number" ? reconciled : null;
+      // Live birds from the flock ledger (KI-01): counts birds added or moved, ignores projection rows; null if the
+      // records do not add up, so the AI is told "unknown" rather than a wrong number.
+      live = ledgerLive(batch, { deaths: batch.mortalityEvents, sent: batch.slaughterEvents, moves: batch.birdMovements, counts: batch.birdCounts }, now);
       expectedLive = live;
       layer = batch.productionType === "LAYER" || String(batch.species).toUpperCase() === "LAYER";
       ageDays = Math.max(0, Math.floor((now.getTime() - (batch.hatchDate ?? batch.startDate).getTime()) / 86_400_000));

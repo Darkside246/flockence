@@ -4,6 +4,24 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3)
+**Phase:** 2a-2 (live birds everywhere through the ledger)
+**Task:** Close KI-01: the last five places that worked out live birds from the latest bird count row
+**Status:** Implemented, pending verification (CI)
+**What was discovered:** `/api/mortality` refused a correct loss on a flock that had birds added after placement: it checked against the birds first placed and against a possibly stale projection row. `/api/weights` had the same projection problem. Reports, the performance summary and Farm Vision showed 0 live birds when a flock's records did not add up.
+**What was changed:**
+- `lib/flock-ledger.ts`: `ledgerLive`, which returns the ledger's live birds from rows already loaded, or null.
+- `/api/mortality` POST: checks the loss against the ledger on the entry date. It no longer uses the initial-count-only check; the after-save ledger check still refuses anything that would leave a later day below zero.
+- `/api/weights` POST: the live-weight check uses the ledger on that date.
+- `batchSummary` (reports), `lib/poultry-performance.ts` and `lib/vision-context.ts` use `ledgerLive`. Unknown shows as "not known (check the flock's records)", is left out of totals, and is named in `liveBirdsUnavailable`.
+- Formula registry: the live-population duplicate is removed. DATA_SOURCE_MAP and KNOWN_ISSUES are updated, and KI-01 is closed.
+- New `tests/live-birds-everywhere.db.mjs`, added to CI.
+**Existing functionality preserved:** same routes, same validation messages; the old snapshot helpers stay in `lib/poultry-metrics.mjs` for their own tests and are no longer called by the app.
+**Tests performed:** `npm test` 389 / 389, `tsc --noEmit` clean locally; DB test in CI.
+**Approval required:** Yes, for merging this PR (stacked on #138).
+
+---
+
 **Date and time:** 2026-12-03 (session 1, Phase 2a)
 **Phase:** 2a
 **Task:** KI-01, first slice: dashboard and flock list live birds from the flock ledger
