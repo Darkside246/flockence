@@ -4,6 +4,18 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Quick log)
+**Phase:** 4 (daily operations), first slice
+**Task:** Quick log: AI-assisted voice and text logging (owner request after reading Potri's description)
+**Status:** Built, tests pass; awaiting review on its own PR (stacked on #136)
+**What was discovered:** every record a note can describe already has an authoritative route (mortality, egg collections, feed usage, weights, expenses). Egg collections and expenses have no `submissionId`; the card is disabled after a successful save to prevent a second post.
+**What was changed:** `lib/quick-log-rules.mjs` (free rules reader, 13 tests); `lib/quick-log-ai.ts` (optional AI reader behind `QUICK_LOG_AI=on`, strict schema, ids checked against this farm); `app/api/quick-log` (proposal only, never writes, AI rate limited per person); `components/quick-log.tsx` (floating Quick log button in the navigation, browser speech recognition, editable proposal cards that save through the existing routes); `app/styles/quick-log.css` (theme tokens only).
+**Not changed:** no schema, no new service, no new key. The AI reader reuses the Farm Vision model provider and is off by default.
+**Verified:** `npm test` 402/402 locally. Not yet verified on flockence.com (not deployed).
+**Approval required:** merging the PR; and switching `QUICK_LOG_AI=on` on the server (a paid model call per note, §27).
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)

@@ -1,0 +1,47 @@
+/* Quick log (Flockence 2.0): floating entry point and proposal panel. Uses the theme's design tokens only. */
+.quicklog-fab {
+  position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 120;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: var(--control-h-touch, 44px); padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-pill); background: var(--ds-accent); color: var(--ds-on-accent);
+  font: inherit; font-weight: var(--weight-semibold); box-shadow: var(--elev-3); cursor: pointer;
+}
+.quicklog-fab:hover { background: var(--ds-accent-hover); }
+.quicklog-fab:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.quicklog-fab svg { width: 18px; height: 18px; }
+
+.quicklog-panel {
+  width: min(680px, calc(100vw - 24px)); max-height: min(80dvh, 760px); overflow: hidden auto;
+  display: grid; gap: var(--space-3); padding: var(--space-5);
+  background: var(--ds-surface-raised); color: var(--ds-text);
+  border: 1px solid var(--ds-border); border-radius: var(--radius-xl); box-shadow: var(--elev-4);
+}
+.quicklog-panel h2 { margin: 0; }
+.quicklog-note { display: grid; gap: var(--space-1); font-weight: var(--weight-semibold); }
+.quicklog-note textarea { width: 100%; font: inherit; font-weight: var(--weight-regular); resize: vertical; }
+.quicklog-ai { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--ds-text-2); }
+.quicklog-listening { border-color: var(--ds-danger); color: var(--ds-danger); }
+.quicklog-results { display: grid; gap: var(--space-3); }
+
+.quicklog-card { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius, var(--radius-lg)); background: var(--ds-surface); }
+.quicklog-card header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.quicklog-card.quicklog-saved { border-color: var(--ds-success); background: var(--ds-success-soft); }
+.quicklog-card.quicklog-skipped { opacity: .65; }
+.quicklog-quote { margin: 0; font-size: var(--text-sm); color: var(--ds-text-2); font-style: italic; }
+.quicklog-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2) var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.quicklog-fields label { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--ds-text-2); }
+.quicklog-fields .quicklog-hint { grid-column: 1 / -1; }
+.quicklog-hint { margin: 0; font-size: var(--text-sm); color: var(--ds-text-3); }
+.quicklog-missing { margin: 0; font-size: var(--text-sm); color: var(--ds-warning); font-weight: var(--weight-semibold); }
+.quicklog-error { margin: 0; font-size: var(--text-sm); color: var(--ds-danger); }
+p.quicklog-saved { margin: 0; font-size: var(--text-sm); color: var(--ds-success); font-weight: var(--weight-semibold); }
+.quicklog-unread { padding: var(--space-3); border-radius: var(--radius-md); background: var(--ds-warning-soft); font-size: var(--text-sm); }
+.quicklog-unread ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+
+/* Phones: sit above the bottom navigation bar and show only the microphone. */
+@media (max-width: 760px) {
+  .quicklog-fab { right: var(--space-3); bottom: calc(var(--bottom-bar-h, 64px) + var(--space-3) + env(safe-area-inset-bottom, 0px)); padding: 0; width: 52px; height: 52px; justify-content: center; }
+  .quicklog-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .quicklog-panel { padding: var(--space-4); max-height: 86dvh; }
+}
+@media print { .quicklog-fab { display: none; } }
