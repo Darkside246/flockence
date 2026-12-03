@@ -95,7 +95,10 @@ export default function LayersPage() {
   const [collections, setCollections] = useState<EggCollection[]>([]);
   const [batchId, setBatchId] = useState("");
   const [date, setDate] = useState(localToday());
+  // Live hens come from the flock ledger for the collection date and are shown, not typed (D-17). The server works
+  // them out again when saving; this is only what the farmer sees.
   const [liveHensOnDate, setLiveHensOnDate] = useState("");
+  const [hensNote, setHensNote] = useState("");
   const [saleableEggs, setSaleableEggs] = useState("0");
   const [dirtyEggs, setDirtyEggs] = useState("0");
   const [crackedEggs, setCrackedEggs] = useState("0");
@@ -156,7 +159,6 @@ export default function LayersPage() {
     }
 
     if (selectedCollection) {
-      setLiveHensOnDate(String(selectedCollection.liveHens ?? ""));
       setSaleableEggs(String(selectedCollection.saleableEggs));
       setDirtyEggs(String(selectedCollection.dirtyEggs));
       setCrackedEggs(String(selectedCollection.crackedEggs));
@@ -176,17 +178,26 @@ export default function LayersPage() {
       return;
     }
 
-    const batch = layerBatches.find((row) => row.id === batchId);
-    setLiveHensOnDate("");
-    if (batch) {
-      fetch("/api/flock-ledger?" + new URLSearchParams({ batchId, date }), { cache: "no-store" })
-        .then((r) => r.json()).then((d) => { if (d?.ok && Number.isSafeInteger(d.live)) setLiveHensOnDate((current) => current === "" ? String(d.live) : current); })
-        .catch(() => { if (date === localToday()) setLiveHensOnDate(String(liveHens(batch))); });
-    }
     setSaleableEggs("0"); setDirtyEggs("0"); setCrackedEggs("0");
     setFloorEggs("0"); setRejectedEggs("0"); setBrokenEggs("0"); setHouseholdEggs("0"); setHatchingEggs("0"); setAverageEggWeightG(""); setNotes("");
     setGrades({ SMALL: "0", MEDIUM: "0", LARGE: "0", EXTRA_LARGE: "0", JUMBO: "0", UNGRADED: "0" });
   }, [batchId, date, selectedCollection?.id, selectedCollection?.updatedAt, collections.length, batches.length]);
+
+  // The flock's live hens on the collection date, from the flock ledger (the same figure as the Flocks page).
+  useEffect(() => {
+    setLiveHensOnDate(""); setHensNote("");
+    if (!batchId || !date) return;
+    const controller = new AbortController();
+    setHensNote("Working out the live hens from the flock's records…");
+    fetch("/api/flock-ledger?" + new URLSearchParams({ batchId, date }), { cache: "no-store", signal: controller.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && Number.isSafeInteger(d.live)) { setLiveHensOnDate(String(d.live)); setHensNote(""); }
+        else setHensNote(d?.error ? `Not known: ${d.error} Correct the flock's records before recording eggs.` : "Not known: the flock's bird numbers do not add up on this date. Correct the flock's records before recording eggs.");
+      })
+      .catch(() => { if (!controller.signal.aborted) setHensNote("Could not read the flock's records just now. Flockence works out the live hens when you save."); });
+    return () => controller.abort();
+  }, [batchId, date, selectedCollection?.updatedAt, batches.length]);
 
   useEffect(() => {
     if (!selectedBatch) { setStageHistory([]); return; }
@@ -257,7 +268,6 @@ export default function LayersPage() {
   function selectLayerBatch(nextId: string) {
     setBatchId(nextId);
     const batch = layerBatches.find((row) => row.id === nextId);
-    setLiveHensOnDate(date === localToday() && batch ? String(liveHens(batch)) : "");
     const options = batch?.layerStage
       ? (allowedLayerTransitions[batch.layerStage] || [])
       : ["CHICK", "GROWER", "PULLET", "PRE_LAY", "LAYING", "MOLT", "SPENT", "CLOSED"];
@@ -318,10 +328,6 @@ export default function LayersPage() {
       setError("Egg counts and grades must be non-negative whole numbers.");
       return;
     }
-    if (!/^\d+$/.test(liveHensOnDate) || !Number.isSafeInteger(number(liveHensOnDate)) || number(liveHensOnDate) < 1) {
-      setError("Enter the live hen count for this collection date as a positive whole number.");
-      return;
-    }
     if (gradeTotal !== number(saleableEggs)) {
       setError("Graded quantities must match saleable eggs. Use Ungraded for eggs that have not been sized yet.");
       return;
@@ -332,7 +338,7 @@ export default function LayersPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          batchId, date, liveHens: number(liveHensOnDate), totalEggs: currentTotal,
+          batchId, date, totalEggs: currentTotal,
           saleableEggs: number(saleableEggs), dirtyEggs: number(dirtyEggs),
           crackedEggs: number(crackedEggs), floorEggs: number(floorEggs),
           rejectedEggs: number(rejectedEggs),
@@ -405,7 +411,12 @@ export default function LayersPage() {
           <form className="form layers-collection" onSubmit={submit}>
           <div className="grid2">
             <label>Collection date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required/></label>
-            <label>Live hens on this date<input type="number" min="1" step="1" value={liveHensOnDate} onChange={(event) => setLiveHensOnDate(event.target.value)} required/><span className="muted">Worked out from the flock's records for this date (birds placed and added, less deaths, culls and birds sent). Change it only if you counted the hens.</span></label>
+            <div className="egg-live-hens" role="group" aria-labelledby="egg-live-hens-label">
+              <span id="egg-live-hens-label" className="egg-live-hens-label">Live hens on this date</span>
+              <output aria-live="polite">{liveHensOnDate ? Number(liveHensOnDate).toLocaleString() : "—"}</output>
+              <span className="muted">{hensNote || "From the flock's records: hens placed and added, less deaths, culls and birds sent. Counted a different number? Record the difference as a loss or bird count on the Flocks page, and this updates everywhere."}</span>
+              {selectedCollection && liveHensOnDate && selectedCollection.liveHens != null && selectedCollection.liveHens !== Number(liveHensOnDate) && <span className="muted">This collection was saved with {selectedCollection.liveHens.toLocaleString()} hens. Saving it again uses {Number(liveHensOnDate).toLocaleString()}.</span>}
+            </div>
           </div>
           <div className="section-head"><div><h3>Egg outcome</h3><p>Use exclusive categories so every egg is counted once.</p></div><strong>{currentTotal.toLocaleString()} total eggs</strong></div>
           <div className="ds-form-grid layers-counts">

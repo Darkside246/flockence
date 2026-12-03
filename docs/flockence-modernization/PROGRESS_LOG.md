@@ -4,6 +4,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 4f)
+**Phase:** 4f
+**Task:** Live hens on egg collections read-only from the flock records (owner decision D-17, KI-15)
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:**
+- `lib/egg-live-hens.mjs` turns the flock ledger into the hens on a date. When the records do not add up, it gives a "not known" message saying what to fix.
+- `POST /api/egg-collections` ignores any typed hen count and stores the ledger figure, which it reads again under the flock lock. It answers 409 when the records do not add up.
+- Replays of offline entries still match their receipt. The fingerprint leaves out live hens, and receipts made before this change are still recognised.
+- The Layers form shows the figure as text, explains how to correct it (a loss or bird count on the Flocks page), and notes when an earlier saved collection used a different number.
+**Not changed:** past collections keep their stored hens until saved again. No schema change.
+**Verified:** `tests/egg-live-hens.test.mjs` (4). `tests/egg-live-hens.db.mjs` runs in CI: the stored hens are 480 when the form sent 9999, a later loss changes them on re-save, and broken records are refused.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)

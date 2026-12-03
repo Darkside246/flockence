@@ -86,6 +86,7 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs 2>&1 | tee ci-official.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/partner-onboarding.db.mjs 2>&1 | tee ci-partner-onboarding.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/sensor-triggers.db.mjs 2>&1 | tee ci-sensor-triggers.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-live-hens.db.mjs 2>&1 | tee ci-egg-live-hens.log
 
       - name: Install FFmpeg for live video sampling tests
         run: |
@@ -159,6 +160,7 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/partner-onboarding.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/sensor-triggers.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-live-hens.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-gateway.http.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-workers.http.mjs
           python3 -m py_compile scripts/push-camera-frame.py scripts/sync-wyze-bridge.py scripts/push-device-gateway.py

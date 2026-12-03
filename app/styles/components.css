@@ -569,3 +569,8 @@
 .live-wake-spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: live-wake-spin 0.9s linear infinite; flex: none; }
 @keyframes live-wake-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .live-wake-spinner { animation: none; } }
+
+/* Egg collection: live hens shown read-only from the flock's records (D-17). */
+.egg-live-hens { display: grid; gap: 4px; align-content: start; }
+.egg-live-hens-label { font-weight: var(--weight-semibold, 600); font-size: var(--text-sm, .875rem); }
+.egg-live-hens output { font-size: var(--text-lg, 1.25rem); font-weight: var(--weight-heavy, 700); font-variant-numeric: tabular-nums; }
