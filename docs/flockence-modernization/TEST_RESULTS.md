@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/3d-heat-stress` (on #136)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/heat-stress.test.mjs` | local | 8 / 8 pass |
+| `npm test`, `npx tsc --noEmit` | local | 397 / 397 pass; typecheck clean |
+| Build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 
 | Check | Where | Result |

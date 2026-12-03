@@ -136,3 +136,13 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .toolbar-row > label { flex: 1 1 200px; }
 .quick-amounts { display: flex; flex-wrap: wrap; gap: 8px; }
 .dash-choices { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* Heat-stress guidance for open-sided houses (D-15). The level is in the heading text, not only the colour. */
+.heat-guidance { margin: var(--space-2, 8px) 0; padding: var(--space-3, 12px); border: 1px solid var(--ds-border); border-inline-start: 4px solid var(--ds-info); border-radius: var(--ds-card-radius, 10px); background: var(--ds-surface); }
+.heat-guidance h4 { margin: 0 0 4px; font-size: var(--text-md, 1rem); }
+.heat-guidance ul { margin: 4px 0; padding-inline-start: 1.2em; }
+.heat-guidance details { margin: 6px 0; }
+.heat-guidance summary { cursor: pointer; font-weight: 600; }
+.heat-guidance.heat-act { border-inline-start-color: var(--ds-danger); background: var(--ds-danger-soft); }
+.heat-guidance.heat-watch { border-inline-start-color: var(--ds-warning); background: var(--ds-warning-soft); }
+.heat-guidance.heat-ok { border-inline-start-color: var(--ds-success); }

@@ -4,6 +4,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 3d)
+**Phase:** 3d
+**Task:** Heat-stress guidance for open-sided houses (owner decision D-15, KI-17)
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:**
+- `lib/heat-stress.mjs` (pure) gives the guidance level and the reasons for it:
+  - act: panting or wing-spreading recorded, or stocking above the hot-climate maximum;
+  - watch: the house at or above the farm's 32 °C heat line, or birds over 3 kg in a hot open-sided house;
+  - otherwise: no signs, or "check the birds" when nothing was recorded today.
+- It also gives the extra water needed (6.5 % for each °C above 21 °C) and actions, each with its Ross 2025 page.
+- `lib/flock-insights.ts` finds the flock's house type from the pen with the placement house's name. When none is recorded, the house counts as open-sided, the Flockence default. After day 12 it returns `heatGuidance` and no target.
+- The flock page shows the panel. The level is in the heading text, not only the colour.
+- `lib/pen-layout-rules.mjs` exports its stocking maxima, so there is one source for them.
+**Not changed:** controlled houses and the brooding days keep the Ross target; no stored data; no schema.
+**Verified:** `tests/heat-stress.test.mjs` (8 tests); `npm test` 397/397; `npx tsc --noEmit` clean.
+**Still to check:** the panel on flockence.com after a deploy.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)

@@ -1,5 +1,6 @@
 "use client";
 
+import type { HeatGuidance } from "@/lib/heat-stress.mjs";
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 
@@ -117,10 +118,25 @@ export function ChangeBirdNumbers({ batches }: { batches: Batch[] }) {
 type Insights = {
   ok: boolean; error?: string; ageDays?: number | null; days?: { date: string; live: number; feedKg: number | null; eatenKg: number | null; waterL: number | null; waterSource: string | null; losses: number; feedPerBirdG: number | null; eatenPerBirdG: number | null; waterPerBirdMl: number | null; waterToFeed: number | null }[];
   targetTemp?: { targetC: number; bandC: number; ageDays: number; source: string } | null;
+  heatGuidance?: (HeatGuidance & { house: string | null; housingRecorded: boolean }) | null;
   growth?: { ok: boolean; note?: string | null; model?: string; atAge?: { ageDays: number; kg: number; rangeKg: [number, number] | null } | null; reachesTargetAtAge?: number | null; basis?: string } | null;
   alerts?: { label: string; explanation: string }[]; heat?: { sensor: string; ok: boolean; maxC?: number; minC?: number; averageC?: number; hoursAbove?: number; degreeHoursAbove?: number; hoursWithoutReadings?: number; hoursAboveTarget?: number | null; hoursBelowTarget?: number | null }[];
   heatThresholdC?: number; missing?: string[];
 };
+
+const HEAT_LEVEL = { ACT: "Heat stress: act now", WATCH: "Watch for heat stress", OK: "No heat signs recorded", UNKNOWN: "Heat: check the birds" } as const;
+
+/** Open-sided houses after brooding: heat signs and what to do, instead of a house temperature that cannot be reached (D-15). */
+function HeatGuidancePanel({ g }: { g: HeatGuidance & { house: string | null; housingRecorded: boolean } }) {
+  const houseLabel = g.housingMode === "OPEN_SIDED_GOOD" ? "open-sided, ventilated" : "open-sided, hot climate";
+  return <section className={"heat-guidance heat-" + g.level.toLowerCase()} aria-labelledby="heat-guidance-title">
+    <h4 id="heat-guidance-title">{HEAT_LEVEL[g.level]}</h4>
+    {g.reasons.length > 0 && <ul>{g.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
+    {g.extraWaterPercent ? <p>At this house temperature the birds need about {g.extraWaterPercent}% more water than at 21 °C.</p> : null}
+    <details><summary>What to do</summary><ul>{g.actions.map(a => <li key={a.text}>{a.text} <span className="muted">({a.source})</span></li>)}</ul></details>
+    <p className="muted">{g.house ? `House ${g.house}: ` : ""}{houseLabel}{g.housingRecorded ? "" : " (house type not recorded, so treated as open-sided; set it on the Housing page)"}. {g.note}</p>
+  </section>;
+}
 
 /** Today's flock against its own last two weeks: what is unusual, what is missing, and the heat. */
 export function FlockInsightsPanel({ batchId, revision = 0 }: { batchId: string; revision?: number }) {
@@ -138,6 +154,7 @@ export function FlockInsightsPanel({ batchId, revision = 0 }: { batchId: string;
     {(data.alerts?.length ?? 0) > 0
       ? <ul className="insight-alerts">{data.alerts!.map(a => <li key={a.label}><strong>Unusual:</strong> {a.explanation}</li>)}</ul>
       : <p className="muted">Nothing unusual against this flock&apos;s last two weeks{(data.missing?.length ?? 0) ? " for what was recorded" : ""}.</p>}
+    {data.heatGuidance && <HeatGuidancePanel g={data.heatGuidance} />}
     {data.targetTemp && <p className="muted">House target for day {data.targetTemp.ageDays}: about {data.targetTemp.targetC} °C ({data.targetTemp.source}; ±{data.targetTemp.bandC} °C counted as on target). A guide: the birds' behaviour comes first.</p>}
     {(data.heat ?? []).filter(h => h.ok).map(h => <p key={h.sensor} className="muted">{h.sensor}, last 24 hours: {h.minC}–{h.maxC} °C, average {h.averageC} °C{h.hoursAboveTarget ? `, ${h.hoursAboveTarget} h warmer than the target` : ""}{h.hoursBelowTarget ? `, ${h.hoursBelowTarget} h colder than the target` : ""}{h.hoursAbove ? `, ${h.hoursAbove} h above ${data.heatThresholdC} °C` : ""}{h.hoursWithoutReadings ? ` (${h.hoursWithoutReadings} h with no readings)` : ""}. Measured.</p>)}
     {data.growth?.ok && data.growth.atAge && <p className="muted">Weight forecast for day {data.growth.atAge.ageDays}: about {data.growth.atAge.kg} kg{data.growth.atAge.rangeKg ? ` (${data.growth.atAge.rangeKg[0]}–${data.growth.atAge.rangeKg[1]} kg)` : ""}{data.growth.reachesTargetAtAge != null ? `; reaches the target weight around day ${data.growth.reachesTargetAtAge}` : ""}. Forecast: {data.growth.basis}</p>}
