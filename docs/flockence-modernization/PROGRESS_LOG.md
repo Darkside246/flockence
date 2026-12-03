@@ -4,6 +4,18 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Phase 3a)
+**Phase:** 3a
+**Task:** KI-04: one hen-day % and one FCR implementation
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was discovered:** both pairs used the same ratio; they differed only in rounding (registry functions round, the older helpers did not) and in input checks.
+**What was changed:** `henDayProduction` and `feedConversion` (`lib/farm-engine.mjs`) also return their unrounded value (`exactPercent`, `exactFcr`); `calculateHenDayProduction` and `calculateIntervalFcr` (`lib/poultry-metrics.mjs`) keep their names and input checks but call the registry functions. Every caller (layers page, layer performance, dashboard batch summary, performance) shows the same number as before, rounded once for display. Registry duplicates cleared.
+**Verified:** `npm test` 390/390, including an equivalence test.
+**Not changed:** no schema, no data, no figure on screen.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
