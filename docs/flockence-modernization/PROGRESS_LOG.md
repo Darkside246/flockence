@@ -4,6 +4,15 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Phase 4c)
+**Phase:** 4c
+**Task:** Directive §67 harvest and processing as an acceptance test
+**Status:** Built; runs in CI against a disposable database (not runnable locally)
+**What was changed:** `tests/harvest-processing.db.mjs` calls the real slaughter route as a signed-in owner: 500 placed, 200 sent (198 slaughtered, 2 condemned), stocked in a chiller, sent twice with the same submission id. Checks: live birds 300 by the flock ledger; one slaughter, one stock lot of 198 birds / 360 kg, one processing output, one production movement; lot, output, slaughter and flock linked. No application code changed.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
