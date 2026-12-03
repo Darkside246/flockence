@@ -76,7 +76,9 @@ test("§68: a loss sent twice is one loss; live birds drop once; changed details
   assert.equal(await liveBirds(), 993, "1000 placed, 7 died once");
 
   const changed = await send(mortality.POST, "/api/mortality", { ...entry, quantity: 9 });
-  assert.equal(changed.status, 409, "the same entry with a different number is refused");
+  // Online entries answer a conflict with 400 and the reason; offline sync uses 409 so the device stops retrying.
+  assert.equal(changed.status, 400, "the same entry with a different number is refused");
+  assert.match(changed.data.error, /different details/);
   assert.equal(await liveBirds(), 993);
 });
 
