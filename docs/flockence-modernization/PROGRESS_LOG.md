@@ -4,6 +4,22 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3)
+**Phase:** 4e (acceptance §70, §72, §73, §75)
+**Task:** The remaining mandatory acceptance scenarios that can run without a browser
+**Status:** Implemented, pending verification (CI)
+**What was changed:**
+- `tests/offline-security-concurrency.db.mjs` (in CI):
+  - §70: an offline loss syncs once, a replay is answered with the saved entry, the flock ledger drops once, changed details are refused (409), and a forged device or foreign origin is refused (403).
+  - §72: through the routes themselves, another farm's owner gets 404 on farm A's flock ledger, loss correction, feed and loss entries, and sees none of A's expenses. A worker cannot add expenses or correct losses, a read-only member cannot record, and no session gets 401.
+  - §75: two losses at the same moment cannot take a 10-bird flock below zero; two sales at the same moment cannot oversell the last 5 in stock.
+- `tests/feature-parity.test.mjs` (§73, unit): every page and API route in ROUTE_MAPPING.md still has its file; /house and /pens redirect to /housing; each workspace row says where its routes went.
+**Not covered here:** §70's "shown as pending" is the browser's offline queue (client side) and needs the browser check on flockence.com after deployment.
+**Tests performed:** `npm test` locally; DB tests in CI.
+**Approval required:** Yes, for merging this PR (stacked on #146).
+
+---
+
 **Date and time:** 2026-12-03 (session 2)
 **Phase:** 4d (acceptance tests)
 **Task:** Directive §68 duplicate submission and §69 historical correction, against a real database
