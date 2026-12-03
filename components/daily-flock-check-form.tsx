@@ -1,5 +1,6 @@
 "use client";
 
+import { DayRecordsNotice } from "@/components/day-records-notice";
 import { useEffect, useMemo, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 import { FlockInsightsPanel, LiveBirdsPanel, useFlockLedger } from "@/components/flock-numbers";
@@ -260,7 +261,7 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     <form className="form grid2" onSubmit={submit}>
       <label>Batch<select value={batchId} onChange={event => setBatchId(event.target.value)} required><option value="">Select batch</option>{batches.filter(batch => batch.status === "ACTIVE").map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
       <label>Date<input value={date} type="date" max={today()} onChange={event => setDate(event.target.value)} required/></label>
-      <div className="span-2"><LiveBirdsPanel ledger={ledger} date={date}/></div>
+      <div className="span-2"><LiveBirdsPanel ledger={ledger} date={date}/><DayRecordsNotice batchId={batchId} date={date} type="DAILY_CHECK" revision={revision}/></div>
       {batchId && <div className="span-2"><FlockInsightsPanel batchId={batchId} revision={revision}/></div>}
       <label>Birds that died (count these first)<input value={diedCount} onChange={event => setDiedCount(event.target.value)} type="number" min="0" step="1" placeholder="0" aria-describedby="died-birds-hint"/>
         <small id="died-birds-hint" className="muted">Count the dead birds you found today. They are saved as deaths for this day and taken off the flock first. Leave blank if none.</small></label>

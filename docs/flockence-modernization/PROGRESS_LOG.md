@@ -4,6 +4,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 7b)
+**Phase:** 7b
+**Task:** Field-by-field form audit and duplicate-entry report (§13, KI-10)
+**Status:** Built; awaiting CI and review (PR stacked on #147)
+**What was discovered:** a loss can be recorded from five places, and feed from four. All of them write the same records through the same checks, but each has its own retry key, so the same loss recorded in the morning and again at the daily check counts twice. The daily check replaces an existing feed record for the flock, date and feed type instead of adding to it (KI-16). Egg collections keep a typed "live hens" that the route does not check (KI-15).
+**What was changed:**
+- `docs/flockence-modernization/FORM_AUDIT.md`: every recording form, field by field, with its §13 class and where it is filled from. It includes the duplicate-entry report.
+- `lib/day-records.mjs` and `GET /api/day-records` (read-only, this farm only) report what is already recorded for a flock on a day.
+- `components/day-records-notice.tsx` shows that on Record activity, the daily flock check and Feed used. It is information only and never fills a field.
+**Not changed:** no write route, no stored value, and no form field behaviour. KI-15 and KI-16 wait for the owner.
+**Verified:** `tests/day-records.test.mjs` (6) locally. `tests/day-records.db.mjs` covers counts per day, another farm getting 404, bad input getting 400, and no session getting 401; it runs in CI.
+**Approval required:** merging the PR; decisions on KI-15 and KI-16.
+
+---
+
 **Date and time:** 2026-12-03 (session 2)
 **Phase:** 7a (Record activity)
 **Task:** Directive §38 — one Record activity entry point for every farm activity

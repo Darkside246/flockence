@@ -1,5 +1,6 @@
 "use client";
 
+import { DayRecordsNotice } from "@/components/day-records-notice";
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 import { FeedTypePicker, type FeedProduct } from "@/components/feed-type-picker";
@@ -77,6 +78,7 @@ export function FeedUsed({ batches }: { batches: Batch[] }) {
     </div>}
     <label>How many<input type="number" min="0" step="any" value={amount} onChange={e => setAmount(e.target.value)} required={!busy} />{preview && <span className="muted">{preview}</span>}</label>
     <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} required /></label>
+    <DayRecordsNotice batchId={batchId} date={date} type="FEED" revision={rev} />
     {msg && <p className="notice" role="status">{msg}</p>}
     <button type="submit" className="button button-primary" disabled={busy || !batchId}>{busy ? "Saving…" : "Save feed used"}</button>
     {summary && summary.totalKg > 0 && <p className="muted">

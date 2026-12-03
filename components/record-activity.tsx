@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/auth-gate";
 import { ProposalCard, QuickLogPanel, localToday, newId, saveEntry, type Card, type Entry, type Feed, type Flock } from "@/components/quick-log";
+import { DayRecordsNotice } from "@/components/day-records-notice";
 import { activitiesFor, feedPreview, lossPreview, type Activity } from "@/lib/record-activity.mjs";
 
 /**
@@ -82,6 +83,7 @@ function ActivityForm({ activity, context, canExpense, onBack, onDone }: { activ
     {loss && <p className={loss.ok ? "record-activity-effect" : "quicklog-missing"}>{loss.message}</p>}
     {feed && <p className={feed.short ? "quicklog-missing" : "record-activity-effect"}>{feed.message}</p>}
     {live.error && e.type !== "EXPENSE" && <p className="quicklog-missing">{live.error}</p>}
+    {e.type !== "EXPENSE" && <DayRecordsNotice batchId={e.flockId} date={e.date} type={e.type} revision={card.key} />}
   </div>;
 
   return <div className="record-activity-form">
