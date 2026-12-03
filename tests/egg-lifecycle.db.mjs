@@ -52,6 +52,8 @@ test.before(async () => {
 });
 test.after(async () => {
   await runUnscoped(async () => {
+    // Same order as lib/farm-deletion.ts: pack inputs hold the egg lots, so they go first.
+    await prisma.eggPackInput.deleteMany({ where: { inventoryItem: { product: { farmId: A } } } });
     await prisma.inventoryItem.deleteMany({ where: { product: { farmId: A } } });
     await prisma.farm.deleteMany({ where: { id: A } });
   });
