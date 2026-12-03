@@ -4,6 +4,20 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 4g)
+**Phase:** 4g
+**Task:** The daily flock check adds feed and never overwrites it (owner decision D-18, KI-16)
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:**
+- `/api/daily-flock-check` now creates its own feed record under the key `daily-feed:<submissionId>`, or the offline sync id. Before, it updated whichever record matched the flock, date and feed type.
+- A resend of the same check finds its record and adds nothing.
+- An offline entry no longer conflicts with other feed that day, only with a daily check already saved for that date.
+**Not changed:** the check's own row (one per flock and day), losses, water, weights and the form.
+**Verified:** `tests/daily-check-feed.db.mjs` runs in CI. It covers: 30 kg recorded in the morning plus 20 kg at the check makes two records and 50 kg, with the morning record unchanged; a resend still leaves two records; a second check the same day makes three records and 60 kg.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
