@@ -43,7 +43,8 @@ export async function saveEntry(e: Entry, submissionId: string) {
     case "WEIGHT":
       return post("/api/weights", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE" });
     case "EXPENSE":
-      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100) });
+      // The retry key is ignored by a server without the expense key change (#148) and used once it has it.
+      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId });
     case "EGGS": {
       // Live hens come from the flock ledger for that date, the same source the egg form uses; never typed twice.
       const r = await fetch("/api/flock-ledger?" + new URLSearchParams({ batchId: String(e.flockId), date: e.date }), { cache: "no-store" });

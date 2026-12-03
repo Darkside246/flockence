@@ -22,4 +22,4 @@ Pre-existing issues found during the audit are listed separately from issues cau
 | KI-09 | `npm ci` / typecheck / production build could not be run locally in this session (dependency install was refused by the session's permission check). CI runs all three on the PR. | CI is the evidence; see TEST_RESULTS.md. |
 | KI-10 | Field-by-field form audit (§13) and duplicate-entry report not started. | Phase 7. |
 | KI-11 | `.github/workflows/ci.yml` health check probes database `chicken_op` while the service creates `flockence_ci_test`; `pg_isready` still succeeds because it checks the server, so it is harmless. | Info only. |
-| KI-13 | `POST /api/weights` has no retry key: if the connection drops after the server saved a weight sample, saving again records it twice. (Online expenses: KI-12.) | Add a `submissionId` like losses and feed use; small, separate PR. |
+| KI-13 | **Not an issue (withdrawn).** Weights need no retry key: `POST /api/weights` keeps one record per flock, date, scope and live/dressed, so a resend rewrites the same values (shown by the §68 test in #148). | Closed. |

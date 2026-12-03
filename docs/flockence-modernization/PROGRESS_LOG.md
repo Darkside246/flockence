@@ -8,7 +8,7 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Phase:** 7a (Record activity)
 **Task:** Directive §38 — one Record activity entry point for every farm activity
 **Status:** Implemented, pending verification (CI; not yet seen on https://flockence.com because nothing is deployed)
-**What was discovered:** every §38 activity already has one route and one page form. A feed-usage entry is "feed put out" (it leaves the store); leftovers and spills belong to the daily check. Weights and online expenses have no retry key (KI-12, KI-13); egg collections are one per flock per day by a unique key.
+**What was discovered:** every §38 activity already has one route and one page form. A feed-usage entry is "feed put out" (it leaves the store); leftovers and spills belong to the daily check. Online expenses had no retry key (KI-12, fixed in #148; the panel now sends one). Weights are safe without one: one record per flock, date and measurement (KI-13 withdrawn). Egg collections are one per flock per day by a unique key.
 **What was changed:**
 - `lib/record-activity.mjs` (+ `.d.mts`): the one list of 19 activities in five groups, who may record each (the route's own role check), and pure previews `lossPreview` and `feedPreview`.
 - `components/record-activity.tsx`: the shell's "Record activity" button (replaces the Quick log button). Losses, weights, feed put out, eggs collected and expenses are recorded in the panel; it fills today's date and the only matching flock, shows the house, live birds from the flock ledger and feed in the store, and what saving will do (live birds after a loss, store after feed). Everything else opens the page and tab that already records it. "Say or type it" is Quick log.
