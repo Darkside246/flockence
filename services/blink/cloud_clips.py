@@ -37,6 +37,15 @@ def media_path(url):
     return path
 
 
+def thumbnail_path(path):
+    """The address to fetch a clip thumbnail from. Blink's old clip list gave thumbnail paths without the .jpg it needs;
+    the current list (v4) gives complete addresses such as /api/v4/accounts/1/media/2/thumbnail/contents, used as they
+    are (adding .jpg to them is what left Recordings with broken pictures on 3 December 2026)."""
+    if path.endswith(".jpg") or "?" in path or path.startswith("/api/v4/") or path.endswith("/contents"):
+        return path
+    return path + ".jpg"
+
+
 def to_entry(item):
     """One v4 media entry in the old shape, or None when it has no usable clip."""
     if not isinstance(item, dict) or item.get("deleted"):

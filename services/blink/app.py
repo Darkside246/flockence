@@ -8,6 +8,7 @@ Env:  BLINK_SIDECAR_TOKEN (required), BLINK_IMPERSONATE (optional), FFMPEG_PATH 
 """
 import hashlib
 import asyncio
+from collections import OrderedDict
 import csv
 from datetime import datetime, timedelta, timezone
 import io
@@ -32,7 +33,7 @@ from pydantic import BaseModel
 import rtsp
 from blink_controls import BlinkChange, change_setting, night_mode, readings
 from clip_archive import ClipArchive, configured_archive
-from cloud_clips import cloud_clips
+from cloud_clips import cloud_clips, media_path, thumbnail_path
 from immi import extract_transport_stream_packets, patch_liveview_auth_header
 from settings import RECORDINGS_DIR
 from settings import DATA_DIR, FFMPEG, LIVE_DIR, MIN_TOKEN_LENGTH, TOKEN, client_allowed, credentials_encrypted, open_credentials, require_token, seal_credentials, slug as _slug
@@ -472,24 +473,41 @@ async def clips(camera: str | None = None, since: str | None = None, pages: int 
     return out
 
 
-async def _proxy_blink_media(path: str, media_type: str):
-    if not path.startswith("/api/"):  # only ever fetch Blink API paths
+async def _fetch_blink_media(path: str) -> bytes:
+    # Only a safe /api/ path on the signed-in Blink host (cloud_clips.media_path); never another host.
+    if media_path(path) != path:
         raise HTTPException(400, "Invalid media path")
     resp = await _blink().do_http_get(path)
     if resp is None or resp.status != 200:
+        # The status only: the path can carry a signed query string.
+        log.warning("Blink media request answered %s", getattr(resp, "status", "nothing"))
         raise HTTPException(502, "Blink returned no media")
-    return Response(await resp.read(), media_type=media_type)
+    return await resp.read()
 
 
 @app.get("/media/clip")
 async def media_clip(path: str):
-    return await _proxy_blink_media(path, "video/mp4")
+    return Response(await _fetch_blink_media(path), media_type="video/mp4")
+
+
+# Clip thumbnails, kept in memory (they never change): a Recordings page shows up to 300, and each used to be fetched
+# from Blink again on every visit. About 300 small JPEGs at most.
+thumb_cache: "OrderedDict[str, bytes]" = OrderedDict()
+THUMB_CACHE_ENTRIES = 300
 
 
 @app.get("/media/thumb")
 async def media_thumb(path: str):
-    p = path if path.endswith(".jpg") else path + ".jpg"
-    return await _proxy_blink_media(p, "image/jpeg")
+    p = thumbnail_path(path)
+    data = thumb_cache.get(p)
+    if data is None:
+        data = await _fetch_blink_media(p)
+        thumb_cache[p] = data
+        while len(thumb_cache) > THUMB_CACHE_ENTRIES:
+            thumb_cache.popitem(last=False)
+    else:
+        thumb_cache.move_to_end(p)
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 class ClipFramesRequest(BaseModel):
