@@ -4,6 +4,16 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3)
+**Phase:** 3c (reference provenance, KI-06)
+**Task:** Check the editions of breed and husbandry targets in code
+**Status:** Blocked (partly): provenance recorded; verification needs the Ross 2025 handbook, which is over the 10 MB page-reader limit. Downloading it needs the owner's OK.
+**What was discovered:** 10 coded reference values. Ceilings and ratios exist in two copies (`lib/pen-layout-rules.mjs`, `lib/house-advisor.ts`) with different citation wording. The Cobb edition is named as both 2020 and 2021. The code cites a Ross handbook while `lib/reference-library.mjs` says Ross handbooks are not held. No layer breed targets are used (correct under §23).
+**What was changed:** docs only: new REFERENCE_VALUES.md; KI-06 updated.
+**Approval required:** Yes, to download the Ross handbook PDF for the check; and for merging this PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
