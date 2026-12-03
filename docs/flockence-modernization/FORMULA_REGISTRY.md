@@ -14,6 +14,7 @@ Rules (directive §20, §25): one implementation per metric; integer birds and e
 | `layer.saleable_eggs` | 1 | Saleable eggs | `lib/farm-engine.mjs` `classifyEggs` | eggs | LAYER | A breakdown larger than the eggs collected is refused. |  |
 | `layer.pack_plan_fifo` | 1 | Egg packing plan (oldest lots first) | `lib/poultry-metrics.mjs` `buildEggPackingPlan` | eggs per source lot | LAYER | Refused when lots cannot cover the run. |  |
 | `layer.hen_housed_output` | 1 | Hen-housed output (eggs per 100 hens placed) | `lib/layer-metrics.mjs` `henHousedPer100` | eggs per 100 hens housed | LAYER | null without hens placed. |  |
+| `layer.eggs_per_hen_housed` | 1 | Eggs per hen housed | `lib/layer-metrics.mjs` `eggsPerHenHoused` | eggs per hen housed | LAYER | null without hens placed. |  |
 | `layer.egg_mass_per_hen_day` | 1 | Egg mass per hen-day | `lib/layer-metrics.mjs` `eggMassPerHenDay` | g per hen-day | LAYER | null if any day lacks a weight sample. |  |
 | `layer.per_dozen_saleable` | 1 | Feed and feed cost per dozen saleable eggs | `lib/layer-metrics.mjs` `perDozenSaleable` | kg or minor units per dozen | LAYER | null without saleable eggs. |  |
 | `feed.store_balance` | 1 | Feed in store and feed eaten | `lib/farm-engine.mjs` `feedBalance` | kg | BROILER, LAYER | Eaten is MISSING when no leftover was weighed; partial weighing is CALCULATED_PARTIAL. | app/api/procurement/route.ts feedOnHandKg |

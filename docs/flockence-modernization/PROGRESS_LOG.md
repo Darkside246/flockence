@@ -4,6 +4,20 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 3b, eggs per hen housed)
+**Phase:** 3b
+**Task:** Owner decision on hen-housed output (KI-14)
+**Status:** Done; awaiting CI and review (same PR)
+**Decision:** D-19: show eggs per hen housed.
+**What was changed:**
+- `eggsPerHenHoused` added to `lib/layer-metrics.mjs`.
+- The layer performance route returns it beside the old `cumulativeHenHousedProduction` (v1, unchanged).
+- The page column is now "Eggs / hen housed", showing for example "250.0 eggs" instead of "25,000.0%".
+- New registry entry `layer.eggs_per_hen_housed`.
+**Verified:** `tests/layer-metrics.test.mjs` (2 new tests).
+
+---
+
 **Date and time:** 2026-12-03 (session 3)
 **Phase:** 3b (layer period figures, stocking density, EPEF and cost check)
 **Task:** KI-05, and one stocking-density calculation

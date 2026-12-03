@@ -39,6 +39,7 @@ type FlockRow = {
   saleableEggsInWindow: number;
   henHousedEggsToDate: number;
   cumulativeHenHousedProduction: number | null;
+  eggsPerHenHoused?: number | null;
   periodHenDayProduction: number | null;
   saleableRate: number | null;
   feedKgInWindow: number;
@@ -164,11 +165,11 @@ export default function LayerPerformancePage() {
         <section className="section card">
           <div className="section-head"><div><div className="hero-kicker">Flock comparison</div><h3>How each layer flock is performing</h3><p>Rates are shown per flock. Blank figures mean source records are missing, not zero.</p></div><span className="badge">{data.byFlock.length} FLOCKS</span></div>
           {data.byFlock.length===0?<div className="empty"><strong>No layer flocks found</strong><span>Create a layer flock to begin recording layer performance.</span></div>:<div className="layer-performance-table">
-            <div className="layer-performance-row layer-performance-header"><span>Flock</span><span>Stage</span><span>Hen-day</span><span>Hen-housed</span><span>Saleable</span><span>Survival</span><span>Feed / dozen</span></div>
+            <div className="layer-performance-row layer-performance-header"><span>Flock</span><span>Stage</span><span>Hen-day</span><span title="Eggs recorded so far for each hen first placed in the flock">Eggs / hen housed</span><span>Saleable</span><span>Survival</span><span>Feed / dozen</span></div>
             {data.byFlock.map(row=><div className="layer-performance-row" key={row.id}>
               <strong>{row.name}</strong><span>{row.stage?.replaceAll("_"," ")||"Not set"}</span>
               <span>{row.periodHenDayProduction==null?"—":num(row.periodHenDayProduction)+"%"}</span>
-              <span>{row.cumulativeHenHousedProduction==null?"—":num(row.cumulativeHenHousedProduction)+"%"}</span>
+              <span>{row.eggsPerHenHoused==null?"—":num(row.eggsPerHenHoused,1)+" eggs"}</span>
               <span>{row.saleableRate==null?"—":num(row.saleableRate)+"%"}</span>
               <span>{row.survivalRate==null?"—":num(row.survivalRate)+"%"}</span>
               <span>{row.feedKgPerDozenSaleableEggs==null?"—":num(row.feedKgPerDozenSaleableEggs,2)+" kg"}</span>

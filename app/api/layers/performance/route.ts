@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eggMassPerHenDay, henHousedPer100, perDozenSaleable } from "@/lib/layer-metrics.mjs";
+import { eggMassPerHenDay, eggsPerHenHoused, henHousedPer100, perDozenSaleable } from "@/lib/layer-metrics.mjs";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { currentUserOrResponse } from "@/lib/current-user";
@@ -215,7 +215,9 @@ export async function GET(request: Request) {
       eggsInWindow,
       saleableEggsInWindow: saleableInWindow,
       henHousedEggsToDate: cumulativeByBatch.get(batch.id) || 0,
+      // v1, kept for anything reading the API: eggs per 100 hens housed (KI-14). The page shows eggsPerHenHoused (D-19).
       cumulativeHenHousedProduction: henHousedPer100(cumulativeByBatch.get(batch.id) || 0, initialHens),
+      eggsPerHenHoused: eggsPerHenHoused(cumulativeByBatch.get(batch.id) || 0, initialHens),
       periodHenDayProduction: flockWindowComplete
         ? calculateHenDayProduction(eggsInWindow, completeRecords.reduce((sum, row) => sum + row.liveHens, 0))
         : null,
