@@ -25,8 +25,8 @@ const pairs = [
   ...["border-strong", "border-focus"].flatMap((fg) => ["bg-surface", "bg-surface-elevated"].map((bg) => [fg, bg, 3])),
 ];
 
-test("all seven themes provide individually validated palettes", () => {
-  assert.deepEqual(palettes.map(([, id]) => id), ["poultry", "crystal", "aero", "heritage", "workhorse", "sol", "terra"]);
+test("all eight themes provide individually validated palettes", () => {
+  assert.deepEqual(palettes.map(([, id]) => id), ["poultry", "crystal", "aero", "heritage", "workhorse", "sol", "terra", "field"]);
 });
 for (const [, id, rules] of palettes) {
   test(id + " contrast meets the semantic palette's AA thresholds", () => {

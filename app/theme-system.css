@@ -195,6 +195,36 @@ html[data-theme="terra"],
   --shadow-elevated: 0 12px 32px #0007;
 }
 
+/* Flockence Field (directive "Flockence Field" tokens): primary #28754D, hover #1E6140, soft #E5EFE6, gold #C89A46,
+   canvas #F5F7F3, text #203029 / #617166, border #DDE5DD. Opt-in theme; contrast checked in tests/theme-contrast. */
+html[data-theme="field"],
+.theme-preview[data-theme="field"] {
+  color-scheme: light;
+  --bg-canvas: #f5f7f3;
+  --bg-surface: #ffffff;
+  --bg-surface-secondary: #eef3ec;
+  --bg-surface-elevated: #ffffff;
+  --text-primary: #203029;
+  --text-secondary: #617166;
+  --text-muted: #5a695f;
+  --accent-primary: #28754d;
+  --accent-primary-hover: #1e6140;
+  --accent-secondary: #c89a46;
+  --accent-soft: #e5efe6;
+  --accent-contrast: #ffffff;
+  --border-default: #dde5dd;
+  --border-strong: #6c7b6b;
+  --border-focus: #28754d;
+  --status-success: #1f6b43;
+  --status-warning: #7a4a00;
+  --status-danger: #a22e2a;
+  --status-info: #2f5f73;
+  --card-radius: 14px;
+  --surface-blur: 0px;
+  --shadow-card: 0 1px 2px #153d2d0a, 0 4px 12px #153d2d0d;
+  --shadow-elevated: 0 3px 8px #153d2d10, 0 14px 32px #153d2d17;
+}
+
 html:is(:root, [data-theme]),
 .theme-preview {
   --bg-app: var(--bg-canvas);

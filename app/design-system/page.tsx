@@ -7,7 +7,8 @@ const matrix = [
   { id: "heritage", name: "Heritage Sovereign", vibe: "Quiet luxury agriculture", bg: "#121316", card: "#161E1A", primary: "#F8F9FA", secondary: "#E2E8F0", accent: "#E5C378", highlight: "#2DD4BF", border: "#8E9B94", status: "Optimal · ●" },
   { id: "workhorse", name: "Field Workhorse", vibe: "Rugged instrument panel", bg: "#1E2022", card: "#25282B", primary: "#FFFFFF", secondary: "#F0F2F4", accent: "#FFB703", highlight: "#38BDF8", border: "#D9DDE1", status: "Attention · ◆" },
   { id: "sol", name: "Sol Tactical", vibe: "Extreme sunlight contrast", bg: "#000000", card: "#FFFFFF", primary: "#000000", secondary: "#1A1A1A", accent: "#FFE500", highlight: "#00E5FF", border: "#000000", status: "Critical · ■" },
-  { id: "terra", name: "Terra Flora", vibe: "Warm agrarian intelligence", bg: "#1A1715", card: "#24201D", primary: "#FFFDF7", secondary: "#F2EDE4", accent: "#86EFAC", highlight: "#FF8C66", border: "#AAA19A", status: "Optimal · ●" }
+  { id: "terra", name: "Terra Flora", vibe: "Warm agrarian intelligence", bg: "#1A1715", card: "#24201D", primary: "#FFFDF7", secondary: "#F2EDE4", accent: "#86EFAC", highlight: "#FF8C66", border: "#AAA19A", status: "Optimal · ●" },
+  { id: "field", name: "Flockence Field", vibe: "Calm, legible farm workspace", bg: "#F5F7F3", card: "#FFFFFF", primary: "#203029", secondary: "#617166", accent: "#28754D", highlight: "#C89A46", border: "#6C7B6B", status: "Optimal · ●" }
 ] as const;
 
 export default function DesignSystemPage() {

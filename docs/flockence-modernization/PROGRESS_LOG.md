@@ -4,6 +4,17 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Phase 5a)
+**Phase:** 5a
+**Task:** Flockence Field as an opt-in theme
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:** new theme `field` in `lib/theme-registry.ts` (free, not premium) with the directive's tokens in `app/theme-system.css`; listed on the design-system page and in the visual theme test. Every text, accent, status and border pair meets the same WCAG AA thresholds as the other seven themes (`tests/theme-contrast.test.mjs`). The default theme stays Poultry Farm, and the official logo is unchanged. Anyone can pick it under Settings, Appearance.
+**Not changed:** no default, no logo, no data. The forest sidebar (#153D2D) from the directive is not applied yet: a dark sidebar needs its own nav text colours and a visual check on flockence.com, so it is planned as a separate slice (5b).
+**Verified:** `npm test` 390/390 locally.
+**Approval required:** merging the PR. Making Field the default theme is a brand decision for the owner.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
