@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/2c-retry-keys` (base `modernization/4d-duplicates-corrections` e9aa78a)
+
+| Check | Where | Result |
+|---|---|---|
+| `npm test` | local (Windows, Node 22) | 389 / 389 pass |
+| `tsc --noEmit` | local | clean |
+| `tests/duplicate-submission.db.mjs` (adds online expense and weight retries) | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/4d-duplicates-corrections` (base `modernization/phase-0-foundation` 3af8b4c)
 
 | Check | Where | Result |

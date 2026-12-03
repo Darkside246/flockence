@@ -5,6 +5,18 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 ---
 
 **Date and time:** 2026-12-03 (session 2)
+**Phase:** 2c (retry keys)
+**Task:** Close KI-12: expenses entered online could be saved twice
+**Status:** Implemented, pending verification (CI)
+**What was discovered:** weights were already retry-safe without a key: `POST /api/weights` updates the one record per flock, date, scope and live/dressed instead of adding a second. Online expenses were the only common entry with no protection.
+**What was changed:** `POST /api/expenses` accepts `submissionId` on the online path (id `expense:<key>`, advisory lock; the same key returns the saved expense with 200, different details give 409; no key behaves as before). `app/finances/page.tsx` sends one key per expense being filled in and makes a new one after a successful save. `tests/duplicate-submission.db.mjs` gains an online-expense test and a weight test.
+**Existing functionality preserved:** offline expense sync unchanged; requests without a key unchanged.
+**Tests performed:** `npm test` 389 / 389, `tsc --noEmit` clean locally; DB tests in CI.
+**Approval required:** Yes, for merging this PR (stacked on #146).
+
+---
+
+**Date and time:** 2026-12-03 (session 2)
 **Phase:** 4d (acceptance tests)
 **Task:** Directive §68 duplicate submission and §69 historical correction, against a real database
 **Status:** Implemented, pending verification (CI)
