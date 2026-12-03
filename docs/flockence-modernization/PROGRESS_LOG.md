@@ -4,6 +4,18 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 5b)
+**Phase:** 5b
+**Task:** Forest sidebar for the Flockence Field theme (directive §51–§52)
+**Status:** Built; awaiting CI and review (PR stacked on #141)
+**What was changed:** in `app/theme-system.css`, the Field palette gains `--sidebar-*` tokens (rail #153D2D, light text, lighter hover and current-page rows, a gold current-page bar, a light focus ring and a light red for Sign out). Inside `.nav` and `.mobile-drawer`, and only under `data-theme="field"`, the colour tokens (`--text-*`, `--bg-surface*`, `--border-*`, `--ds-*`) are remapped to them, so every link, group label, search button, border and the Sign out button follow the dark rail without changing their own rules. The theme picker preview shows the forest rail.
+**Not changed:** the default theme (Poultry Farm) and the other six themes; the official logo and its mark; any data. Shared components (page header, data table, form field, drawer, empty state, §53–§54) are a separate slice (5c).
+**Verified:** `tests/theme-contrast.test.mjs` checks every sidebar text colour against the rail, its hover row and its search field (4.5:1), white on the current-page row (4.5:1), the gold bar and focus ring (3:1), and that no other theme defines or receives sidebar colours. `npm test` 392/392 locally.
+**Still to check:** a look on flockence.com after a deploy (desktop rail and the mobile menu), which needs the owner to merge and deploy.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, Phase 5a)
 **Phase:** 5a
 **Task:** Flockence Field as an opt-in theme

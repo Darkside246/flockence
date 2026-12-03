@@ -219,6 +219,20 @@ html[data-theme="field"],
   --status-warning: #7a4a00;
   --status-danger: #a22e2a;
   --status-info: #2f5f73;
+  /* Forest sidebar (Phase 5b): the navigation rail and the mobile menu are dark green with light text. */
+  --sidebar-bg: #153d2d;
+  --sidebar-surface: #1b4636;
+  --sidebar-hover: #1f4d3a;
+  --sidebar-active: #2a5e47;
+  --sidebar-text: #f2f7f3;
+  --sidebar-text-secondary: #c9dccf;
+  --sidebar-text-muted: #a9c4b2;
+  --sidebar-active-text: #ffffff;
+  --sidebar-indicator: #d9b26a;
+  --sidebar-border: #2d5a46;
+  --sidebar-border-strong: #6f9a83;
+  --sidebar-focus: #9fd8b4;
+  --sidebar-danger: #ffb4a8;
   --card-radius: 14px;
   --surface-blur: 0px;
   --shadow-card: 0 1px 2px #153d2d0a, 0 4px 12px #153d2d0d;
@@ -242,6 +256,46 @@ html:is(:root, [data-theme]),
   --control-radius: clamp(6px, var(--card-radius), 11px);
   --focus-ring: var(--border-focus);
 }
+
+/* Flockence Field only: the forest sidebar. Inside the rail and the mobile menu the colour tokens are remapped to the
+   dark palette, so every link, label, button and border there follows it. Other themes are unchanged. */
+.theme-preview[data-theme="field"],
+html[data-theme="field"] { --bg-sidebar: var(--sidebar-bg); }
+html[data-theme="field"] :is(.nav, .mobile-drawer) {
+  --bg-surface: var(--sidebar-bg);
+  --bg-surface-secondary: var(--sidebar-surface);
+  --bg-surface-hover: var(--sidebar-hover);
+  --text-primary: var(--sidebar-text);
+  --text-secondary: var(--sidebar-text-secondary);
+  --text-muted: var(--sidebar-text-muted);
+  --text-link: var(--sidebar-active-text);
+  --accent-soft: var(--sidebar-active);
+  --border-default: var(--sidebar-border);
+  --border-strong: var(--sidebar-border-strong);
+  --border-focus: var(--sidebar-focus);
+  --focus-ring: var(--sidebar-focus);
+  --ds-canvas: var(--sidebar-surface);
+  --ds-surface: var(--sidebar-bg);
+  --ds-surface-2: var(--sidebar-surface);
+  --ds-text: var(--sidebar-text);
+  --ds-text-2: var(--sidebar-text-secondary);
+  --ds-text-3: var(--sidebar-text-muted);
+  --ds-heading: var(--sidebar-text);
+  --ds-accent-soft: var(--sidebar-active);
+  --ds-border: var(--sidebar-border);
+  --ds-border-strong: var(--sidebar-border-strong);
+  --ds-focus: var(--sidebar-focus);
+  --ds-danger: var(--sidebar-danger);
+  --ds-danger-soft: color-mix(in srgb, var(--sidebar-danger) 16%, var(--sidebar-bg));
+}
+/* The current page is marked by a lighter row, white text and a gold bar (3:1 or more against the rail). */
+html[data-theme="field"] :is(.nav, .mobile-drawer) :is(.nav-group a, .nav-bottom a, .drawer-links a)[aria-current="page"] {
+  background: var(--sidebar-active) !important;
+  color: var(--sidebar-active-text) !important;
+  box-shadow: inset 3px 0 var(--sidebar-indicator);
+}
+html[data-theme="field"] :is(.nav, .mobile-drawer) :focus-visible { outline-color: var(--sidebar-focus); }
+.theme-preview[data-theme="field"] .theme-preview-rail { border-inline-end-color: var(--sidebar-border); }
 
 html:is(:root, [data-theme]) {
   --bg: var(--bg-canvas);
