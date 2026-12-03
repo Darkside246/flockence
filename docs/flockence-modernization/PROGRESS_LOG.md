@@ -4,6 +4,16 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 3c, bell drinkers)
+**Phase:** 3c
+**Task:** Owner decision on bell drinkers (KI-06)
+**Status:** Done; awaiting CI and review (same PR)
+**Decision:** D-16. Keep 90 birds per bell drinker as a Flockence hot-climate margin. Ross 2025 Table 5.6 gives about 125.
+**What was changed:** `lib/pen-layout-rules.mjs` now cites the figure that way: `BASIS.bells` names D-16 and Ross's figure, and the "80–100, Ross Pocket Guide" citation, which is not in Ross 2025, is removed. The value and the advice are unchanged.
+**Verified:** `tests/pen-layout-rules.test.mjs` 7/7 (1 new).
+
+---
+
 **Date and time:** 2026-12-03 (session 3, Phase 3c, continued)
 **Phase:** 3c
 **Task:** Check the coded Ross values against the Ross Broiler Management Handbook 2025

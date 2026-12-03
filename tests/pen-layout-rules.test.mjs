@@ -65,3 +65,11 @@ test("a single crowded picture is not enough to call it a layout problem", () =>
   const a = penLayoutAdvice({ pen, live: 300, weightKg: 0.4, seen });
   assert.ok(!a.recommendations.some((r) => /crowded at the feeders/.test(r.text)));
 });
+
+test("bell drinkers: 90 birds each is cited as Flockence's hot-climate margin (D-16), with Ross 2025's figure beside it", async () => {
+  const { BASIS } = await import("../lib/pen-layout-rules.mjs");
+  assert.match(BASIS.bells, /hot-climate margin: 1 bell drinker per 90 birds/);
+  assert.match(BASIS.bells, /D-16/);
+  assert.match(BASIS.bells, /Ross Broiler Management Handbook 2025, Table 5\.6/);
+  assert.doesNotMatch(BASIS.bells, /80–100/, "the 80–100 range is not in Ross 2025");
+});
