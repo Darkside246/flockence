@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/7a-record-activity` (base `feature/quick-log-voice` 6b3e52b)
+
+| Check | Where | Result |
+|---|---|---|
+| `npm test` (includes `tests/record-activity.test.mjs`, 9 tests) | local (Windows, Node 22) | 411 / 411 pass |
+| `tsc --noEmit` | local | clean |
+| Browser check of the panel | https://flockence.com after deployment | not done (not deployed) |
+
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 
 | Check | Where | Result |

@@ -1,28 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession } from "@/components/auth-gate";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { saleableFromProposal } from "@/lib/quick-log-rules.mjs";
 
 /**
  * Quick log (Flockence 2.0): say or type what happened, check the proposals, save each one. Proposals come from
  * /api/quick-log, which never writes. Save posts to the same route as the manual form, so every check still applies.
  * Voice uses the browser's own speech recognition; nothing is recorded or uploaded except the transcribed text.
+ * The panel opens from Record activity (components/record-activity.tsx), which also uses ProposalCard and saveEntry
+ * for its typed forms, so a record saved either way goes through the same code and route.
  */
-type Flock = { id: string; name: string; productionType: string | null; house: string | null };
-type Feed = { id: string; label: string; bagKg: number | null };
-type Entry = Record<string, unknown> & { type: "MORTALITY" | "EGGS" | "FEED" | "WEIGHT" | "EXPENSE"; date: string; flockId?: string | null; missing: string[]; source: "rules" | "ai"; text: string };
-type Card = { key: string; entry: Entry; state: "open" | "saving" | "saved" | "skipped"; error: string; submissionId: string };
+export type Flock = { id: string; name: string; productionType: string | null; house: string | null };
+export type Feed = { id: string; label: string; bagKg: number | null };
+export type Entry = Record<string, unknown> & { type: "MORTALITY" | "EGGS" | "FEED" | "WEIGHT" | "EXPENSE"; date: string; flockId?: string | null; missing: string[]; source: "rules" | "ai" | "form"; text: string };
+export type Card = { key: string; entry: Entry; state: "open" | "saving" | "saved" | "skipped"; error: string; submissionId: string };
 type Reply = { entries: Entry[]; unparsed: string[]; notes: string[]; aiAvailable: boolean; flocks: Flock[]; feeds: Feed[]; role: string };
 
 type SpeechResultEvent = { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> };
 type Recognition = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: SpeechResultEvent) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 type RecognitionCtor = new () => Recognition;
 
-const TITLES: Record<Entry["type"], string> = { MORTALITY: "Bird losses", EGGS: "Egg collection", FEED: "Feed put out", WEIGHT: "Weight sample", EXPENSE: "Expense" };
-const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
-const num = (v: unknown) => (v === "" || v == null ? null : Number(v));
-const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random());
+export const TITLES: Record<Entry["type"], string> = { MORTALITY: "Bird losses", EGGS: "Egg collection", FEED: "Feed put out", WEIGHT: "Weight sample", EXPENSE: "Expense" };
+export const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
+export const num = (v: unknown) => (v === "" || v == null ? null : Number(v));
+export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random());
 
 async function post(url: string, body: object) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -32,8 +33,8 @@ async function post(url: string, body: object) {
 }
 
 /** Saves one checked proposal through the authoritative route for that record. */
-async function saveEntry(e: Entry, submissionId: string) {
-  const notes = "Quick log" + (e.source === "ai" ? " (AI reading, checked)" : "") + ": " + e.text.slice(0, 200);
+export async function saveEntry(e: Entry, submissionId: string) {
+  const notes = e.source === "form" ? null : "Quick log" + (e.source === "ai" ? " (AI reading, checked)" : "") + ": " + e.text.slice(0, 200);
   switch (e.type) {
     case "MORTALITY":
       return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId });
@@ -60,7 +61,7 @@ async function saveEntry(e: Entry, submissionId: string) {
 }
 
 /** What still has to be filled in before this card can be saved. Recomputed as the person edits. */
-function stillMissing(e: Entry): string[] {
+export function stillMissing(e: Entry): string[] {
   const m: string[] = [];
   const pos = (v: unknown) => num(v) != null && Number(num(v)) > 0;
   if (e.type !== "EXPENSE" && !e.flockId) m.push("flock");
@@ -78,7 +79,7 @@ function NumberField({ label, value, onChange, step = "1" }: { label: string; va
   return <label>{label}<input type="number" inputMode="decimal" min="0" step={step} value={value == null ? "" : String(value)} onChange={(ev) => onChange(ev.target.value)} /></label>;
 }
 
-function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave, onSkip }: { card: Card; flocks: Flock[]; feeds: Feed[]; canExpense: boolean; onChange: (e: Entry) => void; onSave: () => void; onSkip: () => void }) {
+export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave, onSkip, extra, skipLabel = "Skip" }: { card: Card; flocks: Flock[]; feeds: Feed[]; canExpense: boolean; onChange: (e: Entry) => void; onSave: () => void; onSkip: () => void; extra?: ReactNode; skipLabel?: string }) {
   const e = card.entry;
   const set = (k: string) => (v: unknown) => onChange({ ...e, [k]: v });
   const locked = card.state !== "open";
@@ -86,8 +87,8 @@ function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave, onSki
   const flockChoices = flocks.filter((f) => e.type !== "EGGS" || f.productionType === "LAYER");
   const blocked = e.type === "EXPENSE" && !canExpense;
   return <section className={`quicklog-card quicklog-${card.state}`} aria-label={TITLES[e.type]}>
-    <header><strong>{TITLES[e.type]}</strong><span className="badge">{e.source === "ai" ? "AI reading" : "Read from note"}</span></header>
-    <p className="quicklog-quote">“{e.text}”</p>
+    <header><strong>{TITLES[e.type]}</strong>{e.source !== "form" && <span className="badge">{e.source === "ai" ? "AI reading" : "Read from note"}</span>}</header>
+    {e.source !== "form" && <p className="quicklog-quote">“{e.text}”</p>}
     <fieldset disabled={locked} className="quicklog-fields">
       <label>Date<input type="date" value={e.date} max={localToday()} onChange={(ev) => set("date")(ev.target.value)} /></label>
       {e.type !== "EXPENSE" && <label>Flock<select value={String(e.flockId ?? "")} onChange={(ev) => set("flockId")(ev.target.value || null)}><option value="">Choose a flock</option>{flockChoices.map((f) => <option key={f.id} value={f.id}>{f.name}{f.house ? " · " + f.house : ""}</option>)}</select></label>}
@@ -119,21 +120,21 @@ function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave, onSki
         <label>Category<input value={String(e.category ?? "")} onChange={(ev) => set("category")(ev.target.value)} /></label>
       </>}
     </fieldset>
+    {extra}
     {card.state === "open" && missing.length > 0 && <p className="quicklog-missing">Still needed: {missing.join(", ")}.</p>}
     {blocked && <p className="quicklog-missing">Expenses are recorded by the owner or a supervisor.</p>}
     {card.error && <p className="quicklog-error" role="alert">{card.error}</p>}
     {card.state === "saved" && <p className="quicklog-saved" role="status">Saved.</p>}
-    {card.state === "skipped" && <p className="quicklog-hint">Skipped. Nothing was saved.</p>}
+    {card.state === "skipped" && <p className="quicklog-hint">{e.source === "form" ? "Cancelled" : "Skipped"}. Nothing was saved.</p>}
     {(card.state === "open" || card.state === "saving") && <div className="ds-actions">
       <button type="button" className="button button-primary" disabled={card.state === "saving" || missing.length > 0 || blocked} onClick={onSave}>{card.state === "saving" ? "Saving…" : "Save"}</button>
-      <button type="button" className="button" disabled={card.state === "saving"} onClick={onSkip}>Skip</button>
+      <button type="button" className="button" disabled={card.state === "saving"} onClick={onSkip}>{skipLabel}</button>
     </div>}
   </section>;
 }
 
-export function QuickLog() {
-  const session = useSession();
-  const [open, setOpen] = useState(false);
+/** The note reader: type or speak, read, then check and save each proposal. Hosted by Record activity. */
+export function QuickLogPanel({ canExpense }: { canExpense: boolean }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -143,24 +144,13 @@ export function QuickLog() {
   const [listening, setListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
   const recognition = useRef<Recognition | null>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
     setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
   }, []);
-
-  const close = useCallback(() => { recognition.current?.stop(); setOpen(false); trigger.current?.focus(); }, []);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") close(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, close]);
+  // Stop the microphone when the panel closes.
   useEffect(() => () => recognition.current?.stop(), []);
-
-  if (!session || session.role === "READ_ONLY") return null;
-  const canExpense = session.role === "OWNER" || session.role === "MANAGER";
 
   function listen() {
     if (listening) { recognition.current?.stop(); return; }
@@ -204,33 +194,25 @@ export function QuickLog() {
   function reset() { setText(""); setReply(null); setCards([]); setError(""); }
 
   const pending = cards.filter((c) => c.state === "open").length;
-  return <>
-    <button ref={trigger} type="button" className="quicklog-fab" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Quick log: say or type what happened">
-      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x="5.5" y="1.75" width="5" height="8" rx="2.5" /><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" /></svg>
-      <span>Quick log</span>
-    </button>
-    {open && <div className="command-backdrop" role="presentation" onMouseDown={close}>
-      <div className="quicklog-panel" role="dialog" aria-modal="true" aria-labelledby="quicklog-title" onMouseDown={(ev) => ev.stopPropagation()}>
-        <div className="section-head"><div><h2 id="quicklog-title">Quick log</h2><p className="muted">Say or type what happened. Flockence suggests the records; nothing is saved until you check each one and press Save.</p></div><button type="button" className="icon-button" aria-label="Close quick log" onClick={close}>✕</button></div>
-        <label className="quicklog-note">What happened?
-          <textarea autoFocus rows={3} maxLength={2000} value={text} onChange={(ev) => setText(ev.target.value)} placeholder="3 died in Broilers Dec from heat. Collected 950 eggs, 30 broken. Fed 4 bags layer mash to Hens A." />
-        </label>
-        <div className="ds-actions">
-          {speechSupported && <button type="button" className={`button${listening ? " quicklog-listening" : ""}`} onClick={listen} aria-pressed={listening}>{listening ? "Stop listening" : "Speak"}</button>}
-          <button type="button" className="button button-primary" disabled={busy || !text.trim()} onClick={() => void read()}>{busy ? "Reading…" : "Read note"}</button>
-          {(reply || text) && <button type="button" className="button" onClick={reset}>Clear</button>}
-          {reply?.aiAvailable && <label className="quicklog-ai"><input type="checkbox" checked={useAi} onChange={(ev) => setUseAi(ev.target.checked)} /> Let AI read what the rules miss</label>}
-        </div>
-        {error && <p className="quicklog-error" role="alert">{error}</p>}
-        {reply && <div className="quicklog-results" aria-live="polite">
-          {cards.length === 0 && <p className="ds-empty">No records found in that note. Try naming the flock and a number, for example “5 died in Hens A”.</p>}
-          {cards.map((c) => <ProposalCard key={c.key} card={c} flocks={reply.flocks} feeds={reply.feeds} canExpense={canExpense}
-            onChange={(entry) => update(c.key, { entry, error: "" })} onSave={() => void save(c)} onSkip={() => update(c.key, { state: "skipped" })} />)}
-          {reply.unparsed.length > 0 && <div className="quicklog-unread"><strong>Not recorded from the note</strong><ul>{reply.unparsed.map((u, i) => <li key={i}>{u}</li>)}</ul></div>}
-          {reply.notes.map((n, i) => <p key={i} className="quicklog-hint">{n}</p>)}
-          {cards.length > 0 && pending === 0 && <p className="quicklog-saved" role="status">All done. Records saved here appear on their usual pages.</p>}
-        </div>}
-      </div>
+  return <div className="quicklog-body">
+    <p className="muted">Say or type what happened. Flockence suggests the records; nothing is saved until you check each one and press Save.</p>
+    <label className="quicklog-note">What happened?
+      <textarea rows={3} maxLength={2000} value={text} onChange={(ev) => setText(ev.target.value)} placeholder="3 died in Broilers Dec from heat. Collected 950 eggs, 30 broken. Fed 4 bags layer mash to Hens A." />
+    </label>
+    <div className="ds-actions">
+      {speechSupported && <button type="button" className={`button${listening ? " quicklog-listening" : ""}`} onClick={listen} aria-pressed={listening}>{listening ? "Stop listening" : "Speak"}</button>}
+      <button type="button" className="button button-primary" disabled={busy || !text.trim()} onClick={() => void read()}>{busy ? "Reading…" : "Read note"}</button>
+      {(reply || text) && <button type="button" className="button" onClick={reset}>Clear</button>}
+      {reply?.aiAvailable && <label className="quicklog-ai"><input type="checkbox" checked={useAi} onChange={(ev) => setUseAi(ev.target.checked)} /> Let AI read what the rules miss</label>}
+    </div>
+    {error && <p className="quicklog-error" role="alert">{error}</p>}
+    {reply && <div className="quicklog-results" aria-live="polite">
+      {cards.length === 0 && <p className="ds-empty">No records found in that note. Try naming the flock and a number, for example “5 died in Hens A”.</p>}
+      {cards.map((c) => <ProposalCard key={c.key} card={c} flocks={reply.flocks} feeds={reply.feeds} canExpense={canExpense}
+        onChange={(entry) => update(c.key, { entry, error: "" })} onSave={() => void save(c)} onSkip={() => update(c.key, { state: "skipped" })} />)}
+      {reply.unparsed.length > 0 && <div className="quicklog-unread"><strong>Not recorded from the note</strong><ul>{reply.unparsed.map((u, i) => <li key={i}>{u}</li>)}</ul></div>}
+      {reply.notes.map((n, i) => <p key={i} className="quicklog-hint">{n}</p>)}
+      {cards.length > 0 && pending === 0 && <p className="quicklog-saved" role="status">All done. Records saved here appear on their usual pages.</p>}
     </div>}
-  </>;
+  </div>;
 }

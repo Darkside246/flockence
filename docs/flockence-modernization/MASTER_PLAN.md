@@ -25,7 +25,7 @@ Status words: Not started · In progress · Implemented, pending verification ·
 | 4 Connected workflows | House-level feed stock decision (KI-03), egg lifecycle and processing agreement across views | **Approval required**: owner decides what "feed in store" means once feed is issued to a house (KI-03) | acceptance §62–§67 as DB tests |
 | 5 Design system | Flockence Field tokens as an opt-in theme on the existing semantic token system; shared components | **In progress**: 5a opt-in `field` theme (#141); forest sidebar and shared components open | contrast tests, design-system test |
 | 6 Shell and login | One permission-aware nav config for nine workspaces + Settings; split-screen auth on existing auth actions | Not started | auth and navigation regression |
-| 7 Unified activity forms | Record activity entry on the existing transaction routes; field audit | Not started | duplicate-entry report |
+| 7 Unified activity forms | Record activity entry on the existing transaction routes; field audit | **In progress**: 7a Record activity panel (19 activities; 5 recorded in the panel, the rest open their page) | duplicate-entry report |
 | 8 Overview | Exception-first dashboard on authoritative metrics | Not started | screenshots, data agreement |
 | 9–11 Workspaces | Daily ops, Flocks & housing, Production, Health; Inventory, Business, Monitoring; Intelligence and Settings | Not started | FEATURE_PARITY rows checked |
 | 12 Forecasting and exceptions | Backtested forecasts, data-quality presentation | Not started | backtest results |

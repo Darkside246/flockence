@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useSession } from "@/components/auth-gate";
-import { QuickLog } from "@/components/quick-log";
+import { RecordActivity } from "@/components/record-activity";
 
 type NavItem = readonly [string, string, string];
 
@@ -154,7 +154,7 @@ export function Nav() {
       </button>
     </nav>
 
-    <QuickLog/>
+    <RecordActivity/>
 
     <button className="mobile-nav-toggle" aria-label="Open menu" onClick={(event) => { drawerTrigger.current = event.currentTarget; setOpen(true); }}>☰</button>
     <button className="mobile-search-trigger" type="button" aria-label="Search Flockence" onClick={(event) => openSearch(event.currentTarget)}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="7" cy="7" r="4.25"/><path d="m10.2 10.2 3.25 3.25"/></svg></button>

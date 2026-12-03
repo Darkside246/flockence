@@ -4,6 +4,27 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 2)
+**Phase:** 7a (Record activity)
+**Task:** Directive §38 — one Record activity entry point for every farm activity
+**Status:** Implemented, pending verification (CI; not yet seen on https://flockence.com because nothing is deployed)
+**What was discovered:** every §38 activity already has one route and one page form. A feed-usage entry is "feed put out" (it leaves the store); leftovers and spills belong to the daily check. Weights and online expenses have no retry key (KI-12, KI-13); egg collections are one per flock per day by a unique key.
+**What was changed:**
+- `lib/record-activity.mjs` (+ `.d.mts`): the one list of 19 activities in five groups, who may record each (the route's own role check), and pure previews `lossPreview` and `feedPreview`.
+- `components/record-activity.tsx`: the shell's "Record activity" button (replaces the Quick log button). Losses, weights, feed put out, eggs collected and expenses are recorded in the panel; it fills today's date and the only matching flock, shows the house, live birds from the flock ledger and feed in the store, and what saving will do (live birds after a loss, store after feed). Everything else opens the page and tab that already records it. "Say or type it" is Quick log.
+- `components/quick-log.tsx`: the note reader is now a panel inside Record activity; its card and save code are shared, so both ways save through the same route with a retry key made once per form.
+- `GET /api/quick-log`: the active flocks, feeds and role for the panel (read-only).
+- `app/health/page.tsx`: opens the New problem, Treatments or Tests tab from the address (`#new`, `#treatments`, `#tests`).
+- `tests/record-activity.test.mjs` (9 tests).
+**Existing functionality preserved:** every page form is unchanged; Quick log works as before from the panel's second tab.
+**Duplicate entry eliminated:** no second form or route for any activity; known context is filled in, not typed.
+**Mathematical or data-integrity impact:** previews use the flock and feed ledgers and the chosen feed's bag weight; unknown values show nothing rather than a guess.
+**Tests performed:** `npm test` 411 / 411; `tsc --noEmit` clean (local, Node 22).
+**Outstanding issues:** visual check on the live site after deployment; inline forms for the remaining activities (Phase 7b) after the field audit (KI-10).
+**Approval required:** Yes, for merging this PR (stacked on #137).
+
+---
+
 **Date and time:** 2026-12-03 (session 1, Quick log)
 **Phase:** 4 (daily operations), first slice
 **Task:** Quick log: AI-assisted voice and text logging (owner request after reading Potri's description)
