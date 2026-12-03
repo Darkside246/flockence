@@ -47,3 +47,6 @@ Source: the owner pasted this manual (Potri / PFMS super-admin guide) into the s
   - support access in place of impersonation;
   - white-label/CMS;
   - plan quotas and prices.
+
+## Owner decision (2026-12-03, D-12)
+Left off: impersonation, white-label branding and landing-page editor, `/setup` installer. Payments: not yet. Remaining candidates: more Quick log AI providers, platform health panel, maintenance mode, announcement banner.
