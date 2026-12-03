@@ -1,4 +1,4 @@
-﻿# Test results
+# Test results
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
