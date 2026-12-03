@@ -4,6 +4,17 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Phase 2a)
+**Phase:** 2a
+**Task:** KI-01, first slice: dashboard and flock list live birds from the flock ledger
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was discovered:** the dashboard started from the latest `BirdCount` row, including "Calculated after" projections, and clamped negatives to 0, so it could differ from the flock page.
+**What was changed:** `lib/flock-ledger.ts ledgerBalance()` is now the one calculation behind `loadFlockLedger`; `lib/operations.ts dashboardData` loads the rows in bulk (one query per table) and calls it per active flock. A flock whose records do not add up is left out of the total and named in `liveBirdsUnavailable` (shown in the dashboard's detail table) instead of being counted as zero. `/api/batches` uses the same function; a flock that does not add up returns `liveBirdCount: null` with `liveBirdCountError`, and the Flocks page shows "Check records" with the reason instead of a guessed count (previously it fell back to placed minus deaths). The layer page's hen fallback now prefers the ledger count. Closing a broiler flock now checks it is empty by the flock ledger (it used to ignore bird movements). New DB test `tests/dashboard-ledger.db.mjs`, added to CI.
+**Not changed:** no schema, no data. Other KI-01 call sites stay for later slices.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
