@@ -4,6 +4,15 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 1, Phase 4b)
+**Phase:** 4b
+**Task:** Directive §66 egg lifecycle as an acceptance test
+**Status:** Built; the test runs in CI against a disposable database (cannot run locally: no database here)
+**What was changed:** `tests/egg-lifecycle.db.mjs` calls the real egg collection, egg packing and sales routes as a signed-in owner: 950 collected with 30 rejected → 920 saleable; pack 900 → 20 loose + 900 packed; sell 300 packed (sent twice with the same external id) → 600 packed + 20 loose = 620; one sale, revenue counted once, one stock movement out. Added to CI. No application code changed: the data map already showed one stock ledger; this proves it.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)
