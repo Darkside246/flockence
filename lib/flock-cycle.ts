@@ -140,3 +140,22 @@ export async function farmCycles(now = new Date()) {
   }
   return { preparedAt: now.toISOString(), cycles, unallocatedSharedMinor: sharedCash.unallocatedMinor };
 }
+
+/**
+ * Early warnings for the farm's active flocks only, without the cost work of farmCycles: for the alert emails and for
+ * Oriya (WhatsApp through Operator Mode). Each warning has a stable id (kind, flock, day), so a sender can tell a new one
+ * from one already sent. From the analysis area, rebuilt first when older than 6 hours.
+ */
+export async function farmWarnings(now = new Date()) {
+  await rebuildAnalysisArea(false, now);
+  const farmId = currentFarmId();
+  const flocks = await prisma.batch.findMany({ where: { farmId, status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { startDate: "asc" }, take: 50 });
+  if (!flocks.length) return [];
+  const since = new Date(now.getTime() - 21 * DAY);
+  const days = await prisma.flockDayFact.findMany({
+    where: { farmId, batchId: { in: flocks.map((f) => f.id) }, day: { gte: since } },
+    select: { batchId: true, day: true, liveBirds: true, deaths: true, waterL: true, feedIssuedKg: true, hotDay: true }, orderBy: { day: "asc" },
+  });
+  return flocks.flatMap((f) => earlyWarnings(days.filter((d) => d.batchId === f.id).map((d) => ({ day: dayKey(d.day), liveBirds: d.liveBirds, deaths: d.deaths, waterL: n(d.waterL), feedIssuedKg: n(d.feedIssuedKg), hotDay: d.hotDay })))
+    .map((w) => ({ id: `${w.kind}:${f.id}:${w.day}`, flockId: f.id, flock: f.name, ...w })));
+}

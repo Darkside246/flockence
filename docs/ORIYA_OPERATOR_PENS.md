@@ -28,3 +28,37 @@ Configure the existing Oriya connection for the correct HTTPS Flockence
 host and use a premium staging business with a ready farm link and an
 authorized WhatsApp Operator Mode session. Verify a real reminder and a
 downgraded business before production rollout.
+
+## Early warnings on WhatsApp (Operator Mode)
+
+Flockence works out early warnings from each active flock's daily records:
+- water down 20% or more on the days before
+- losses at twice the week's average or more
+- feed put out down 25% or more
+- a 32 °C day with losses above the week's average
+
+The same warnings go by email to owners and supervisors who ticked **Farm alerts** on their Account page. Flockence does not send WhatsApp itself. Oriya fetches the warnings with the existing signed farm link and sends them from the authorised Operator Mode session.
+
+`POST /api/integrations/oriya/warnings`
+- **Headers:** `x-flockence-farm`, `x-oriya-timestamp` and `x-oriya-signature`, as for the pen report.
+- **Body:**
+
+  ```json
+  { "purpose": "flockence.farm-warnings.v1", "farmId": "<farm>", "requestId": "oriya-<uuid>", "sent": ["WATER_DROP:<flock>:2026-12-01"] }
+  ```
+
+  `sent` holds the warning ids Oriya has already delivered; only new warnings come back.
+- **Reply:**
+
+  ```json
+  { "version": 1, "kind": "FARM_WARNINGS", "preparedAt": "...", "warnings": [{ "id", "flock", "kind", "day", "severity": "CHECK|URGENT", "text", "why" }], "stillOpen": 0, "formatted": "..." }
+  ```
+
+  `formatted` is the ready WhatsApp text, urgent first. It is empty when there is nothing new.
+- **Which warnings:** only warnings about the last two days. The analysis area is rebuilt when it is older than six hours.
+- **Limits and plans:** 15 requests a minute per farm, with the same replay protection as the pen report. Free on every plan.
+
+**Suggested Oriya side** (not yet built in Oriya):
+- An Operator Mode command, `/warnings`.
+- An optional check every 30–60 minutes that sends `formatted` when it is not empty, and remembers the ids it sent.
+- Respect the business's quiet hours, except for `URGENT`.

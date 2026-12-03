@@ -11,7 +11,9 @@
 .section-tabs :is(a, button).active, .section-tabs button[aria-selected="true"] {
   color: var(--accent-contrast); background: var(--accent-primary); border-color: transparent;
 }
-.section-tabs .tab-count { padding: 1px 8px; border-radius: 999px; font-size: 11px; background: var(--accent-soft); color: inherit; }
+.section-tabs .tab-count { display: inline-block; min-width: 22px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; background: var(--accent-soft); color: var(--accent-primary); }
+/* On the selected tab the text is light on the accent, so the count flips to a solid light bubble with accent digits. */
+.section-tabs :is(a, button).active .tab-count, .section-tabs button[aria-selected="true"] .tab-count { background: var(--accent-contrast); color: var(--accent-primary); }
 
 .case-card { display: grid; gap: 10px; }
 .case-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

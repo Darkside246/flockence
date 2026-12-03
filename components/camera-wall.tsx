@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { dashboardCameras } from "@/lib/dashboard-choices.mjs";
 
 export type CameraWallStatus = { state: "loading" | "unavailable" | "ready"; count: number; message?: string };
 type Cam = { name: string; source: "blink" | "rtsp"; battery?: string | number | null; live?: boolean; recording?: boolean };
@@ -10,7 +11,8 @@ const enc = encodeURIComponent;
 const time = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /** Real camera previews from the camera service. Never simulates footage and shows LIVE only for an active stream. */
-export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?: (s: CameraWallStatus) => void }) {
+/** hiddenCameras: cameras the owner left off the dashboard (Settings, Camera connections). The Cameras page still shows all. */
+export function CameraWall({ limit = 4, onStatus, hiddenCameras }: { limit?: number; onStatus?: (s: CameraWallStatus) => void; hiddenCameras?: readonly string[] }) {
   const [cams, setCams] = useState<Cam[] | null>(null);
   const [error, setError] = useState("");
   const [stamp, setStamp] = useState(() => Date.now());
@@ -37,7 +39,9 @@ export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?:
 
   useEffect(() => { void load(); }, [load]);
 
-  const shown = (cams ?? []).slice(0, limit);
+  const chosen = useMemo(() => dashboardCameras(cams ?? [], hiddenCameras), [cams, hiddenCameras]);
+  const shown = chosen.slice(0, limit);
+  const leftOff = (cams?.length ?? 0) - chosen.length;
 
   return <div>
     <div className="cx-section-head">
@@ -50,6 +54,7 @@ export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?:
     {error && <div className="card cx-empty" role="status"><strong>Cameras unavailable</strong>{error} Start the camera service, then press Refresh.</div>}
     {!error && cams === null && <div className="cx-cams" role="status" aria-busy="true" aria-label="Connecting to cameras">{[0, 1, 2, 3].slice(0, limit).map((i) => <div key={i} className="card cx-cam cx-skel" />)}</div>}
     {!error && cams?.length === 0 && <div className="card cx-empty"><strong>No cameras connected</strong>Add a network (RTSP) camera or connect a Blink account on the Cameras page.</div>}
+    {!error && (cams?.length ?? 0) > 0 && chosen.length === 0 && <div className="card cx-empty"><strong>No cameras chosen for the dashboard</strong>Tick the ones to show in Settings, Camera connections. All of them are on the Cameras page.</div>}
     {shown.length > 0 && <div className="cx-cams">
       {shown.map((c) => <Link key={c.name} className="card cx-cam" href={`/cameras?camera=${enc(c.name)}`} aria-label={`Open ${c.name}`}>
         {!failed[c.name] && !loadedAt[c.name] && <div className="cx-cam-wait cx-skel" aria-hidden="true" />}
@@ -65,6 +70,6 @@ export function CameraWall({ limit = 4, onStatus }: { limit?: number; onStatus?:
         </div>
       </Link>)}
     </div>}
-    {(cams?.length ?? 0) > limit && <p className="cx-sub" style={{ marginTop: 10 }}>{(cams?.length ?? 0) - limit} more on the Cameras page.</p>}
+    {(chosen.length > limit || leftOff > 0) && <p className="cx-sub" style={{ marginTop: 10 }}>{chosen.length + leftOff - shown.length} more on the Cameras page.</p>}
   </div>;
 }

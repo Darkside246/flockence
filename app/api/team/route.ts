@@ -7,6 +7,7 @@ import { currentFarmId } from "@/lib/operations";
 import { currentUserOrRoleResponse } from "@/lib/current-user";
 import { accountFormOriginResponse, readAccountForm } from "@/lib/account-form-security";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { removeTeamMember } from "@/lib/team-members";
 
 const roles = farmRoles;
 const inviteRoles = ["MANAGER", "WORKER", "READ_ONLY"] as const;
@@ -181,6 +182,22 @@ export async function DELETE(request: Request) {
     const limit = await checkRateLimit("team:invite-revoke:" + currentFarmId(), 30, 15 * 60_000);
     if (!limit.allowed) return NextResponse.json({ error: "Too many team changes. Try again later." }, { status: 429 });
     const data = await readAccountForm(request);
+    if (data?.userId !== undefined) {
+      if (typeof data.userId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(data.userId)) {
+        return NextResponse.json({ error: "Choose a team member." }, { status: 400 });
+      }
+      try {
+        const removed = await removeTeamMember(access.user.id, data.userId);
+        return NextResponse.json({ removed: true, user: removed });
+      } catch (error) {
+        const code = error instanceof Error ? error.message : "";
+        if (code === "NOT_FOUND") return NextResponse.json({ error: "That team member was not found in this farm." }, { status: 404 });
+        if (code === "SELF") return NextResponse.json({ error: "You cannot remove yourself. Ask another owner." }, { status: 409 });
+        if (code === "LAST_OWNER") return NextResponse.json({ error: "A farm must always have an owner. Make someone else an owner first." }, { status: 409 });
+        if (code === "NOT_ALLOWED") return NextResponse.json({ error: "Only an owner can remove an owner or supervisor." }, { status: 403 });
+        throw error;
+      }
+    }
     if (typeof data?.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(data.id)) {
       return NextResponse.json({ error: "Choose an invitation." }, { status: 400 });
     }
@@ -192,6 +209,6 @@ export async function DELETE(request: Request) {
     if (error instanceof Error && error.message === "EMAIL_INVITE_FORBIDDEN") {
       return NextResponse.json({ error: "Your current role cannot revoke this invitation." }, { status: 403 });
     }
-    return NextResponse.json({ error: "Could not revoke the invitation." }, { status: 503 });
+    return NextResponse.json({ error: "Could not complete that team change. Try again." }, { status: 503 });
   }
 }

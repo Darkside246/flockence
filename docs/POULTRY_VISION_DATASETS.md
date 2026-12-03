@@ -24,6 +24,7 @@ detector.
 | --- | --- | --- | --- |
 | [ChickenVerse](https://github.com/amirivojdan/ChickenVerse) ([Zenodo](https://zenodo.org/records/20672799)) | ChickenDet: 6,539 broiler images, 153,764 boxed birds; segmentation; ChickenAct behaviour clips from five farms | Zenodo record: CC BY-NC-SA 4.0 (non-commercial, share-alike). The SSRN paper page says all rights reserved. Already used for research reports in Farm Vision (docs/POULTRY_INTELLIGENCE.md). | Measuring bird-count accuracy; behaviour (eating, drinking, resting); training a counter only with a commercial licence. |
 | [PIO](https://www.nature.com/articles/s41597-026-07114-5) | 1,487 images, more than 327,000 boxed broilers, commercial and prototype houses (Panama) | CC BY 4.0 (commercial use allowed with credit), per its metadata | The best candidate for a bird detector and counter that Flockence may ship. |
+| [Chicks4FreeID](https://huggingface.co/datasets/dariakern/Chicks4FreeID) (Hugging Face) | 677 top-down pictures from 11 backyard coops, 1,270 animals (50 hens, 2 roosters, 2 ducks), each with its own mask, identity and visibility | CC BY 4.0 (checked on the dataset card, 28 Nov 2026) | Adds small-flock and layer scenes for the bird detector (hens and roosters as birds, ducks left out). Individual identities are not used. |
 | [Dead chicken detector](https://universe.roboflow.com/ameer-ali-chandio-l3df5/dead-chicken-detector) (Roboflow) | 86 images, one class: dead bird | Not shown; check the Roboflow page | Small test set for dead-bird detection. |
 | [AIdotyam/ML](https://github.com/AIdotyam/ML) | A dead-chicken detector trained on about 7,000 images built from Roboflow sets | Check the repository and the source sets | Reference for a dead-bird model; data source to trace. |
 | [Broiler healthy/sick](https://universe.roboflow.com/technicalresearch/broiler-chicken-healthy-and-sick) (Roboflow) | Healthy and sick broiler boxes | Not shown | A weak proxy for "bird looks unwell"; test only. |
@@ -88,6 +89,7 @@ ChickenVerse is CC BY-NC-SA 4.0. The owner approved this test while the commerci
 
 | Dataset | Zenodo record | Licence on the record | May Flockence use it commercially? |
 | --- | --- | --- | --- |
+| Chicks4FreeID | doi:10.57967/hf/2345 (Hugging Face `dariakern/Chicks4FreeID`) | `cc-by-4.0` | Yes, with credit: "Chicks4FreeID, D. Kern et al., Towards Automated Chicken Monitoring, Animals 15(1):1 (2025), doi:10.57967/hf/2345, CC BY 4.0". |
 | PIO | 10.5281/zenodo.16686320 | `cc-by-4.0` | Yes, with credit: "PIO: A Large-Scale Dataset for Broiler Chicken Detection under Real Poultry Farming Conditions, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320, CC BY 4.0". |
 | ChickenVerse | 10.5281/zenodo.20672799 | `cc-by-nc-sa-4.0` | Only with written permission. The owner is writing to the authors (University of Tennessee). Until then it is for measuring only, as approved on 27 Nov. |
 
@@ -144,6 +146,12 @@ There is no ready-made chicken counter that Flockence may simply download and se
    python3 flockence/scripts/train-bird-detector.py --out runs/birds --dataset PIO=yolo:/data/pio/data --epochs 60
    ```
    Add `--dataset CHICKENVERSE=coco:<instances_Train.json>:<images/Train> --chickenverse-commercial-licence` once the authors' written permission arrives.
+
+   To add Chicks4FreeID, download only its `full-dataset` files (about 22 GB) on the training machine. Do not `git clone` the repository, which holds every configuration:
+   ```sh
+   huggingface-cli download dariakern/Chicks4FreeID --repo-type dataset --include "full-dataset/*" --local-dir /data/chicks4freeid
+   ```
+   Then add `--dataset CHICKS4FREEID=parquet:/data/chicks4freeid/full-dataset` to the training command.
 5. **Read `runs/birds/report.json`** for the count error on the held-out pictures.
 6. **Copy the weights** (`runs/birds/train/checkpoint_best_total.pth`) to the detector machine and set `DETECTOR_WEIGHTS` there.
 

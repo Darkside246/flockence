@@ -9,3 +9,6 @@ export function isQuiet(hour: number): boolean;
 export function planFarmAlerts(items: AlertItem[], state: FarmAlertState | null, local: { date: string; hour: number }, nowMs: number):
   { send: false; state: FarmAlertState } | { send: true; items: (AlertItem & { fresh: boolean })[]; state: FarmAlertState };
 export function farmAlertEmail(items: (AlertItem & { fresh: boolean })[], farmName: string, link: string, base: string): { subject: string; text: string; html: string };
+export type EarlyWarning = { id: string; flockId: string; flock: string; kind: string; day: string; severity: "CHECK" | "URGENT"; text: string; why: string };
+export function warningItems(warnings: EarlyWarning[], today: string): Array<{ id: string; tone: "attention" | "urgent"; text: string; action: { label: string; href: string }; basis: string }>;
+export function warningsWhatsAppText(warnings: EarlyWarning[], farmName: string): string;

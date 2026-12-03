@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
-import { summariseDetections } from "@/lib/detector-rules.mjs";
+import { roboflowBoxes, summariseDetections } from "@/lib/detector-rules.mjs";
 
 /**
  * The bird counter (Vision Intelligence phase 2): a separate detector service (services/detector) that finds each bird
@@ -10,13 +10,29 @@ import { summariseDetections } from "@/lib/detector-rules.mjs";
  *   VISION_DETECTOR=on, DETECTOR_URL (https, or http on this machine), DETECTOR_TOKEN (32+ characters)
  * and the farm's own switch is on (Setting VISION_DETECTOR = "on"). When it is off, slow or down, inspections carry on
  * exactly as before; the counter only adds facts.
+ *
+ * Or, until the farm's own detector is trained, a Roboflow workflow (owner, 28 Nov 2026), set only in the server
+ * environment: VISION_DETECTOR=on, ROBOFLOW_API_KEY, ROBOFLOW_WORKSPACE, ROBOFLOW_WORKFLOW_ID, and optionally
+ * ROBOFLOW_CLASSES (default "chicken"). The picture goes to Roboflow's servers (serverless.roboflow.com) and each
+ * picture is one call on the Roboflow account. The farm's own detector, when set, is used instead.
  */
 const FARM_KEY = "VISION_DETECTOR";
 const TIMEOUT_MS = 12_000;
 const MAX_IN_FLIGHT = 4;
 let inFlight = 0;
 
+const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
+export function roboflowConfigured(env: Record<string, string | undefined> = process.env) {
+  return env.VISION_DETECTOR === "on" && (env.ROBOFLOW_API_KEY ?? "").trim().length >= 8
+    && slug.test(env.ROBOFLOW_WORKSPACE ?? "") && slug.test(env.ROBOFLOW_WORKFLOW_ID ?? "");
+}
+const roboflowClasses = () => (process.env.ROBOFLOW_CLASSES ?? "chicken").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 10);
+
 export function detectorConfigured() {
+  return ownDetectorConfigured() || roboflowConfigured();
+}
+
+function ownDetectorConfigured() {
   if (process.env.VISION_DETECTOR !== "on") return false;
   const token = process.env.DETECTOR_TOKEN ?? "";
   try {
@@ -47,6 +63,7 @@ export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch
   if (inFlight >= MAX_IN_FLIGHT) return null;   // never queue behind a slow detector; the check goes on without it
   inFlight += 1;
   try {
+    if (!ownDetectorConfigured()) return await countWithRoboflow(frames.slice(0, 3), fetcher);
     const response = await fetcher(new URL("/detect", process.env.DETECTOR_URL).href, {
       method: "POST", signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error",
       headers: { authorization: `Bearer ${process.env.DETECTOR_TOKEN}`, "content-type": "application/json" },
@@ -62,4 +79,25 @@ export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch
   } finally {
     inFlight -= 1;
   }
+}
+
+/** One Roboflow workflow call per picture (at most 3, side by side). Null when any answer is missing or unreadable. */
+async function countWithRoboflow(frames: Buffer[], fetcher: typeof fetch) {
+  const url = `https://serverless.roboflow.com/${process.env.ROBOFLOW_WORKSPACE}/workflows/${process.env.ROBOFLOW_WORKFLOW_ID}`;
+  const classes = roboflowClasses();
+  const boxes = await Promise.all(frames.map(async (frame) => {
+    const response = await fetcher(url, {
+      method: "POST", signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        api_key: process.env.ROBOFLOW_API_KEY,
+        inputs: { image: { type: "base64", value: frame.toString("base64") }, classes: classes.join(", ") },
+        use_cache: true,
+      }),
+    });
+    if (!response.ok) return null;
+    return roboflowBoxes(await response.json(), classes);
+  }));
+  if (boxes.some((b) => b === null)) return null;
+  return summariseDetections(boxes as number[][][], `roboflow:${String(process.env.ROBOFLOW_WORKFLOW_ID).slice(0, 60)}`);
 }

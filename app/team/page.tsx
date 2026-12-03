@@ -4,11 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { useSession } from "@/components/auth-gate";
 import { TeamPenAccess } from "@/components/team-pen-access";
+import { TypeToConfirm } from "@/components/type-to-confirm";
+import "./team.css";
 
 import { canInviteRole, farmRoleLabels as roleLabels, type FarmRole as UserRole, type InviteRole } from "@/lib/farm-roles";
 
 type PendingInvitation = { id: string; email: string; role: InviteRole; expiresAt: string };
 type TeamMember = { id: string; name: string; email: string; role: UserRole; createdAt: string };
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
 
 async function readJson(response: Response) {
   const text = await response.text();
@@ -30,6 +37,7 @@ export default function TeamPage() {
   const [inviteRole, setInviteRole] = useState<UserRole>("WORKER");
   const [inviteExpiry, setInviteExpiry] = useState("7");
   const [inviteSaving, setInviteSaving] = useState(false);
+  const [removing, setRemoving] = useState<TeamMember | null>(null);
 
   const canAssignManagement = session?.role === "OWNER";
   const options = useMemo<UserRole[]>(
@@ -91,6 +99,17 @@ export default function TeamPage() {
     }
   }
 
+  async function removeMember(member: TeamMember) {
+    setError("");
+    setMessage("");
+    await readJson(await fetch("/api/team", {
+      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: member.id }),
+    }));
+    setMembers(current => current.filter(row => row.id !== member.id));
+    setRemoving(null);
+    setMessage(member.name + " was removed from the farm and signed out.");
+  }
+
   async function changeRole(member: TeamMember, role: UserRole) {
     if (role === member.role) return;
     setSavingId(member.id);
@@ -126,45 +145,55 @@ export default function TeamPage() {
       </section>
 
       <section className="section card">
-        <div className="section-head"><div><div className="hero-kicker">Access directory</div><h3>Farm members</h3><p>Changes take effect on the next API request. At least one owner must remain assigned.</p></div></div>
-        {loading ? <div className="empty">Loading farm members…</div> : members.length === 0 ? <div className="empty"><strong>No team members are configured.</strong><span>Complete the initial owner setup before inviting the rest of the farm team.</span></div> : <div className="list">
-          {members.map((member) => <article className="card" key={member.id}>
-            <div className="row" style={{ gridTemplateColumns: "minmax(0,1.5fr) minmax(120px,1fr) minmax(160px,1fr)", alignItems: "center" }}>
-              <div><strong>{member.name}{member.id === session?.id ? " · You" : ""}</strong><span>{member.email}</span></div>
-              <div><strong>{roleLabels[member.role]}</strong><span>Joined {new Date(member.createdAt).toLocaleDateString()}</span></div>
-              <div><label>Access role<select value={member.role} disabled={savingId === member.id || member.id === session?.id || (session?.role === "MANAGER" && (member.role === "OWNER" || member.role === "MANAGER"))} onChange={(event) => void changeRole(member, event.target.value as UserRole)}>
+        <div className="section-head"><div><div className="hero-kicker">Access directory</div><h3>Farm members</h3><p>Role changes and removals take effect straight away. A farm always keeps at least one owner.</p></div></div>
+        {loading ? <div className="empty">Loading farm members…</div> : members.length === 0 ? <div className="empty"><strong>No team members are configured.</strong><span>Complete the initial owner setup before inviting the rest of the farm team.</span></div> : <div className="team-list" role="table" aria-label="Farm members and pending invitations">
+          <div className="team-list-head" role="row"><span aria-hidden="true"/><span role="columnheader">Person</span><span role="columnheader">Access</span><span role="columnheader">Joined</span><span role="columnheader" className="visually-hidden">Actions</span></div>
+          {members.map((member) => {
+            const self = member.id === session?.id;
+            const locked = self || (session?.role === "MANAGER" && (member.role === "OWNER" || member.role === "MANAGER"));
+            return <div className="team-row" role="row" key={member.id}>
+              <span className="team-avatar" aria-hidden="true">{initials(member.name)}</span>
+              <div className="team-person" role="cell"><strong>{member.name}{self && <span className="team-you">You</span>}</strong><span>{member.email}</span></div>
+              <div className="team-role" role="cell"><select aria-label={"Access for " + member.name} value={member.role} disabled={savingId === member.id || locked} onChange={(event) => void changeRole(member, event.target.value as UserRole)}>
                 {!options.includes(member.role) && <option value={member.role}>{roleLabels[member.role]}</option>}
                 {options.map((role) => <option value={role} key={role}>{roleLabels[role]}</option>)}
-              </select></label></div>
-            </div>
-            {savingId === member.id && <p className="muted">Saving access change…</p>}
-            {member.id === session?.id && <p className="muted">Your own role is locked here to reduce the chance of locking yourself out. Ask another owner to change it.</p>}
-          </article>)}
+              </select></div>
+              <div className="team-meta" role="cell">{savingId === member.id ? "Saving…" : new Date(member.createdAt).toLocaleDateString()}</div>
+              <div className="team-actions" role="cell">{!locked && <button type="button" className="button" onClick={() => setRemoving(member)}>Remove</button>}</div>
+            </div>;
+          })}
+          {invitations.length > 0 && <div className="team-subhead" role="row">Waiting to join</div>}
+          {invitations.map(invitation => <div className="team-row" role="row" key={invitation.id}>
+            <span className="team-avatar is-invite" aria-hidden="true">@</span>
+            <div className="team-person" role="cell"><strong>{invitation.email}</strong><span>Invitation sent</span></div>
+            <div className="team-role" role="cell"><span className="team-chip">{roleLabels[invitation.role]}</span></div>
+            <div className="team-meta" role="cell">Expires {new Date(invitation.expiresAt).toLocaleDateString()}</div>
+            <div className="team-actions" role="cell">{canInviteRole(session?.role ?? "", invitation.role) && <button type="button" className="button" disabled={Boolean(revokingId)} onClick={() => void revokeInvite(invitation.id)}>{revokingId === invitation.id ? "Revoking…" : "Revoke"}</button>}</div>
+          </div>)}
+          {members.some((member) => member.id === session?.id) && <p className="team-note">Your own access is locked here so you cannot lock yourself out. Ask another owner to change it.</p>}
         </div>}
+      </section>
+
+      <section className="section card">
+        <div className="section-head"><div><div className="hero-kicker">Invite securely</div><h3>Invite a team member</h3><p>They get a single-use link, enter their name and set a password to join this farm.</p></div></div>
+        <form className="team-invite" onSubmit={createInvite}>
+          <label>Email<input type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} maxLength={254} required placeholder="name@example.com" /></label>
+          <label>Role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as UserRole)}>
+            {options.filter((role) => role !== "OWNER").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
+          </select></label>
+          <label>Link expires<select value={inviteExpiry} onChange={(event) => setInviteExpiry(event.target.value)}>
+            <option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option>
+          </select></label>
+          <button className="button button-primary" type="submit" disabled={inviteSaving}>{inviteSaving ? "Sending…" : "Send invitation"}</button>
+        </form>
       </section>
 
       <TeamPenAccess members={members}/>
 
-      <section className="section card">
-        <div className="section-head"><div><div className="hero-kicker">Invite securely</div><h3>Invite a team member</h3><p>Send a single-use link. The recipient enters their name and sets a password to join this farm.</p></div></div>
-        <form className="form grid2" onSubmit={createInvite}>
-          <label>Recipient email<input type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} maxLength={254} required /></label>
-          <label>Assign role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as UserRole)}>
-            {options.filter((role) => role !== "OWNER").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
-          </select></label>
-          <label>Expires after<select value={inviteExpiry} onChange={(event) => setInviteExpiry(event.target.value)}>
-            <option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option>
-          </select></label>
-          <button className="button button-primary" type="submit" disabled={inviteSaving}>{inviteSaving ? "Sending invitation…" : "Send email invitation"}</button>
-        </form>
-        {invitations.length > 0 && <div className="section">
-          <h4>Pending invitations</h4>
-          {invitations.map(invitation => <div key={invitation.id} className="row">
-            <div><strong>{invitation.email}</strong><span>{roleLabels[invitation.role]} · Expires {new Date(invitation.expiresAt).toLocaleString()}</span></div>
-            {canInviteRole(session?.role ?? "", invitation.role) && <button type="button" className="button" disabled={Boolean(revokingId)} onClick={() => void revokeInvite(invitation.id)}>{revokingId === invitation.id ? "Revoking…" : "Revoke invitation"}</button>}
-          </div>)}
-        </div>}
-      </section>
+      <TypeToConfirm open={removing !== null} word="REMOVE" title={"Remove " + (removing?.name ?? "this person") + "?"} actionLabel="Remove from farm" onClose={() => setRemoving(null)} onConfirm={async () => { if (removing) await removeMember(removing); }}>
+        <p>{removing?.name} is signed out on every device and can no longer open this farm. Their account, password and pen access are deleted.</p>
+        <p>The farm records they entered stay, and the history keeps them. To bring them back, send a new invitation.</p>
+      </TypeToConfirm>
 
       <section className="section card">
         <div className="section-head"><div><div className="hero-kicker">Role guide</div><h3>What each role can do</h3><p>Permissions are enforced by the API. Hiding a control in the interface is not the security boundary.</p></div></div>
