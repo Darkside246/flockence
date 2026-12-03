@@ -1,0 +1,16 @@
+# Decisions
+
+Each entry: date, decision, reason, who decided. Owner limits override the directive where they conflict.
+
+| Id | Date | Decision | Reason | By |
+|---|---|---|---|---|
+| D-01 | 2026-12-03 | No deploy, production SQL, `prisma db push` on production, migration or merge without the owner's explicit approval for that PR. The owner runs server commands. | Owner's standing limit (AGENTS.md); directive §78 items 1–3 agree. | Owner |
+| D-02 | 2026-12-03 | Work happens on branches with PRs to Darkside246/flockence; CI must be green. A draft or open PR is never described as deployed. | AGENTS.md. | Owner |
+| D-03 | 2026-12-03 | Potri is studied from its public documentation and the owner's screenshots only. The vendor demo accounts listed in directive §6 are not used and are not stored in the repo. | Signing in to a third-party site with credentials is outside the agreed limits. | Owner limit |
+| D-04 | 2026-12-03 | Vuexy and Metronic packages are private references for principles only. No code, CSS, fonts, images or icons are copied. | Licence: both are single-end-product commercial licences (Extended needed for paid SaaS). Provenance: the Vuexy zip carries a third-party archive comment and the Metronic handoff records a redirect to a "nulled" download site; neither is a verified vendor download (REFERENCE_NOTES.md). | Directive §7–8, §59; owner limit |
+| D-05 | 2026-12-03 | Keep the official Flockence logo and the current default theme (`poultry`, `lib/theme-registry.ts`). The Flockence Field palette (§34) is introduced as an additional, opt-in theme first; making it the default is a brand change that needs the owner (§78 item 4). | Owner limit; preferences already reference theme ids. | Owner limit |
+| D-06 | 2026-12-03 | No stack migration: stay on Next.js App Router, React, Prisma/PostgreSQL, hand-written CSS tokens and SVG icons. No UI kit, chart or icon library is added without a measured need. | Directive §5, §51, §57; PERFORMANCE_PRINCIPLES. | Directive |
+| D-07 | 2026-12-03 | First implementation slice is the formula registry (Phase 3 groundwork), not the visual shell. | Pure, testable, no stored record or screen changes, and it gives Phases 2–4 a checklist of duplicated formulas. A theme/shell change needs before/after screenshots of every page, which this environment cannot capture against the live site without a test farm (KI-08). | Claude |
+| D-08 | 2026-12-03 | The livability formula moves from `lib/flock-cycle.ts` into `lib/flock-math.mjs` unchanged in value; the only behaviour difference is that impossible input (losses > joined, non-whole numbers) now returns null instead of a negative or fractional figure. | The ledger already refuses losses above the birds placed, so stored results are unaffected. | Claude |
+| D-09 | 2026-12-03 | Body-weight CV uses the sample standard deviation (n − 1); uniformity is the share within ±10 % of the mean, tested in whole grams. | A weighing is a sample of the flock (directive §22 asks to choose the definition). ±10 % is the common breeder convention and is shown with its definition. | Claude |
+| D-10 | 2026-12-03 | Routes are not removed in the early phases. Consolidation starts in navigation; a page is retired only when its capabilities are reachable elsewhere and a redirect is in place. | Directive §4, §73. | Directive |
