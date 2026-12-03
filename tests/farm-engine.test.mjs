@@ -309,3 +309,13 @@ test("feed by a farm measure only when the farm has said what one holds", () => 
   assert.equal(kgToBags(360, 30), 12);
   assert.equal(kgToBags(360, null), null);
 });
+
+test("feed on hand for buying: ledger store figure; below zero is unknown with a reason, never zero (Phase 2b)", async () => {
+  const { feedOnHand } = await import("../lib/farm-engine.mjs");
+  assert.deepEqual(feedOnHand({ boughtKg: 1000, issuedKg: 400, returnedKg: 25 }), { onHandKg: 625, problem: null });
+  assert.deepEqual(feedOnHand({ boughtKg: 0, issuedKg: 0, returnedKg: 0 }), { onHandKg: 0, problem: null });
+  assert.equal(feedOnHand({ boughtKg: 0.3, issuedKg: 0.1, returnedKg: 0 }).onHandKg, 0.2, "kg are added without floating-point drift");
+  const short = feedOnHand({ boughtKg: 100, issuedKg: 250, returnedKg: 10 });
+  assert.equal(short.onHandKg, null);
+  assert.match(short.problem, /240\.0 kg.*100\.0 kg/);
+});
