@@ -29,3 +29,7 @@ Read: the usage, administration and super-admin guides on potri.turnsaas.com, pl
 ## Livestock Management System
 
 Not yet read (public CodeCanyon preview). Directive interest: supplier list structure and transaction presentation. Planned for Phase 10 (Inventory & supplies).
+
+## PFMS Platform Master Manual (owner-supplied, 2026-12-03)
+
+Condensed in `reference/PFMS_PLATFORM_MANUAL.md`: setup wizard, six super-admin tabs, 41-route API list, each compared with Flockence and marked "safe to build" or "owner decision" (§78). Patterns only.
