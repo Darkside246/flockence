@@ -153,7 +153,7 @@ export function FlockInsightsPanel({ batchId, revision = 0 }: { batchId: string;
 
 /** Feed in the store and a water meter or tank reading, without opening the daily check. */
 export function FeedAndWater({ batches }: { batches: Batch[] }) {
-  const [store, setStore] = useState<{ inStoreKg: number; boughtKg: number; issuedKg: number; returnedKg: number; spiltKg: number } | null>(null);
+  const [store, setStore] = useState<{ inStoreKg: number; boughtKg: number; issuedKg: number; returnedKg: number; spiltKg: number; inHousesKg?: number; farmTotalKg?: number; houses?: { batchId: string; name: string; house: string | null; ok: boolean; inFeedersKg: number | null; status: string; basis?: string; note?: string }[] } | null>(null);
   const [sources, setSources] = useState<{ source: string; kind: string; last: { readingL: number; readAt: string } }[]>([]);
   const [batchId, setBatchId] = useState(""), [source, setSource] = useState(""), [kind, setKind] = useState<"METER" | "TANK">("METER");
   const [reading, setReading] = useState(""), [added, setAdded] = useState(""), [other, setOther] = useState("");
@@ -178,6 +178,10 @@ export function FeedAndWater({ batches }: { batches: Batch[] }) {
   return <form className="card form" onSubmit={submit}>
     <h3>Feed and water</h3>
     {store && <p><strong>{store.inStoreKg.toLocaleString()} kg</strong> of feed in the store <span className="muted">(bought {store.boughtKg} kg − put out {store.issuedKg} kg + taken back {store.returnedKg} kg{store.spiltKg ? `; ${store.spiltKg} kg spilt or spoiled` : ""}). Worked out from your records.</span></p>}
+    {store?.houses && store.houses.length > 0 && <div className="muted">
+      <p><strong>{(store.inHousesKg ?? 0).toLocaleString()} kg</strong> still in the feeders, so <strong>{(store.farmTotalKg ?? store.inStoreKg).toLocaleString()} kg</strong> on the farm in all. Feed put out stays farm stock until a weighed leftover shows it was eaten.</p>
+      <ul>{store.houses.map(h => <li key={h.batchId}>{h.name}{h.house ? ` (${h.house})` : ""}: {h.ok && h.inFeedersKg != null ? `${h.inFeedersKg.toLocaleString()} kg${h.status === "MEASURED" ? ", weighed" : ""}` : h.note ?? "Check the feed records"}{h.ok && h.basis ? <span> · {h.basis}</span> : null}</li>)}</ul>
+    </div>}
     <label>Flock (optional)<select value={batchId} onChange={e => setBatchId(e.target.value)}><option value="">Whole farm</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
     <label>Meter or tank<input value={source} onChange={e => setSource(e.target.value)} list="water-sources" placeholder="For example: House 1 meter" maxLength={80} required /></label>
     <datalist id="water-sources">{[...new Set(sources.map(x => x.source))].map(x => <option key={x} value={x} />)}</datalist>

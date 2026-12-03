@@ -1,24 +1,54 @@
 import type { Prisma } from "@prisma/client";
-import { feederConsumption, sumKg } from "./farm-engine.mjs";
+import { feederConsumption, feederStock, sumKg } from "./farm-engine.mjs";
 
 type Tx = Prisma.TransactionClient;
 const key = (d: Date) => d.toISOString().slice(0, 10);
 const kg = (v: unknown) => (v == null ? null : Number(v));
 
 /**
- * Feed in the store, from the records alone: bought − put out + taken back. There is no separate "feed remaining" to type.
+ * Feed on the farm, from the records alone. There is no separate "feed remaining" to type.
+ * - In the store: bought − put out + taken back.
+ * - In the houses (owner decision D-14, directive §63): what is still in each active flock's feeders. Feed put out
+ *   stays farm stock until a weighed leftover shows it was eaten (lib/farm-engine.mjs feederStock).
+ * - Farm total: store + houses. Putting feed out moves it; only eating (or spilling) takes it off the farm.
  * Without a counted opening stock this is the stock bought through Flockence; say so on screen.
  */
 export async function feedStore(tx: Tx, farmId: string) {
-  const [bought, usage] = await Promise.all([
+  const [bought, usage, flocks] = await Promise.all([
     tx.feedPurchase.findMany({ where: { farmId }, select: { bagSizeKg: true, quantityBags: true } }),
-    tx.feedUsage.findMany({ where: { batch: { farmId } }, select: { quantityKg: true, returnedKg: true, spillageKg: true } }),
+    tx.feedUsage.findMany({ where: { batch: { farmId } }, select: { batchId: true, date: true, quantityKg: true, leftoverKg: true, returnedKg: true, spillageKg: true } }),
+    tx.batch.findMany({ where: { farmId, status: "ACTIVE" }, select: { id: true, name: true, placementHouse: true } }),
   ]);
   const boughtKg = sumKg(bought.map(b => Number(b.bagSizeKg) * Number(b.quantityBags)));
   const issuedKg = sumKg(usage.map(u => kg(u.quantityKg)));
   const returnedKg = sumKg(usage.map(u => kg(u.returnedKg)));
   const spiltKg = sumKg(usage.map(u => kg(u.spillageKg)));
-  return { boughtKg, issuedKg, returnedKg, spiltKg, inStoreKg: sumKg([boughtKg, -issuedKg, returnedKg]), status: "CALCULATED" as const, basis: "Feed bought − feed put out + feed taken back to the store." };
+  const inStoreKg = sumKg([boughtKg, -issuedKg, returnedKg]);
+  const usageByFlock = new Map<string, typeof usage>();
+  for (const u of usage) usageByFlock.set(u.batchId, [...(usageByFlock.get(u.batchId) ?? []), u]);
+  const houses = flocks.map(f => {
+    const byDay = new Map<string, { issued: number[]; left: (number | null)[]; spill: number[]; ret: number[] }>();
+    for (const u of usageByFlock.get(f.id) ?? []) {
+      const d = byDay.get(key(u.date)) ?? { issued: [], left: [], spill: [], ret: [] };
+      d.issued.push(Number(u.quantityKg)); d.left.push(kg(u.leftoverKg)); d.spill.push(kg(u.spillageKg) ?? 0); d.ret.push(kg(u.returnedKg) ?? 0);
+      byDay.set(key(u.date), d);
+    }
+    const stock = feederStock([...byDay.entries()].map(([date, d]) => ({
+      date, issuedKg: sumKg(d.issued), spillageKg: sumKg(d.spill), returnedKg: sumKg(d.ret),
+      leftoverKg: d.left.every(v => v != null) ? sumKg(d.left as number[]) : null,
+    })));
+    return { batchId: f.id, name: f.name, house: f.placementHouse, ...stock };
+  });
+  // A flock whose feeder records do not add up is shown with its reason and left out of the total, never counted as 0.
+  const counted = houses.filter(h => h.ok && h.inFeedersKg != null);
+  const inHousesKg = sumKg(counted.map(h => h.inFeedersKg));
+  return {
+    boughtKg, issuedKg, returnedKg, spiltKg, inStoreKg, status: "CALCULATED" as const,
+    basis: "Feed bought − feed put out + feed taken back to the store.",
+    houses, inHousesKg, farmTotalKg: sumKg([inStoreKg, inHousesKg]),
+    housesBasis: "Feed in the feeders stays farm stock until a weighed leftover shows it was eaten.",
+    housesIncomplete: houses.filter(h => !h.ok).map(h => h.name),
+  };
 }
 
 /** Per day for one flock: put out, left, spilt, returned and eaten (only where the leftover was weighed). */

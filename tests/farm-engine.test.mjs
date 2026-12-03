@@ -309,3 +309,25 @@ test("feed by a farm measure only when the farm has said what one holds", () => 
   assert.equal(kgToBags(360, 30), 12);
   assert.equal(kgToBags(360, null), null);
 });
+
+test("feed in the feeders stays farm stock until a weighed leftover shows it eaten (§63, D-14)", async () => {
+  const { feederStock, sumKg } = await import("../lib/farm-engine.mjs");
+  // 200 kg in the store; 100 kg put out to a house.
+  const store = 200 - 100;
+  let house = feederStock([{ date: "2026-12-01", issuedKg: 100, leftoverKg: null }]);
+  assert.deepEqual([house.inFeedersKg, house.status], [100, "CALCULATED"]);
+  assert.equal(sumKg([store, house.inFeedersKg]), 200, "an issue moves feed, the farm total is unchanged");
+  // The leftover is weighed: all 100 kg eaten.
+  house = feederStock([{ date: "2026-12-01", issuedKg: 100, leftoverKg: 0 }]);
+  assert.deepEqual([house.inFeedersKg, house.status], [0, "MEASURED"]);
+  assert.equal(sumKg([store, house.inFeedersKg]), 100, "eating reduces the farm total once, not twice");
+  // Partly eaten, then more put out and some taken back before the next weighing.
+  house = feederStock([
+    { date: "2026-12-02", issuedKg: 30, leftoverKg: null, spillageKg: 2, returnedKg: 5 },
+    { date: "2026-12-01", issuedKg: 100, leftoverKg: 40 },
+  ]);
+  assert.equal(house.inFeedersKg, 63);
+  assert.equal(house.lastWeighed, "2026-12-01");
+  assert.equal(feederStock([]).inFeedersKg, 0);
+  assert.equal(feederStock([{ date: "2026-12-01", issuedKg: 10, leftoverKg: null, returnedKg: 15 }]).status, "UNVERIFIED");
+});
