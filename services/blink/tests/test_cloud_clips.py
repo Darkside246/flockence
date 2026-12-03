@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cloud_clips import blink_time, cloud_clips, media_path
+from cloud_clips import blink_time, cloud_clips, media_path, thumbnail_path
 
 
 def blink_account():
@@ -83,3 +83,9 @@ class CloudClipTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(media_path("/api/v1/clips/123.mp4"), "/api/v1/clips/123.mp4")
         for bad in (None, "", "https://evil.test/x", "/api/../etc/passwd", "/api//x", "/other/path", "/api/x#frag", "/api/a b"):
             self.assertIsNone(media_path(bad), bad)
+
+    def test_thumbnail_addresses_from_the_current_list_are_used_as_they_are(self):
+        self.assertEqual(thumbnail_path("/api/v4/accounts/42/media/4/thumbnail/contents"), "/api/v4/accounts/42/media/4/thumbnail/contents")
+        self.assertEqual(thumbnail_path("/api/v4/x/thumbnail?sig=1"), "/api/v4/x/thumbnail?sig=1")
+        self.assertEqual(thumbnail_path("/api/v2/accounts/1/media/thumb/abc"), "/api/v2/accounts/1/media/thumb/abc.jpg", "old paths still get .jpg")
+        self.assertEqual(thumbnail_path("/api/v2/accounts/1/media/thumb/abc.jpg"), "/api/v2/accounts/1/media/thumb/abc.jpg")
