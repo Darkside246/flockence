@@ -54,9 +54,16 @@ test("empty, unknown or broken rows are left out rather than guessed", () => {
 });
 
 test("the egg pages share the sub-navigation, and the stock view reads, never writes", () => {
-  for (const page of ["app/layers/page.tsx", "app/layers/packing/page.tsx", "app/layers/performance/page.tsx"]) {
+  for (const page of ["app/layers/page.tsx", "app/layers/packing/page.tsx"]) {
     assert.match(read(page), /<LayerOpsNav\/>/, page);
   }
+  // Layer performance lives under Intelligence & reports in the main menu, so it shows that one sub-navigation only
+  // (owner, 4 Dec 2026). The egg pages still link to it as "Production indicators", and its header links back.
+  const performance = read("app/layers/performance/page.tsx");
+  assert.doesNotMatch(performance, /<LayerOpsNav\/>/);
+  assert.match(performance, /<IntelligenceNav \/>/);
+  assert.match(performance, /href="\/layers">Daily egg round<\/a>/);
+  assert.ok(LAYER_OPERATIONS.some((op) => op.href === "/layers/performance"), "the egg menu still links to it");
   const eggs = read("app/layers/page.tsx");
   assert.match(eggs, /id="collection"/);
   assert.match(eggs, /id="history"/);

@@ -5,6 +5,15 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, Layer performance menus)
+**Phase:** Integration follow-up (owner decision)
+**Task:** One sub-navigation on Layer performance
+**Status:** Built; awaiting CI and review
+**What was changed:** `app/layers/performance/page.tsx` shows only the Intelligence & reports sub-navigation, the workspace the main menu puts it in. The egg pages' menu (§43, #164) still lists it as "Production indicators", and its header's "Daily egg round" button leads back to the egg pages. The two menus came from #164 and #170, built on separate stacks; both were right alone and only met in the integration branch.
+**Verified:** `tests/layer-operations.test.mjs` updated; `npm test` 544/544; `npx tsc --noEmit` clean.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §49d)
 **Phase:** Settings and remaining pages (§49), last slice
 **Task:** Studio not-found and error states, the design-system page as a live reference, Settings links as buttons

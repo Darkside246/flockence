@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
-import { LayerOpsNav } from "@/components/layer-ops-nav";
 import { IntelligenceNav } from "@/components/intelligence-operations";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 
@@ -119,7 +118,6 @@ export default function LayerPerformancePage() {
     <header className="topbar"><div className="brand"><div><h1>Layer performance</h1><p>Production, quality, feed and survival in one view. Use recorded egg collections and feed usage to see what is happening across the selected period.</p></div><div className="ds-actions"><a className="button" href="/layers">Daily egg round</a><a className="button button-primary" href="/layers/packing">Pack eggs</a></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
-      <LayerOpsNav/>
       <IntelligenceNav />
 
       <section className="section card">
