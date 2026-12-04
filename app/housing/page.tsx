@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { Nav } from "@/components/nav";
 import { HousePlan } from "@/components/house-plan";
 import { penOccupancy, occupancyFor, type OccupancyInputFlock } from "@/lib/occupancy.mjs";
@@ -41,7 +42,7 @@ export default function HousingPage(){
   </section>
   <div className="section-head"><div><h3>Your pens</h3><p>{selected==="quick"?"Quick check: nothing is saved. Save it as a pen to keep it.":message}</p></div><div className="ds-actions"><button className="button" onClick={()=>{setSelected("new");setPen({...blank,id:"",name:""});setMessage("New pen, not saved yet")}}>New pen</button>{(pen.id||selected!=="quick")&&<button className="button button-primary" disabled={saving} onClick={save}>{saving?"Saving…":pen.id?"Save changes":"Save pen"}</button>}{selected==="quick"&&<button className="button button-primary" disabled={saving} onClick={()=>{setSelected("new");setPen(p=>({...p,id:"",name:""}));setMessage("Name the pen, then save it")}}>Save as a pen</button>}</div></div>
   <div className="pen-picker" role="group" aria-label="Pens">{pens.map(p=><button key={p.id} type="button" className="pen-pick" aria-pressed={selected===p.id} onClick={()=>{setSelected(p.id);setPen(p);setMessage(p.name)}}>{p.name}</button>)}<button type="button" className="pen-pick pen-pick-quick" aria-pressed={selected==="quick"} onClick={()=>{setSelected("quick");setPen({...blank,name:"Quick check"});}}>Quick check (not saved)</button></div>
-  <div className="ds-tabs" role="tablist" aria-label="Pen views"><button type="button" role="tab" className="ds-tab" aria-selected={tab==="setup"} onClick={()=>setTab("setup")}>Pen setup</button><button type="button" role="tab" className="ds-tab" aria-selected={tab==="performance"} onClick={()=>setTab("performance")}>Flock performance</button></div>
+  <div className="ds-tabs" role="tablist" aria-label="Pen views" onKeyDown={tabListKeys}><button type="button" role="tab" className="ds-tab" aria-selected={tab==="setup"} onClick={()=>setTab("setup")}>Pen setup</button><button type="button" role="tab" className="ds-tab" aria-selected={tab==="performance"} onClick={()=>setTab("performance")}>Flock performance</button></div>
   {tab==="setup"?<>
    <section className="grid2"><div className="card"><div className="section-head"><div><h3>{selected==="quick"?"Try a layout":pen.id?"Pen setup":"New pen"}</h3><p>{selected==="quick"?"Change the size and equipment to see the check update.":"Size and equipment, saved with your account."}</p></div></div><div className="form">
     {selected!=="quick"&&<label>Pen name<input value={pen.name} onChange={e=>setPen({...pen,name:e.target.value})} placeholder="Pen 1"/></label>}

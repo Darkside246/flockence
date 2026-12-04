@@ -1,5 +1,6 @@
 "use client";
 import { formatDateTime } from "@/lib/ds-format.mjs";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
@@ -63,7 +64,7 @@ export default function MovementsPage() {
       {enabled === false && <section className="card"><h3>Not switched on</h3><p className="muted">Bird and feed movements are not switched on for this server yet.</p></section>}
       {enabled && !canManage && <section className="card"><h3>Owners and supervisors only</h3><p className="muted">Ask the farm owner or a supervisor to record movements.</p></section>}
       {enabled && canManage && <>
-        <div className="ds-tabs" role="tablist" aria-label="Movements">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
+        <div className="ds-tabs" role="tablist" aria-label="Movements" onKeyDown={tabListKeys}>{tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
         <div role="tabpanel" id="panel-lineage" aria-labelledby="tab-lineage" hidden={tab !== "lineage"}><LineagePanel batches={active} onSaved={loadBatches} /></div>
         <div role="tabpanel" id="panel-transfers" aria-labelledby="tab-transfers" hidden={tab !== "transfers"}><TransfersPanel batches={active} onSaved={loadBatches} /></div>
         <div role="tabpanel" id="panel-feed" aria-labelledby="tab-feed" hidden={tab !== "feed"}><FeedPanel /></div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 
 type Entity = "MortalityEvent" | "FeedPurchase" | "FeedUsage" | "SlaughterEvent";
 type Row = { entity: Entity; id: string; date: string; title: string; detail: string; locked: string | null };
@@ -47,7 +48,7 @@ export function RecentRecords({ canCancel, refreshKey = 0, onChanged }: { canCan
 
   return <section className="card recent-records">
     <div className="section-head"><div><h3>Recent records</h3><p>Entered something by mistake? Cancel it with a reason. It is kept in the history, and the bird and feed totals follow.</p></div>
-      <div className="section-tabs" role="tablist" aria-label="Records"><button type="button" role="tab" aria-selected={view === "recent"} className={view === "recent" ? "active" : ""} onClick={() => setView("recent")}>Recent</button><button type="button" role="tab" aria-selected={view === "cancelled"} className={view === "cancelled" ? "active" : ""} onClick={() => setView("cancelled")}>Cancelled</button></div></div>
+      <div className="section-tabs" role="tablist" aria-label="Records" onKeyDown={tabListKeys}><button type="button" role="tab" aria-selected={view === "recent"} className={view === "recent" ? "active" : ""} onClick={() => setView("recent")}>Recent</button><button type="button" role="tab" aria-selected={view === "cancelled"} className={view === "cancelled" ? "active" : ""} onClick={() => setView("cancelled")}>Cancelled</button></div></div>
     {view === "cancelled" ? <CancelledRecords canRestore={canCancel} onChanged={() => { void load(); onChanged?.(); }} /> : <>
     {error && <p className="notice" role="alert">{error}</p>}
     {!rows && !error && <p className="muted" role="status">Loading…</p>}

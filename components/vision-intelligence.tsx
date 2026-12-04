@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { VisionDailyReport } from "@/components/vision-daily-report";
 import { VisionAlerts } from "@/components/vision-alerts";
 import { VisionPeople } from "@/components/vision-people";
@@ -80,7 +81,7 @@ export function VisionIntelligence({ cameras, onVisionPage = false }: { cameras:
 
   const tabs = [["report", "Report"], ["alerts", "Alerts and daily email"], ["people", "People"], ["counter", "Bird counter"], ["accuracy", "Accuracy"]] as const;
   return <div className="vision-intel">
-    <div className="ds-tabs" role="tablist" aria-label="Farm Vision reports and settings">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="ds-tab" aria-selected={tab === id} aria-controls={"vision-intel-" + id} onClick={() => setTab(id)}>{label}</button>)}</div>
+    <div className="ds-tabs" role="tablist" aria-label="Farm Vision reports and settings" onKeyDown={tabListKeys}>{tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="ds-tab" aria-selected={tab === id} aria-controls={"vision-intel-" + id} onClick={() => setTab(id)}>{label}</button>)}</div>
     <div role="tabpanel" id="vision-intel-alerts" hidden={tab !== "alerts"} className="vision-intel-panel"><VisionAlerts /><VisionDailyReport /></div>
     <div role="tabpanel" id="vision-intel-people" hidden={tab !== "people"} className="vision-intel-panel"><VisionPeople /></div>
     <div role="tabpanel" id="vision-intel-counter" hidden={tab !== "counter"} className="vision-intel-panel"><VisionDetector /></div>

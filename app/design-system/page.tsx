@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { Nav } from "@/components/nav";
 import { SettingsBackLink } from "@/components/page-states";
 import { DataTable, EmptyState, ErrorState, FormField, PageHeader, type Column } from "@/components/ds";
@@ -59,7 +60,7 @@ export default function DesignSystemPage() {
       <div className="ds-split">
         <section className="ds-card"><div className="ds-card-head"><h2>Tabs, table and status</h2></div>
           <div className="ds-card-body">
-            <div className="ds-tabs" role="tablist" aria-label="Example tabs">
+            <div className="ds-tabs" role="tablist" aria-label="Example tabs" onKeyDown={tabListKeys}>
               {[["records", "Records"], ["history", "History"]].map(([id, label]) => <button key={id} type="button" role="tab" className="ds-tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}
             </div>
             {tab === "records"

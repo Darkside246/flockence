@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/auth-gate";
 import { ProposalCard, QuickLogPanel, localToday, newId, saveEntry, type Card, type Entry, type Feed, type Flock } from "@/components/quick-log";
@@ -138,7 +139,7 @@ export function RecordActivity() {
     {open && <div className="command-backdrop" role="presentation" onMouseDown={close}>
       <div ref={dialog} className="quicklog-panel" role="dialog" aria-modal="true" aria-labelledby="record-activity-title" onMouseDown={(ev) => ev.stopPropagation()}>
         <div className="section-head"><div><h2 id="record-activity-title">Record activity</h2><p className="muted">Record what happened once. Flockence updates the flock, stock and money pages from it.</p></div><button type="button" className="icon-button" aria-label="Close record activity" onClick={close}>✕</button></div>
-        <div className="ds-tabs" role="tablist" aria-label="How to record">
+        <div className="ds-tabs" role="tablist" aria-label="How to record" onKeyDown={tabListKeys}>
           <button type="button" role="tab" id="ra-tab-choose" aria-controls="ra-panel-choose" aria-selected={mode === "choose"} className="ds-tab" data-autofocus onClick={() => setMode("choose")}>Choose an activity</button>
           <button type="button" role="tab" id="ra-tab-note" aria-controls="ra-panel-note" aria-selected={mode === "note"} className="ds-tab" onClick={() => setMode("note")}>Say or type it</button>
         </div>

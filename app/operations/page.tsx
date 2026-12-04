@@ -1,5 +1,6 @@
 "use client";
 import { formatDateTime } from "@/lib/ds-format.mjs";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { Unit } from "@/components/ds";
 import { useSubmitOnce } from "@/components/use-submit-once";
 import { FormEvent,useEffect,useState } from "react";
@@ -46,7 +47,7 @@ export default function Operations(){
  async function submit(e:FormEvent<HTMLFormElement>,path:string,build:(f:FormData)=>unknown){e.preventDefault();const form=e.currentTarget;try{await post(path,build(new FormData(form)));form.reset();setMsg("Saved. The record is now part of the farm's operational history.");if(path==="/api/slaughter"){try{const response=await fetch("/api/slaughter");if(!response.ok)throw new Error("Refresh failed");setSlaughterEvents(await response.json())}catch{setMsg("Saved, but the slaughter list could not refresh. Reload to confirm the latest dispatch.")}}if(path==="/api/transport-events"){try{await refreshTransportHistory()}catch{setMsg("Transport saved, but history could not refresh. Reload to confirm the saved record.")}}}catch(e){setMsg(e instanceof Error?e.message:"Could not save")}}
  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Farm operations</h1><p>Record slaughter, processing, transport and growth without duplicating information.</p></div><PageActions path="/operations" /></div></header><Nav/><main id="main" tabIndex={-1} className="main">
  {msg&&<p className="ops-message" role="status"><strong>{msg}</strong></p>}
- <div className="ds-tabs" role="tablist" aria-label="Farm operations">{opsTabs.map(([id,label])=><button key={id} type="button" role="tab" id={"tab-"+id} aria-controls={"panel-"+id} aria-selected={tab===id} className="ds-tab" onClick={()=>choose(id)}>{label}</button>)}</div>
+ <div className="ds-tabs" role="tablist" aria-label="Farm operations" onKeyDown={tabListKeys}>{opsTabs.map(([id,label])=><button key={id} type="button" role="tab" id={"tab-"+id} aria-controls={"panel-"+id} aria-selected={tab===id} className="ds-tab" onClick={()=>choose(id)}>{label}</button>)}</div>
  {(tab==="harvest"||tab==="byproducts"||tab==="transport")&&<BroilerOpsNav tab={tab}/>}
  <div role="tabpanel" id="panel-round" aria-labelledby="tab-round" hidden={tab!=="round"}><DailyFlockCheckForm batches={batches}/></div>
  <div role="tabpanel" id="panel-records" aria-labelledby="tab-records" hidden={tab!=="records"}><section><h2 className="visually-hidden">Flock records</h2><div className="ops-grid">

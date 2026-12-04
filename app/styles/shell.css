@@ -178,3 +178,12 @@
 .offline-notice { margin: 0; padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--ds-warning); background: var(--ds-warning-soft); color: var(--ds-text); font-size: var(--text-sm); line-height: 1.45; }
 @media (min-width: 761px) { body:has(.shell .nav) .offline-notice { margin-left: var(--rail-w); } }
 @media print { .offline-notice { display: none; } }
+
+/* §56 (WCAG 2.2 2.4.11 Focus not obscured): on a phone the title bar sticks to the top and the bar of five links to the
+   bottom. When the keyboard moves focus, or a link jumps to a section, the browser scrolls it clear of both bars. */
+@media (max-width: 760px) {
+  html { scroll-padding-top: calc(52px + var(--space-3)); scroll-padding-bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom) + var(--space-3)); }
+}
+@media (max-width: 760px) {
+  html:has(.quicklog-fab) { scroll-padding-bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom) + 52px + 2 * var(--space-3)); }
+}

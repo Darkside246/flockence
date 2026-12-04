@@ -1,5 +1,6 @@
 "use client";
 import { Unit } from "@/components/ds";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { attention, OUTCOMES, type CaseAction } from "@/lib/health-case-lifecycle";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -51,7 +52,7 @@ export function CaseBoard({ cases, canDecide, canWrite, onChanged, onNew }: { ca
         <div><h3>Health cases</h3><p>A case stays open until someone resolves it, and keeps its history after it is closed.</p></div>
         <div className="actions"><a className="button" href="/inspections">Flock inspections</a>{canWrite && <button type="button" className="button button-primary" onClick={onNew}>Record a problem</button>}</div>
       </div>
-      <div className="section-tabs" role="tablist" aria-label="Case status">
+      <div className="section-tabs" role="tablist" aria-label="Case status" onKeyDown={tabListKeys}>
         {FILTERS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? "active" : ""} onClick={() => setFilter(id)}>
             {label}<span className="tab-count">{counts[id]}</span>

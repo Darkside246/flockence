@@ -126,7 +126,7 @@ export default function TreatmentsPage() {
 
           <div>
             <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Save treatment"}</button>
-            {msg && <span className="notice">{msg}</span>}
+            {msg && <span className="notice" role="status">{msg}</span>}
           </div>
         </form>
       </main>

@@ -48,7 +48,7 @@ export function LayerPlanning() {
   return <section className="layer-planning" id="layer-lifecycle" aria-labelledby="layer-planning-title">
     <div className="ds-page-header"><div><h2 id="layer-planning-title">Layer flocks</h2>
       <p>Layers are kept for about two years. Each flock's age, stage, laying rate and replacement dates, from your flock and egg records.</p></div></div>
-    {error && <div className="ds-error"><strong>{error}</strong><button type="button" className="button" onClick={() => void load()}>Try again</button></div>}
+    {error && <div className="ds-error" role="alert"><strong>{error}</strong><button type="button" className="button" onClick={() => void load()}>Try again</button></div>}
     {!data && !error && <div className="ds-card ds-card-body ds-stack" aria-busy="true"><span className="ds-skeleton" /><span className="ds-skeleton" style={{ width: "60%" }} /></div>}
     {data && data.flocks.length === 0 && <div className="ds-empty"><strong>No layer flocks yet</strong><span>Add a layer flock on the Flocks page and its plan appears here.</span><Link className="button" href="/batches#new">Start a new flock</Link></div>}
 

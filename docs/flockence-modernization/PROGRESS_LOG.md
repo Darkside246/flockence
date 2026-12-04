@@ -5,6 +5,25 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §56a)
+**Phase:** Accessibility (§56), first slice
+**Task:** WCAG 2.2 AA from the source: contrast, focus, labels, headings, tabs, status messages, focus not obscured
+**Status:** Built; in PR #174, awaiting CI and review
+**Survey (source):**
+- Already sound: contrast for text, muted text, button text, danger text and field borders in all eight themes (checked by a script and by `tests/theme-contrast.test.mjs`); a visible focus ring on every interactive element; global reduced motion; all 553 fields named (`tests/accessibility.test.mjs`); icon-only buttons named; alt text; skip link; native dialogs (focus held, Escape closes); drag has an alternative (Studio's builder has Move buttons; the farm map has latitude and longitude fields).
+- Gaps: eight save or error messages appeared without a live region, so a screen reader stayed silent after Save (4.1.3); none of the ten tab lists answered to arrow keys; on a phone the sticky title bar, bottom bar and Record button could hide the focused field (2.4.11); 14 pages go from the page title (h1) straight to section headings at h3.
+**What was changed:**
+- The eight messages carry `role="status"` (or `role="alert"` for load errors): Flocks, Inventory, Health (new case, tests, treatments), Farm Vision, layer planning, manure, processing and tasks.
+- `lib/tab-keys.mjs`: Left/Right (wrapping), Home and End move to and choose a tab, skipping disabled ones; on all ten tab lists.
+- Phones: `scroll-padding-top` and `scroll-padding-bottom` keep the focused item clear of the 52px title bar, the bottom bar and, where shown, the Record button.
+**Decided, not changed:** heading levels. h3 is the app's section level on about 45 components and 14 pages; a skipped level is advisory under WCAG, not an AA failure. Making them h2 changes their size (h2 22px, h3 18px) and theme rules written for h3, so it needs a visual pass: do it with the width-by-width check after a deploy.
+**Not changed:** no record, endpoint, permission or wording beyond the attributes above.
+**Verified:** `tests/screen-reader.test.mjs` (6 tests); `npm test` 634/634. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Not verified:** with a real screen reader (VoiceOver, TalkBack, NVDA) on flockence.com after a deploy.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §55a)
 **Phase:** Responsive and mobile-first behaviour (§55), first slice
 **Task:** Phones in a poultry house: gloved touch, quick entry, keyboard, sideways scroll, offline

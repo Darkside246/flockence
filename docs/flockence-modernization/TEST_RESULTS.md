@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§56a accessibility, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/screen-reader.test.mjs tests/accessibility.test.mjs` | local | 10 / 10 pass |
+| `npm test` | local | 634 / 634 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files (KI-09) |
+| Screen reader on a device | — | not run: needs a deploy to flockence.com |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§55a phones, PR #174)
 
 | Check | Where | Result |

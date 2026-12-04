@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { Nav } from "@/components/nav";
 import { useSession } from "@/components/auth-gate";
 import { PerformanceCharts } from "@/components/performance-charts";
@@ -102,7 +103,7 @@ export default function PerformancePage() {
       <section className="section card" id="production">
         <div className="section-head">
           <div><div className="hero-kicker">Production selector</div><h3>Choose the production system</h3><p>The metrics below change with the production model. No broiler harvest assumptions are applied to layers.</p></div>
-          {!only && <div className="segmented" role="tablist" aria-label="Production system">
+          {!only && <div className="segmented" role="tablist" aria-label="Production system" onKeyDown={tabListKeys}>
             <button type="button" role="tab" aria-selected={view === "broilers"} className={view === "broilers" ? "selected" : ""} onClick={() => choose("broilers")}>Broilers</button>
             <button type="button" role="tab" aria-selected={view === "layers"} className={view === "layers" ? "selected" : ""} onClick={() => choose("layers")}>Layers</button>
           </div>}
