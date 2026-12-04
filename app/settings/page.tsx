@@ -132,7 +132,7 @@ export default function SettingsPage() {
         <h2>Account &amp; security</h2>
         {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}
         <Link href="/account" className="button">Account and active sessions</Link>
-        {user?.role === "OWNER" && <p><Link href="/reports" className="action">Farm data exports</Link></p>}
+        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Farm data exports</Link></div>}
       </section>}
 
       {section === "farm" && <>
@@ -164,7 +164,7 @@ export default function SettingsPage() {
           </label>)}
         </fieldset>
         {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save operating costs"}</button>}
-        <p><Link className="action" href="/housing">Houses and pens</Link></p>
+        <div className="ds-actions"><Link href="/housing" className="button">Houses and pens</Link></div>
       </form>
       <form className="section card form" onSubmit={(event) => save(event, ["default_bag_kg", "feed_record_method", "feed_low_days", "default_breed"])}>
         <h2>Feed defaults</h2>
@@ -213,6 +213,7 @@ export default function SettingsPage() {
             <span className="theme-name">{entry.name}</span><span className="theme-desc">{entry.description}</span>
             {entry.premium && <span className="theme-tier">{freeAppearance ? "Upgrade required" : "Premium"}</span>}
           </button>)}</div>
+          <div className="ds-actions"><Link href="/design-system" className="button">See every page part in this theme</Link></div>
         </section>
         <section className="section card">
           <h2>Display preferences</h2>
@@ -231,7 +232,7 @@ export default function SettingsPage() {
         <h2>Storage &amp; sync</h2>
         <p>Prepare this device while signed in to record mortality later without a connection.</p>
         <a href="/offline.html" className="button">Open offline mortality workspace</a>
-        {user?.role === "OWNER" && <p><Link href="/reports" className="action">Export farm records</Link></p>}
+        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Export farm records</Link></div>}
       </section>}
 
       {notice && <div className="notice" role={notice.error ? "alert" : "status"}>

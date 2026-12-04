@@ -5,6 +5,22 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §49d)
+**Phase:** Settings and remaining pages (§49), last slice
+**Task:** Studio not-found and error states, the design-system page as a live reference, Settings links as buttons
+**Status:** Built; awaiting CI and review. With this, every route found in the §49 discovery is on the design system.
+**What was changed:**
+- AgriData Studio: `app/studio/not-found.tsx`, `app/studio/error.tsx` and `components/studio/page-state.tsx`, in the Studio's own design system and inside its shell. No technical detail is shown; Try again and Back to the overview. An unknown topic page uses the same state. The access screen's inline styles became classes, and its card no longer collapses to one word per line (it had no width).
+- `/design-system`: rebuilt from the shared parts (`components/ds` and `ds-*`): page header and buttons, key figures, tabs, table with "Not known", status chips, form fields with unit, hint and error, empty, error and loading states, colour roles drawn from the live theme, and the real theme list. Example figures are labelled; nothing reads or writes farm records. The old five-theme matrix (hard-coded colours, out of date) and its styles are removed. Linked from Settings › Appearance, with the way back.
+- Settings: "Farm data exports", "Houses and pens" and "Export farm records" were `className="action"` (a large tile style) and drew as empty boxes; they are buttons now.
+- `tests/accessibility.test.mjs`: a control directly inside `FormField` counts as labelled (FormField renders `<label htmlFor>` for its one child).
+- A required field's asterisk stays on the label's line.
+**Not changed:** Studio access (the gate's 401/403 rule), Studio data, Settings permissions.
+**Verified:** `tests/remaining-pages.test.mjs` (3 tests); `npm test` 544/544; `npx tsc --noEmit` clean; `next build` succeeds; screenshots.
+**Approval required:** merging.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §51b)
 **Phase:** Sign-in and sign-up (§35), owner feedback on §51a
 **Task:** Phone layout with the photo on top, Sign in with Oriya placed and styled, sign-up on the same layout, photo and words in one file

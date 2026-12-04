@@ -1,53 +1,105 @@
 "use client";
 
+import { useState } from "react";
 import { Nav } from "@/components/nav";
+import { SettingsBackLink } from "@/components/page-states";
+import { DataTable, EmptyState, ErrorState, FormField, PageHeader, type Column } from "@/components/ds";
+import { themes, DEFAULT_THEME } from "@/lib/theme-registry";
 
-const matrix = [
-  { id: "aero", name: "Aero Glass", vibe: "Futuristic command center", bg: "#090D16", card: "#121926", primary: "#FFFFFF", secondary: "#E4EBF2", accent: "#10B981", highlight: "#00F2FE", border: "#86A1B9", status: "Optimal · ●" },
-  { id: "heritage", name: "Heritage Sovereign", vibe: "Quiet luxury agriculture", bg: "#121316", card: "#161E1A", primary: "#F8F9FA", secondary: "#E2E8F0", accent: "#E5C378", highlight: "#2DD4BF", border: "#8E9B94", status: "Optimal · ●" },
-  { id: "workhorse", name: "Field Workhorse", vibe: "Rugged instrument panel", bg: "#1E2022", card: "#25282B", primary: "#FFFFFF", secondary: "#F0F2F4", accent: "#FFB703", highlight: "#38BDF8", border: "#D9DDE1", status: "Attention · ◆" },
-  { id: "sol", name: "Sol Tactical", vibe: "Extreme sunlight contrast", bg: "#000000", card: "#FFFFFF", primary: "#000000", secondary: "#1A1A1A", accent: "#FFE500", highlight: "#00E5FF", border: "#000000", status: "Critical · ■" },
-  { id: "terra", name: "Terra Flora", vibe: "Warm agrarian intelligence", bg: "#1A1715", card: "#24201D", primary: "#FFFDF7", secondary: "#F2EDE4", accent: "#86EFAC", highlight: "#FF8C66", border: "#AAA19A", status: "Optimal · ●" },
-  { id: "field", name: "Flockence Field", vibe: "Calm, legible farm workspace", bg: "#F5F7F3", card: "#FFFFFF", primary: "#203029", secondary: "#617166", accent: "#28754D", highlight: "#C89A46", border: "#6C7B6B", status: "Optimal · ●" }
+// Directive §49–§54: the internal design-system page is a live reference. Everything on it is rendered with the real
+// shared parts (components/ds and the ds-* classes), so it shows what pages actually look like in the current theme.
+// The figures are examples and are labelled as such; nothing here reads or writes farm records.
+
+type Row = { flock: string; house: string; birds: number | null; mortality: number | null };
+const rows: Row[] = [
+  { flock: "Batch 09", house: "House 1", birds: 288, mortality: 1.4 },
+  { flock: "Batch 10", house: "House 2", birds: 294, mortality: null },
+  { flock: "Layers 2026", house: "Layer house", birds: 150, mortality: 3.9 },
+];
+const columns: Column<Row>[] = [
+  { key: "flock", header: "Flock", cell: (r) => r.flock, rowHeader: true },
+  { key: "house", header: "House", cell: (r) => r.house },
+  { key: "birds", header: "Live birds", cell: (r) => r.birds?.toLocaleString(), numeric: true },
+  { key: "mortality", header: "Mortality %", cell: (r) => r.mortality == null ? null : r.mortality.toFixed(1), numeric: true },
+];
+
+const tokens = [
+  ["--ds-surface", "Card and panel surface"], ["--ds-surface-2", "Raised or striped surface"], ["--ds-text", "Body text"],
+  ["--ds-text-2", "Secondary text"], ["--ds-border", "Dividers and card edges"], ["--ds-accent", "Primary actions and current place"],
+  ["--ds-success", "Good or within range"], ["--ds-warning", "Needs a look"], ["--ds-danger", "Act now or failed"], ["--ds-info", "Information"],
 ] as const;
 
 export default function DesignSystemPage() {
+  const [tab, setTab] = useState("records");
+  const [weight, setWeight] = useState("");
+  const weightError = weight !== "" && !(Number(weight) > 0) ? "Enter a weight above 0." : undefined;
+
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Flockence design system</h1><p>Theme matrix, accessibility tokens and operator stress-test surface.</p></div><span className="badge">A11Y / UI</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Design system</h1><p>The shared page parts every Flockence page is built from, shown live in your current theme.</p></div></div></header>
     <Nav />
-    <main id="main" tabIndex={-1} className="main">
-      <section className="hero"><div className="hero-kicker">Design system lead</div><h2>One product. Five operating moods.</h2><p>Every theme changes the visual character while preserving the same information hierarchy, touch targets, status language and semantic data roles.</p></section>
+    <main id="main" tabIndex={-1} className="main ds-stack">
+      <SettingsBackLink path="/design-system" />
+      <p className="ds-field-hint">Example figures only. Nothing on this page reads or changes farm records.</p>
 
-      <section className="section card">
-        <div className="section-head"><div><h3>Component matrix</h3><p>Broiler House 1 · Temperature & mortality tile</p></div><span className="pill">BOUNDARY + TEXT TEST</span></div>
-        <div className="theme-matrix">
-          {matrix.map(theme => <article key={theme.id} className={`theme-sample theme-${theme.id}`} style={{"--sample-bg":theme.bg,"--sample-card":theme.card,"--sample-primary":theme.primary,"--sample-secondary":theme.secondary,"--sample-accent":theme.accent,"--sample-highlight":theme.highlight,"--sample-border":theme.border} as React.CSSProperties}>
-            <div className="sample-meta"><strong>{theme.name}</strong><span>{theme.vibe}</span></div>
-            <div className="sample-tile">
-              <div className="sample-top"><span>Broiler House 1</span><span className="sample-status">{theme.status}</span></div>
-              <div className="sample-readout"><div><small>Temperature</small><strong>29.8°C</strong></div><div><small>Mortality</small><strong>1.4%</strong></div></div>
-              <div className="sample-bar"><span>Climate trend</span><i /></div>
-              <div className="sample-actions"><button>Log reading</button><button>Open house</button></div>
+      <section className="ds-card"><div className="ds-card-head"><h2>Page header and actions</h2><p>One title, a short description, one primary action</p></div>
+        <div className="ds-card-body">
+          <PageHeader level={2} title="Flocks" description="Active flocks and their latest records."
+            actions={<div className="ds-actions"><button type="button" className="button">Export</button><button type="button" className="button button-primary">New flock</button></div>} />
+          <div className="ds-actions"><button type="button" className="button button-primary">Primary</button><button type="button" className="button">Secondary</button><button type="button" className="button ds-btn-ghost">Ghost</button><button type="button" className="button ds-btn-sm">Small</button><button type="button" className="button" disabled>Disabled</button></div>
+        </div></section>
+
+      <section aria-labelledby="ds-kpis"><h2 id="ds-kpis" className="ds-section-title">Key figures</h2>
+        <div className="ds-kpis">
+          <div className="ds-kpi"><span className="ds-kpi-label">Live birds</span><span className="ds-kpi-value">732</span><span className="ds-kpi-note">3 active flocks</span></div>
+          <div className="ds-kpi"><span className="ds-kpi-label">Feed in store</span><span className="ds-kpi-value">10,412 kg</span><span className="ds-kpi-note">Bought − put out + taken back</span></div>
+          <div className="ds-kpi"><span className="ds-kpi-label">Hen-day production</span><span className="ds-kpi-value">89.5%</span><span className="ds-kpi-note up">+1.2 points on last week</span></div>
+          <div className="ds-kpi"><span className="ds-kpi-label">Mortality</span><span className="ds-kpi-value">3.9%</span><span className="ds-kpi-note down">Above the 3% target</span></div>
+        </div></section>
+
+      <div className="ds-split">
+        <section className="ds-card"><div className="ds-card-head"><h2>Tabs, table and status</h2></div>
+          <div className="ds-card-body">
+            <div className="ds-tabs" role="tablist" aria-label="Example tabs">
+              {[["records", "Records"], ["history", "History"]].map(([id, label]) => <button key={id} type="button" role="tab" className="ds-tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}
             </div>
-          </article>)}
-        </div>
-      </section>
+            {tab === "records"
+              ? <DataTable caption="Active flocks (example)" columns={columns} rows={rows} rowKey={(r) => r.flock} />
+              : <EmptyState title="No history yet">Past flocks appear here once a flock is closed.</EmptyState>}
+            <div className="ds-actions" style={{ marginTop: "var(--space-3)" }}>
+              <span className="ds-chip ok">Within range</span><span className="ds-chip warn">Needs a look</span><span className="ds-chip danger">Act now</span><span className="ds-chip info">Information</span><span className="ds-chip">Not set up</span>
+            </div>
+          </div></section>
 
-      <section className="section grid2">
-        <div className="card"><div className="section-head"><div><h3>Semantic token architecture</h3><p>Single naming layer across all five themes.</p></div></div><div className="token-list">
-          {["--bg-canvas","--surface-card","--surface-elevated","--border-edge","--text-primary","--text-secondary","--accent-interactive","--status-optimal / warning / critical"].map(token => <div key={token}><code>{token}</code><span>Theme-scoped value</span></div>)}
-        </div></div>
-        <div className="card"><div className="section-head"><div><h3>Accessibility guardrails</h3><p>Operator-first constraints.</p></div></div><div className="token-list">
-          <div><strong>AAA body/data</strong><span>Target 7:1 or better</span></div>
-          <div><strong>AA large UI</strong><span>Target 4.5:1 or better</span></div>
-          <div><strong>Touch targets</strong><span>48×48px minimum</span></div>
-          <div><strong>Boundaries</strong><span>1–2px explicit stroke</span></div>
-          <div><strong>Status cues</strong><span>Label + icon + shape</span></div>
-          <div><strong>200% scaling</strong><span>No clipping or overlap</span></div>
-        </div></div>
-      </section>
+        <section className="ds-card"><div className="ds-card-head"><h2>Form fields</h2></div>
+          <form className="ds-card-body" onSubmit={(e) => e.preventDefault()}>
+            <div className="ds-form-grid">
+              <FormField label="Average weight" unit="kg" hint="From today's sample weighing." error={weightError} required>
+                <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
+              </FormField>
+              <FormField label="House"><select defaultValue="House 1"><option>House 1</option><option>House 2</option></select></FormField>
+            </div>
+            <div className="ds-form-actions"><button type="button" className="button">Cancel</button><button type="submit" className="button button-primary">Save</button></div>
+          </form></section>
+      </div>
 
-      <section className="section card stress-test"><div className="section-head"><div><h3>Dark-to-light stress test</h3><p>Switch themes from the floating Appearance control. The component retains hierarchy, borders and action affordances.</p></div></div><div className="stress-grid"><div><span>Critical</span><strong>Water unavailable</strong><small>Check tank and nipple line before continuing.</small></div><div><span>Attention</span><strong>Feed access uneven</strong><small>Review feeder placement and flock distribution.</small></div><div><span>Optimal</span><strong>House conditions stable</strong><small>Latest observation is inside the configured range.</small></div></div></section>
+      <div className="ds-split">
+        <section className="ds-card"><div className="ds-card-head"><h2>Empty, error and loading</h2></div>
+          <div className="ds-card-body ds-stack">
+            <EmptyState title="No egg collections today">Record today's collection to see the laying rate.</EmptyState>
+            <ErrorState onRetry={() => undefined}>The connection dropped. Anything already saved is kept.</ErrorState>
+            <div aria-hidden="true" className="ds-stack"><span className="ds-skeleton" /><span className="ds-skeleton" style={{ width: "70%" }} /></div>
+          </div></section>
+
+        <section className="ds-card"><div className="ds-card-head"><h2>Colour roles</h2><p>Set by the theme; pages use roles, never colours</p></div>
+          <div className="ds-card-body"><dl className="ds-token-list">
+            {tokens.map(([name, use]) => <div key={name}><dt><span className="ds-swatch" style={{ background: `var(${name})` }} aria-hidden="true" /><code>{name}</code></dt><dd>{use}</dd></div>)}
+          </dl></div></section>
+      </div>
+
+      <section className="ds-card"><div className="ds-card-head"><h2>Themes</h2><p>Choose one under Settings › Appearance</p></div>
+        <div className="ds-card-body"><dl className="ds-data">
+          {themes.map((t) => <div key={t.id}><dt>{t.name}{t.id === DEFAULT_THEME ? " (default)" : ""}{t.premium ? " · Premium" : ""}</dt><dd className="ds-theme-desc">{t.description}</dd></div>)}
+        </dl></div></section>
     </main>
   </div>;
 }

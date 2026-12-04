@@ -88,9 +88,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
   if (gate) return <div {...rootProps} style={{ display: "block" }}>
     <main id="main" className="st-gate"><section className="st-card" role="alert">
       <span className="st-brand-mark"><Icon name="leaf" /></span>
-      <h1 style={{ fontSize: 22, fontWeight: 650 }}>AgriData Intelligence Studio</h1>
-      <p style={{ color: "var(--st-text-2)" }}>{gate.message}</p>
-      {gate.status === 401 || gate.status === 403 ? <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+      <h1 className="st-gate-title">AgriData Intelligence Studio</h1>
+      <p className="st-gate-text">{gate.message}</p>
+      {gate.status === 401 || gate.status === 403 ? <div className="st-gate-actions">
         <a className="st-btn st-btn-primary" href="/partners">Partner organisation: sign in with your work email</a>
         <a className="st-btn" href="/login?next=%2Fstudio">Flockence farm account or data steward</a>
       </div> : <Link className="st-btn" href="/">Back to Flockence</Link>}
