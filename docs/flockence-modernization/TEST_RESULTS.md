@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§55a phones, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/responsive.test.mjs` | local | 6 / 6 pass |
+| `npm test` | local | 628 / 628 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no new errors in changed files; `app/layout.tsx` font import error is the borrowed install (KI-09) |
+| Widths 320–1920 px in a browser | — | not run: needs a deploy to flockence.com |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§53b sorting and row menus, PR #174)
 
 | Check | Where | Result |

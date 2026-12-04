@@ -173,3 +173,8 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-drawer { transition: none; }
 }
+
+/* §55 offline: a plain band at the top of the page (it scrolls with the page, so it never covers a form or a button). */
+.offline-notice { margin: 0; padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--ds-warning); background: var(--ds-warning-soft); color: var(--ds-text); font-size: var(--text-sm); line-height: 1.45; }
+@media (min-width: 761px) { body:has(.shell .nav) .offline-notice { margin-left: var(--rail-w); } }
+@media print { .offline-notice { display: none; } }

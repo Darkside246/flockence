@@ -1,5 +1,6 @@
 "use client";
 import { Unit } from "@/components/ds";
+import { formatDate } from "@/lib/ds-format.mjs";
 import { compareToBaseline } from "@/lib/farm-engine.mjs";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -468,14 +469,16 @@ export default function LayersPage() {
             </div>;
           })}
         </div>
-        <div className="layer-trend-table">
-          <div className="layer-trend-table-head"><span>Day</span><span>Hen-day</span><span>Saleable</span><span>Coverage</span></div>
-          {trendDays.map((day) => <div className="layer-trend-table-row" key={day.date}>
-            <strong>{day.date}</strong>
-            <span>{day.henDayRate == null ? "—" : day.henDayRate.toFixed(1) + "%"}</span>
-            <span>{day.saleableRate == null ? "—" : day.saleableRate.toFixed(1) + "%"}</span>
-            <span>{day.layingFlocks === 0 ? "No lay flocks" : day.missing > 0 ? `${day.missing} missing` : `${day.layingFlocks}/${day.layingFlocks} flocks`}</span>
-          </div>)}
+        <div className="ds-table-wrap layer-trend-table" role="region" aria-label="Laying rate by day" tabIndex={0}>
+          <table className="ds-table">
+            <thead><tr><th scope="col">Day</th><th scope="col" className="num">Hen-day</th><th scope="col" className="num">Saleable</th><th scope="col">Coverage</th></tr></thead>
+            <tbody>{trendDays.map((day) => <tr key={day.date}>
+              <th scope="row">{formatDate(day.date)}</th>
+              <td className="num">{day.henDayRate == null ? "—" : day.henDayRate.toFixed(1) + "%"}</td>
+              <td className="num">{day.saleableRate == null ? "—" : day.saleableRate.toFixed(1) + "%"}</td>
+              <td>{day.layingFlocks === 0 ? "No lay flocks" : day.missing > 0 ? `${day.missing} missing` : `${day.layingFlocks}/${day.layingFlocks} flocks`}</td>
+            </tr>)}</tbody>
+          </table>
         </div>
         <p className="muted">A dash means no complete denominator or no production record. The app does not replace missing flock counts or collections with estimates.</p>
       </section>

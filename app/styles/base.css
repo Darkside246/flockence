@@ -30,7 +30,7 @@ button { cursor: pointer; }
 a { color: var(--text-link, var(--ds-accent)); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--ds-accent-hover); }
 ::selection { background: var(--ds-accent); color: var(--ds-on-accent); }
-img, svg, video { max-width: 100%; }
+img, svg, video, canvas, iframe { max-width: 100%; }
 :is(td, th, time, output, .metric-value, .cx-num, input[type="number"]) { font-variant-numeric: tabular-nums; }
 :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ds-focus);
@@ -237,3 +237,12 @@ html[data-theme="workhorse"] :is(.metric-value, .metric-label, td, th, input, se
 .skip-link { position: absolute; left: var(--space-3); top: -60px; z-index: 1000; padding: 10px 16px; border-radius: var(--ds-control-radius); background: var(--ds-accent); color: var(--ds-on-accent); font-weight: var(--weight-semibold); text-decoration: none; }
 .skip-link:focus, .skip-link:focus-visible { top: var(--space-3); color: var(--ds-on-accent); }
 #main:focus, #main:focus-visible { outline: none; box-shadow: none; }
+
+/* §55: on a phone, typing into a field must not zoom the page (iOS zooms any field under 16px). */
+@media (pointer: coarse), (max-width: 760px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: 16px; }
+}
+
+/* §55: long identifiers (lot codes, references, e-mail addresses) wrap instead of widening the page. */
+:is(p, li, dd, td, th, label, .muted, small) { overflow-wrap: anywhere; }
+.ds-table :is(td, th) { overflow-wrap: normal; }

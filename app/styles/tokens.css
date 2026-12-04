@@ -114,7 +114,10 @@ html[data-radius="sharp"] {
   --ds-control-radius: var(--radius-xs);
 }
 
-/* Fingers and gloves: touch screens keep 44px targets. */
+/* Fingers and gloves: touch screens keep 44px targets, small buttons (row actions, title-bar actions) included. */
 @media (pointer: coarse), (max-width: 760px) {
   :root, html[data-density] { --control-h: var(--control-h-touch); --gutter: 16px; }
+}
+@media (pointer: coarse) {
+  :root, html[data-density] { --control-h-sm: var(--control-h-touch); }
 }

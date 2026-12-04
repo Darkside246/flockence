@@ -5,6 +5,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §55a)
+**Phase:** Responsive and mobile-first behaviour (§55), first slice
+**Task:** Phones in a poultry house: gloved touch, quick entry, keyboard, sideways scroll, offline
+**Status:** Built; in PR #174, awaiting CI and review
+**Survey (source):** the 44px touch rule covered normal controls but not the small ones (`--control-h-sm`, 32px: row actions, title-bar actions, flock actions); fields were 14px, so iOS zooms the page on every tap into a field; the viewport let the keyboard cover dialogs; the layer pages had two "tables" built from div grids (one 880px wide) that screen readers could not read as tables; canvas and iframe were not width-contained; no page said the phone was offline except the daily check's own badge. Already sound: wide two-column layouts (Flocks, Layers, Inventory, Farm Vision) fold to one column; dialogs cap at 100dvh and scroll; the floating Record button sits above the bottom bar with room left under the content.
+**What was changed:**
+- Touch screens (`pointer: coarse`): `--control-h-sm` becomes 44px too.
+- Phones and touch screens: fields 16px, so typing does not zoom.
+- `viewport.interactiveWidget: "resizes-content"`: the keyboard shrinks the page, so a dialog's Save button stays reachable (Android Chrome; iOS already scrolls the dialog).
+- Layers and Layer performance: "Laying rate by day" and "Layer flocks compared" are real `ds-table`s with scoped headers and right-aligned figures, scrolling inside their own region; dates as "3 Dec 2026". The old grid styles are removed.
+- `canvas` and `iframe` contained to the width; paragraphs, list items, labels and small text wrap long identifiers (table cells keep their scroll instead).
+- `OfflineNotice` (every page, from the root layout): "No connection." plus what still works (the daily check queues on the phone; other records need a connection). A plain band at the top that scrolls with the page, announced as a status, gone when the connection returns.
+**Not changed:** no record, endpoint, permission or camera/upload behaviour.
+**Verified:** `tests/responsive.test.mjs` (6 tests); `npm test` 628/628. `npx tsc --noEmit`: no new errors in changed files (the `@fontsource-variable/manrope` import error in `app/layout.tsx` is the borrowed install, KI-09).
+**Not verified (needs a browser on flockence.com after a deploy):** every page at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 px, portrait and landscape, for sideways scroll; dialogs with the keyboard open on Android and iOS; camera live view and photo upload on a phone. This slice was checked from the source only.
+**Next:** §56 screen readers and keyboard; then the width-by-width pass on the live site after a deploy.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §53b)
 **Phase:** Professional tables (§53), second slice
 **Task:** Sorting where supported; rarely used row actions in one consistent menu
