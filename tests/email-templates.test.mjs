@@ -55,9 +55,13 @@ test("test samples exist for every category and point at the farm's own site", (
 });
 
 test("the email settings are owner-only and the sending key never reaches the browser", () => {
+  // §49 moved the section list and its access rule to lib/settings-workspace.mjs, unchanged.
   const page = readFileSync(new URL("../app/settings/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /\["email", "Email"\]/);
-  assert.match(page, /editable \|\| \["account", "appearance", "team", "storage"\]\.includes\(key\)/);
+  const workspace = readFileSync(new URL("../lib/settings-workspace.mjs", import.meta.url), "utf8");
+  assert.match(workspace, /\["email", "Email"\]/);
+  assert.match(workspace, /export const EVERYONE_SECTIONS = \["account", "appearance", "team", "storage"\];/, "email is not among them");
+  assert.match(workspace, /role === "OWNER" \|\| EVERYONE_SECTIONS\.includes\(key\)/);
+  assert.match(page, /const visibleSections = visibleSettingsSections\(user\?\.role\);/);
   for (const path of ["../app/api/settings/email-templates/route.ts", "../app/api/settings/email-templates/test/route.ts"]) {
     const route = readFileSync(new URL(path, import.meta.url), "utf8");
     assert.match(route, /currentUserOrRoleResponse\(request, SETTINGS_ROLES\)/, path);

@@ -386,6 +386,20 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .settings-nav a { display: block; padding: 7px var(--space-3); border-radius: var(--radius-md); color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .settings-nav a:hover { background: var(--ds-surface-2); color: var(--ds-text); }
 .settings-nav a[aria-current="location"] { background: var(--ds-accent-soft); color: var(--text-link, var(--ds-accent)); box-shadow: inset 3px 0 var(--ds-accent); }
+/* §49: the menu's panels (You, Farm, Connections), the way back from Account/Team/Plan, and whole-page states. */
+.settings-nav-group { display: grid; gap: 2px; }
+.settings-nav-group + .settings-nav-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--ds-border); }
+.settings-nav-heading { padding: 2px var(--space-3); color: var(--ds-text-3, var(--ds-text-2)); font-size: var(--text-xs, 12px); font-weight: var(--weight-semibold); letter-spacing: .04em; text-transform: uppercase; }
+.settings-back { margin-bottom: var(--space-3); font-size: var(--text-sm); color: var(--ds-text-2); }
+.settings-back a { color: var(--text-link, var(--ds-accent)); }
+.restricted-access .ds-empty { display: grid; gap: var(--space-2); justify-items: start; }
+.page-state { display: grid; place-items: center; min-height: 70vh; padding: var(--space-6) var(--space-4); }
+.page-state-card { max-width: 560px; width: 100%; display: grid; gap: var(--space-3); }
+.page-state-card h1 { margin: 0; font-size: var(--text-xl, 24px); }
+.page-state-card p { margin: 0; color: var(--ds-text-2); }
+.platform-config { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.platform-config dt { color: var(--ds-text-2); }
+.platform-config dd { margin: 0; font-weight: var(--weight-semibold); }
 .settings-content { display: grid; gap: var(--space-4); min-width: 0; }
 .settings-content > * { margin: 0; }
 .settings-content h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
@@ -394,6 +408,8 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .settings-nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; }
   .settings-nav a { flex: none; white-space: nowrap; }
+  .settings-nav-group, .settings-nav-group + .settings-nav-group { display: contents; }
+  .settings-nav-heading { display: none; }
   .settings-nav a[aria-current="location"] { box-shadow: inset 0 -2px var(--ds-accent); }
 }
 
@@ -635,6 +651,7 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 .broiler-history tbody th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
 .broiler-history .broiler-history-warn { color: var(--ds-danger); }
 /* Health & biosecurity (§44): sub-navigation across the health and Farm Vision pages, and withdrawal checks. */
+/* Business & finances (§46): sub-navigation (same look as the other workspace menus) and transaction history. */
 .workspace-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .workspace-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
 .workspace-nav a:hover { border-color: var(--ds-border-strong); }
@@ -647,3 +664,19 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 .stock-by-product td span, .stock-by-product th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); }
 .stock-by-product td.num span { display: inline; }
 .stock-by-product .stock-past-use-by { display: block; color: var(--ds-danger); }
+#expense, #orders, #history, #profitability { scroll-margin-top: var(--space-6, 24px); }
+#history { margin-top: var(--space-4); }
+.transaction-history th span, .transaction-history td span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
+
+/* Business & finances (§46): financial overview. */
+#overview { scroll-margin-top: var(--space-6, 24px); }
+.finance-period { display: grid; gap: 4px; font-size: var(--text-sm); }
+.finance-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.finance-overview-grid .metric { display: grid; gap: 4px; }
+.finance-overview-grid .metric strong { font-size: var(--text-lg, 1.25rem); font-variant-numeric: tabular-nums; }
+.finance-overview-grid .metric small { color: var(--ds-text-2); }
+.finance-overview-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
+.finance-lines { display: grid; gap: 6px; margin: 0; }
+.finance-lines > div { display: flex; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--ds-border); padding-bottom: 4px; }
+.finance-lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.finance-lines .finance-aside { color: var(--ds-text-2); border-bottom: 0; }

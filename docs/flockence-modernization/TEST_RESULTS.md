@@ -2,6 +2,74 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s49c-farm-setup` (on §49b)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/farm-setup-page.test.mjs` | local | 4 / 4 pass |
+| `npm test` | local | 428 / 428 pass |
+| `npx tsc --noEmit` | local, full `npm ci` install | no errors |
+| `npx next build` | local | succeeds |
+
+## 2026-12-04 — branch `modernization/s49b-auth-and-admin-pages` (on #172)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/auth-and-admin-pages.test.mjs` | local | 4 / 4 pass |
+| `npm test` | local | 424 / 424 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
+## 2026-12-04 — branch `modernization/s49a-settings-workspace` (on #171)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/settings-workspace.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 420 / 420 pass (`tests/email-templates.test.mjs` updated for the moved rule) |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
+## 2026-12-04 — branch `modernization/s48a-monitoring-workspace` (on #170)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/monitoring-operations.test.mjs` | local | 7 / 7 pass |
+| `npm test` | local | 415 / 415 pass |
+| `tests/environment-readings.db.mjs` | GitHub Actions CI (needs a disposable database) | see the PR |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
+## 2026-12-04 — branch `modernization/s47a-intelligence-workspace` (on #169)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/intelligence-operations.test.mjs tests/business-operations.test.mjs` | local | 12 / 12 pass |
+| `npm test` | local | 408 / 408 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
+## 2026-12-04 — branch `modernization/s46b-financial-overview` (on #168)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/finance-overview.test.mjs tests/business-operations.test.mjs` | local | 13 / 13 pass |
+| `npm test` | local | 402 / 402 pass |
+| `tests/finance-overview.db.mjs` | GitHub Actions CI (needs a disposable database) | see the PR |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
+## 2026-12-04 — branch `modernization/s46a-business-workspace` (on #148)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/business-operations.test.mjs` | local | 6 / 6 pass |
+| `npm test` | local | 395 / 395 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/2c-retry-keys` (base `modernization/4d-duplicates-corrections` e9aa78a)
+
+| Check | Where | Result |
+|---|---|---|
+| `npm test` | local (Windows, Node 22) | 389 / 389 pass |
+| `tsc --noEmit` | local | clean |
+| `tests/duplicate-submission.db.mjs` (adds online expense and weight retries) | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/4d-duplicates-corrections` (base `modernization/phase-0-foundation` 3af8b4c)
 
 | Check | Where | Result |

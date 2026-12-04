@@ -97,6 +97,8 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/daily-check-feed.db.mjs 2>&1 | tee ci-daily-check-feed.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-live-hens.db.mjs 2>&1 | tee ci-egg-live-hens.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/day-records.db.mjs 2>&1 | tee ci-day-records.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/finance-overview.db.mjs 2>&1 | tee ci-finance-overview.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/environment-readings.db.mjs 2>&1 | tee ci-environment-readings.log
 
       - name: Install FFmpeg for live video sampling tests
         run: |
@@ -176,6 +178,8 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/daily-check-feed.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-live-hens.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/day-records.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/finance-overview.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/environment-readings.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-gateway.http.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-workers.http.mjs
           python3 -m py_compile scripts/push-camera-frame.py scripts/sync-wyze-bridge.py scripts/push-device-gateway.py

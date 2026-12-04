@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { RestrictedAccess } from "@/components/page-states";
+import { IntelligenceNav } from "@/components/intelligence-operations";
 import { useSession } from "@/components/auth-gate";
 import { DataTable, EmptyState, ErrorState } from "@/components/ds";
 import { formatNumber } from "@/lib/ds-format.mjs";
@@ -38,7 +40,13 @@ async function get<T>(url: string): Promise<T> {
 export default function FarmDataPage() {
   const session = useSession();
   const [tab, setTab] = useState<Tab>("quality");
-  useEffect(() => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); }, []);
+  // The §47 sub-navigation links to #quality, #census and #sharing, so follow the hash on load and when it changes.
+  useEffect(() => {
+    const pick = () => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
   const choose = (id: Tab) => { setTab(id); history.replaceState(null, "", "#" + id); };
   const visible = tabs.filter(([id]) => id !== "sharing" || session?.agridata);
   const allowed = session?.role === "OWNER" || session?.role === "MANAGER";
@@ -47,7 +55,8 @@ export default function FarmDataPage() {
     <header className="topbar no-print"><div className="brand"><div><h1>Farm data</h1><p>How complete your records are, a summary ready for the census, and what your farm shares. Nothing leaves the farm unless you choose.</p></div><span className="badge">YOUR DATA</span></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
-      {!allowed ? <section className="card"><h3>Owners and supervisors only</h3></section> : <>
+      <IntelligenceNav />
+      {!allowed ? <RestrictedAccess title="Owners and supervisors only">Data quality, the census summary and data sharing are for the farm owner and supervisors.</RestrictedAccess> : <>
         <div className="ds-tabs no-print" role="tablist" aria-label="Farm data">{visible.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
         <div role="tabpanel" id="panel-quality" aria-labelledby="tab-quality" hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
         <div role="tabpanel" id="panel-census" aria-labelledby="tab-census" hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>

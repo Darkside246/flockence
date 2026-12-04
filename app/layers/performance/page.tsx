@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { LayerOpsNav } from "@/components/layer-ops-nav";
+import { IntelligenceNav } from "@/components/intelligence-operations";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 
 type LayerBatch = {
@@ -119,6 +120,7 @@ export default function LayerPerformancePage() {
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
       <LayerOpsNav/>
+      <IntelligenceNav />
 
       <section className="section card">
         <div className="section-head"><div><div className="hero-kicker">Reporting window</div><h3>Choose what to compare</h3><p>Up to 90 days. Historical rates use each collection's recorded live-hen count.</p></div><span className="badge">{selectedBatchName}</span></div>

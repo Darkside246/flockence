@@ -26,6 +26,7 @@ const mortality = await import("../app/api/mortality/route.ts");
 const feedUsage = await import("../app/api/feed-usage/route.ts");
 const sales = await import("../app/api/sales/route.ts");
 const expenses = await import("../app/api/expenses/route.ts");
+const weights = await import("../app/api/weights/route.ts");
 
 const A = "dup-sub-" + randomUUID().slice(0, 6);
 const today = new Date().toISOString().slice(0, 10);
@@ -119,4 +120,35 @@ test("§68: an offline expense synced twice is one expense; changed details are 
   assert.equal(changed.status, 409);
   const kept = await inFarm(() => prisma.expense.findMany({ where: { farmId: A } }));
   assert.deepEqual(kept.map((e) => e.amountMinor), [2500], "the saved expense is unchanged");
+});
+
+test("§68 (KI-12): an expense entered online and sent twice is one expense; changed details are refused", async () => {
+  const before = await inFarm(() => prisma.expense.count({ where: { farmId: A } }));
+  const expense = { date: today, category: "Utilities", description: "Electricity", amountMinor: 18000, submissionId: "accept68-" + randomUUID() };
+  const first = await ok(expenses.POST, "/api/expenses", expense);
+  const again = await send(expenses.POST, "/api/expenses", expense);
+  assert.equal(again.status, 200, "the retry answers with the saved expense");
+  assert.equal(again.data.id, first.id);
+  assert.equal(again.data.repeated, true);
+  assert.equal(await inFarm(() => prisma.expense.count({ where: { farmId: A } })), before + 1);
+
+  const changed = await send(expenses.POST, "/api/expenses", { ...expense, amountMinor: 81000 });
+  assert.equal(changed.status, 409);
+  const saved = await inFarm(() => prisma.expense.findUnique({ where: { id: first.id } }));
+  assert.equal(saved.amountMinor, 18000, "the saved expense is unchanged");
+  assert.equal(await inFarm(() => prisma.expense.count({ where: { farmId: A } })), before + 1);
+
+  // Without a key (an older page still open), an expense is still saved as before.
+  await ok(expenses.POST, "/api/expenses", { date: today, category: "Utilities", description: "Water", amountMinor: 4000 });
+  assert.equal(await inFarm(() => prisma.expense.count({ where: { farmId: A } })), before + 2);
+});
+
+test("§68: a weight sample sent twice is one record (one per flock, date and measurement)", async () => {
+  const sample = { batchId: flockId, date: today, quantity: 20, avgWeightKg: 1.85, scope: "SAMPLE", liveOrDressed: "LIVE" };
+  const first = await ok(weights.POST, "/api/weights", sample);
+  const again = await ok(weights.POST, "/api/weights", sample);
+  assert.equal(again.id, first.id);
+  const rows = await inFarm(() => prisma.weightRecord.findMany({ where: { batchId: flockId } }));
+  assert.equal(rows.length, 1);
+  assert.equal(Number(rows[0].avgWeightKg), 1.85);
 });

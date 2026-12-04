@@ -1,37 +1,42 @@
+/* Farm setup wizard (§49c): the design system's card, fields and actions; only the step list and pen groups are its own. */
 .farm-setup { max-width: 1000px; }
-.setup-banner { display: grid; grid-template-columns: 1fr 34%; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: var(--surface-solid); box-shadow: var(--shadow); }
-.setup-banner > div:first-child { padding: clamp(20px, 5vw, 48px); }
-.setup-banner a { color: var(--primary); font-weight: 700; }
-.setup-banner h1 { font-size: clamp(2rem, 6vw, 3.5rem); letter-spacing: -.045em; line-height: 1.1; margin: .45em 0 .28em; }
-.setup-banner p, .setup-panel p { color: var(--muted); line-height: 1.55; }
-.setup-photo { min-height: 148px; }
-.setup-panel { margin-top: 20px; padding: clamp(18px, 4vw, 38px); }
-.setup-panel h2 { margin: 0 0 16px; font-size: clamp(1.45rem, 4vw, 2rem); }
-.setup-panel fieldset { min-width: 0; margin: 0; border: 0; padding: 0; display: grid; gap: 16px; }
-.setup-panel :is(label, legend) { color: var(--ink); font-size: .95rem; font-weight: 650; }
+.setup-panel h2 { margin: 0 0 var(--space-3); font-size: var(--text-xl, 1.5rem); }
+.setup-panel p { color: var(--ds-text-2); line-height: 1.55; margin: 0; }
+.setup-panel fieldset { min-width: 0; margin: 0; border: 0; padding: 0; display: grid; gap: var(--space-4); }
+.setup-panel legend { color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.setup-panel .ds-field { color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .setup-panel input:not([type="radio"]), .setup-panel select { min-height: 44px; }
-.setup-stages { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 24px; }
-.setup-stages li { border: 1px solid var(--line); color: var(--muted); border-radius: 20px; padding: 6px 12px; }
-.setup-stages li[aria-current] { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); font-weight: 700; }
-.setup-panel .setup-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.setup-choices legend { margin-bottom: 8px; }
-.setup-panel .setup-choice { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-soft); }
-.setup-choice input { width: 18px; height: 18px; accent-color: var(--primary); }
-.setup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
-.setup-actions a { text-decoration: none; }
-.setup-text-button { width: fit-content; border: 0; background: transparent; color: var(--primary); padding: 8px 4px; text-decoration: underline; }
-.setup-panel :is(button, a, input, select):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.setup-panel .setup-error { color: var(--danger); }
-.setup-summary { display: grid; gap: 12px; }
-.setup-summary div { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.setup-summary dt { color: var(--muted); }
-.setup-summary dd { margin: 3px 0 0; color: var(--ink); font-weight: 650; }
-@media (max-width: 620px) {
-  .setup-banner, .setup-panel .setup-choices { grid-template-columns: 1fr; }
-}
 
-.setup-panel .setup-pen { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+/* Step list: numbered, the current step in the accent colour, finished steps ticked off. */
+.setup-stages { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
+.setup-stages li { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.setup-stage-number { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--ds-border-strong); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.setup-stages li[data-done] .setup-stage-number { background: var(--ds-success-soft); border-color: var(--ds-success); color: var(--ds-success); }
+.setup-stages li[aria-current] { color: var(--ds-accent); }
+.setup-stages li[aria-current] .setup-stage-number { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-on-accent, #fff); }
+.setup-stages li + li::before { content: ""; width: 16px; height: 1px; background: var(--ds-border-strong); margin-right: 2px; }
+
+/* Production type: two radio cards per row. */
+.setup-panel .setup-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.setup-choices legend { margin-bottom: var(--space-2); }
+.setup-panel .setup-choice { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-card-radius); background: var(--ds-surface-2); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.setup-panel .setup-choice:has(input:checked) { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
+.setup-choice input { width: 18px; height: 18px; accent-color: var(--ds-accent); }
+
+/* One group per pen or flock. */
+.setup-panel .setup-pen { padding: var(--space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .setup-pen legend { padding: 0 6px; }
-.setup-pen-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.setup-area { color: var(--primary); background: var(--primary-soft); padding: 10px 14px; border-radius: 10px; font-weight: 700; }
-@media (max-width: 620px) { .setup-pen-grid { grid-template-columns: 1fr; } }
+.setup-area { color: var(--ds-accent); background: var(--ds-accent-soft); padding: 10px 14px; border-radius: var(--radius-xs, 8px); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+
+.setup-message { margin-top: var(--space-4) !important; }
+.setup-panel .ds-field-error { color: var(--ds-danger); }
+.setup-foot { flex-wrap: wrap; align-items: center; }
+.setup-panel :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 3px; }
+.setup-summary { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+
+@media (max-width: 620px) {
+  .setup-panel .setup-choices { grid-template-columns: 1fr; }
+  .setup-stages li + li::before { display: none; }
+  .setup-foot { justify-content: stretch; }
+  .setup-foot .button { flex: 1 1 auto; }
+}

@@ -17,20 +17,11 @@ import { useSession } from "@/components/auth-gate";
 import { farmRoleLabels, type FarmRole } from "@/lib/farm-roles";
 import { useTheme } from "@/components/theme-provider";
 import { themes } from "@/lib/theme-registry";
+import { SETTINGS_SECTIONS, visibleSettingsGroups, visibleSettingsSections, type SettingsSection } from "@/lib/settings-workspace.mjs";
 
-const sections = [
-  ["account", "Account & security"],
-  ["farm", "Farm profile"],
-  ["operations", "Farm operations"],
-  ["team", "Team & permissions"],
-  ["devices", "Devices & plan"],
-  ["cameras", "Camera connections"],
-  ["email", "Email"],
-  ["appearance", "Appearance"],
-  ["storage", "Storage & sync"],
-] as const;
-
-type Section = typeof sections[number][0];
+// Directive §49: the sections and their panels live in lib/settings-workspace.mjs, with the access rule unchanged.
+const sections = SETTINGS_SECTIONS;
+type Section = SettingsSection;
 const defaults = {
   default_feed_bag_price: "56", default_chick_cost: "2.90", default_slaughter_cost: "2.00",
   weather_location_name: "", weather_latitude: "", weather_longitude: "",
@@ -55,7 +46,8 @@ export default function SettingsPage() {
   const user = useSession();
   // Farm-wide settings are the owner's only (lib/farm-roles.ts). Others see their own account, appearance, team and storage.
   const editable = user?.role === "OWNER";
-  const visibleSections = sections.filter(([key]) => editable || ["account", "appearance", "team", "storage"].includes(key));
+  const visibleSections = visibleSettingsSections(user?.role);
+  const groups = visibleSettingsGroups(user?.role);
   const [chosen, setSection] = useState<Section>("account");
   const section: Section = visibleSections.some(([key]) => key === chosen) ? chosen : "account";
   const [farm, setFarm] = useState<{ name: string; currency: string } | null>(null);
@@ -127,8 +119,11 @@ export default function SettingsPage() {
     <main id="main" tabIndex={-1} className="main">
       <div className="settings-layout">
       <nav aria-label="Settings categories" className="settings-nav">
-        {visibleSections.map(([key, label]) => <a key={key} href={"#" + key}
-          onClick={() => { setSection(key); setNotice(null); }} aria-current={section === key ? "location" : undefined}>{label}</a>)}
+        {groups.map((group) => <div key={group.key} className="settings-nav-group" role="group" aria-labelledby={"settings-group-" + group.key}>
+          <span className="settings-nav-heading" id={"settings-group-" + group.key}>{group.label}</span>
+          {group.sections.map(([key, label]) => <a key={key} href={"#" + key}
+            onClick={() => { setSection(key); setNotice(null); }} aria-current={section === key ? "location" : undefined}>{label}</a>)}
+        </div>)}
       </nav>
       <div className="settings-content">
 

@@ -4,6 +4,8 @@ import { SupplierPicker } from "@/components/supplier-picker";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { BusinessOpsNav, TransactionHistory } from "@/components/business-operations";
+import { FinancialOverview } from "@/components/financial-overview";
 
 const initialDate = new Date().toISOString().slice(0, 10);
 const money = (n: number) => new Intl.NumberFormat("en-BB", { style: "currency", currency: "BBD" }).format(n / 100);
@@ -33,6 +35,8 @@ export default function Finances() {
   const [status, setStatus] = useState("");
   const [feed, setFeed] = useState({ date: initialDate, feedType: "", feedProductId: "", supplierId: "", bagSizeKg: "30", quantityBags: "", unitCost: "5600", batchId: "" });
   const [expense, setExpense] = useState({ date: initialDate, category: "Utilities", description: "", amount: "", batchId: "", supplierId: "" });
+  // One retry key per expense being filled in: Save pressed twice, or again after a dropped connection, saves it once.
+  const [expenseKey, setExpenseKey] = useState(() => crypto.randomUUID());
   useEffect(() => { fetch("/api/settings").then(r => r.ok ? r.json() : null).then(d => { const bag = (d?.settings ?? []).find((x: { key: string }) => x.key === "default_bag_kg")?.value; if (Number(bag) > 0) setFeed(f => (f.quantityBags ? f : { ...f, bagSizeKg: String(bag) })); }).catch(() => {}); }, []);
   const [home, setHome] = useState({ date: initialDate, live: true, product: "Live birds", quantity: "", value: "", batchId: "" });
   const [sale, setSale] = useState({ date: initialDate, customerName: "", description: "Whole chicken", quantity: "", unitPrice: "", amountPaid: "", batchId: "", live: false });
@@ -80,6 +84,8 @@ export default function Finances() {
     <header className="topbar"><div className="brand"><div><h1>Finances</h1><p>Record costs and revenue without double counting.</p></div><span className="badge">BBD · OPERATIONS</span></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
+      <BusinessOpsNav />
+      <FinancialOverview id="overview" refreshKey={expenses} money={money} />
       {status && <div className="section card notice-card" role="status"><strong>{status}</strong></div>}
       <section className="finance-forms">
         <article className="card" id="feed">
@@ -89,9 +95,9 @@ export default function Finances() {
             <button className="button button-primary" type="submit">Save feed purchase</button>
           </form>
         </article>
-        <article className="card">
+        <article className="card" id="expense">
           <div className="section-head"><div><h3>Add expense</h3><p>Capture actual farm costs with optional batch allocation.</p></div><span className="pill">EXPENSE</span></div>
-          <form className="form" onSubmit={async e => { e.preventDefault(); const saved = await submit("/api/expenses", { ...expense, supplierId: expense.supplierId || null, amountMinor: Math.round(Number(expense.amount) * 100) }, "Expense recorded."); if (saved) setExpense(v => ({ ...v, description: "", amount: "" })); }}>
+          <form className="form" onSubmit={async e => { e.preventDefault(); const saved = await submit("/api/expenses", { ...expense, supplierId: expense.supplierId || null, amountMinor: Math.round(Number(expense.amount) * 100), submissionId: expenseKey }, "Expense recorded."); if (saved) { setExpense(v => ({ ...v, description: "", amount: "" })); setExpenseKey(crypto.randomUUID()); } }}>
             <div className="grid2"><label>Date<input type="date" value={expense.date} onChange={e => setExpense({ ...expense, date: e.target.value })} /></label><label>Category<select value={expense.category} onChange={e => setExpense({ ...expense, category: e.target.value })}><option>Utilities</option><option>Medicine</option><option>Bedding</option><option>Slaughter</option><option>Labor</option><option>Transport</option><option>Other</option></select></label><SupplierPicker value={expense.supplierId} onChange={id=>setExpense(x=>({...x,supplierId:id}))} category={({Medicine:"MEDICINE",Bedding:"BEDDING",Slaughter:"PROCESSING",Transport:"TRANSPORT"} as Record<string,string>)[expense.category]} label="Paid to (optional)"/><label>Description<input value={expense.description} onChange={e => setExpense({ ...expense, description: e.target.value })} required /></label><label>Amount (BBD)<input type="number" min="0" step="0.01" value={expense.amount} onChange={e => setExpense({ ...expense, amount: e.target.value })} required /></label><label>Batch allocation<select value={expense.batchId} onChange={e => setExpense({ ...expense, batchId: e.target.value })}><option value="">Farm-wide overhead</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
             <button className="button button-primary" type="submit">Save expense</button>
           </form>
@@ -140,8 +146,9 @@ export default function Finances() {
         </form>
       </section>
       </section>
-      <div className="finance-lists"><section className="card"><div className="section-head"><div><h3>WhatsApp orders</h3><p>Orders created through AURA and any other order workflow can be advanced here. Customers see only the current status.</p></div><span className="badge">{orders.length} OPEN</span></div>{orders.length===0?<div className="empty"><strong>No open orders.</strong><span>New WhatsApp orders will appear here when AURA confirms them.</span></div>:<div className="list">{orders.map(order=><div className="card row" key={order.id}><div><strong>{order.customerName||"Customer"} · {money(order.totalMinor)}</strong><span>{order.items.map(i=>`${i.quantity} × ${i.description}`).join(", ")} · {order.fulfillmentMethod||"Pickup"}</span></div><select aria-label={"Status of order " + (order.customerName || order.id)} value={order.orderStatus} onChange={async e=>{const response=await fetch("/api/orders",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:order.id,orderStatus:e.target.value})});if(response.ok){setStatus("Order status updated.");await load();}else{const result=await readJson(response);setStatus(result.error||"Could not update order.");}}}><option value="CONFIRMED">Confirmed</option><option value="PREPARING">Preparing</option><option value="READY">Ready</option><option value="OUT_FOR_DELIVERY">Out for delivery</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select></div>)}</div>}</section>
+      <div className="finance-lists"><section className="card" id="orders"><div className="section-head"><div><h3>WhatsApp orders</h3><p>Orders created through AURA and any other order workflow can be advanced here. Customers see only the current status.</p></div><span className="badge">{orders.length} OPEN</span></div>{orders.length===0?<div className="empty"><strong>No open orders.</strong><span>New WhatsApp orders will appear here when AURA confirms them.</span></div>:<div className="list">{orders.map(order=><div className="card row" key={order.id}><div><strong>{order.customerName||"Customer"} · {money(order.totalMinor)}</strong><span>{order.items.map(i=>`${i.quantity} × ${i.description}`).join(", ")} · {order.fulfillmentMethod||"Pickup"}</span></div><select aria-label={"Status of order " + (order.customerName || order.id)} value={order.orderStatus} onChange={async e=>{const response=await fetch("/api/orders",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:order.id,orderStatus:e.target.value})});if(response.ok){setStatus("Order status updated.");await load();}else{const result=await readJson(response);setStatus(result.error||"Could not update order.");}}}><option value="CONFIRMED">Confirmed</option><option value="PREPARING">Preparing</option><option value="READY">Ready</option><option value="OUT_FOR_DELIVERY">Out for delivery</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select></div>)}</div>}</section>
       <section className="card"><div className="section-head"><div><h3>Recent expenses</h3><p>Latest recorded farm costs.</p></div><span className="badge">{expenses.length} RECORDS</span></div>{expenses.length === 0 ? <div className="ds-empty"><strong>No data recorded.</strong><span>Expenses you record will appear here.</span></div> : <div className="ds-table-wrap"><table className="ds-table"><thead><tr><th scope="col">Expense</th><th scope="col">Date</th><th scope="col" className="num">Amount</th></tr></thead><tbody>{expenses.map(x => <tr key={x.id}><th scope="row"><strong>{x.description}</strong><span>{x.category}</span></th><td>{new Date(x.date).toLocaleDateString()}</td><td className="num">{money(x.amountMinor)}</td></tr>)}</tbody></table></div>}</section></div>
+      <TransactionHistory id="history" refreshKey={expenses} money={money} />
     </main>
   </div>;
 }

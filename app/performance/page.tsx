@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { IntelligenceNav } from "@/components/intelligence-operations";
+import { performanceViewForHash } from "@/lib/intelligence-operations.mjs";
 import { FarmPerformanceIntel } from "@/components/farm-performance-intel";
 import { FlockCycles } from "@/components/flock-cycles";
 
@@ -48,6 +50,14 @@ export default function PerformancePage() {
       .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load performance."));
   }, []);
+  // §47: #broilers and #layers open the matching production view, from the sub-navigation or a shared link.
+  useEffect(() => {
+    const pick = () => { setView(performanceViewForHash(window.location.hash)); document.getElementById("production")?.scrollIntoView({ block: "start" }); };
+    if (window.location.hash) pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
+  const choose = (next: "broilers" | "layers") => { setView(next); history.replaceState(null, "", "#" + next); };
 
   const alerts = useMemo(() => [
     ...(data?.broilers.flatMap((row) => row.signals.map((signal) => ({ flock: row.name, signal, type: "Broiler" }))) ?? []),
@@ -58,6 +68,7 @@ export default function PerformancePage() {
     <header className="topbar"><div className="brand"><div><h1>Performance</h1><p>Actual flock performance from the records already entered in Flockence. Broilers and layers use different performance logic. Missing measurements stay visible instead of becoming invented estimates.</p></div><div className="ds-actions"><a className="button" href="/operations">Daily round</a><a className="button button-primary" href="/reports">Reports</a></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
+      <IntelligenceNav />
 
       {error && <section className="section card" role="alert"><strong>Performance data unavailable</strong><p>{error}</p></section>}
 
@@ -70,12 +81,12 @@ export default function PerformancePage() {
         <div className="card metric-card"><div className="metric-label">As of</div><div className="metric-value" style={{fontSize: 24}}>{data ? new Date(data.asOf).toLocaleDateString("en-BB") : "—"}</div><div className="metric-foot">seven-day layer metrics and current broiler signals</div></div>
       </section>
 
-      <section className="section card">
+      <section className="section card" id="production">
         <div className="section-head">
           <div><div className="hero-kicker">Production selector</div><h3>Choose the production system</h3><p>The metrics below change with the production model. No broiler harvest assumptions are applied to layers.</p></div>
           <div className="segmented" role="tablist" aria-label="Production system">
-            <button type="button" role="tab" aria-selected={view === "broilers"} className={view === "broilers" ? "selected" : ""} onClick={() => setView("broilers")}>Broilers</button>
-            <button type="button" role="tab" aria-selected={view === "layers"} className={view === "layers" ? "selected" : ""} onClick={() => setView("layers")}>Layers</button>
+            <button type="button" role="tab" aria-selected={view === "broilers"} className={view === "broilers" ? "selected" : ""} onClick={() => choose("broilers")}>Broilers</button>
+            <button type="button" role="tab" aria-selected={view === "layers"} className={view === "layers" ? "selected" : ""} onClick={() => choose("layers")}>Layers</button>
           </div>
         </div>
 
