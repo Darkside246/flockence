@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s49a-settings-workspace` (on #171)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/settings-workspace.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 420 / 420 pass (`tests/email-templates.test.mjs` updated for the moved rule) |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s48a-monitoring-workspace` (on #170)
 
 | Check | Where | Result |

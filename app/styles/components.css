@@ -360,6 +360,17 @@
 .settings-nav a { display: block; padding: 7px var(--space-3); border-radius: var(--radius-md); color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .settings-nav a:hover { background: var(--ds-surface-2); color: var(--ds-text); }
 .settings-nav a[aria-current="location"] { background: var(--ds-accent-soft); color: var(--text-link, var(--ds-accent)); box-shadow: inset 3px 0 var(--ds-accent); }
+/* §49: the menu's panels (You, Farm, Connections), the way back from Account/Team/Plan, and whole-page states. */
+.settings-nav-group { display: grid; gap: 2px; }
+.settings-nav-group + .settings-nav-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--ds-border); }
+.settings-nav-heading { padding: 2px var(--space-3); color: var(--ds-text-3, var(--ds-text-2)); font-size: var(--text-xs, 12px); font-weight: var(--weight-semibold); letter-spacing: .04em; text-transform: uppercase; }
+.settings-back { margin-bottom: var(--space-3); font-size: var(--text-sm); color: var(--ds-text-2); }
+.settings-back a { color: var(--text-link, var(--ds-accent)); }
+.restricted-access .ds-empty { display: grid; gap: var(--space-2); justify-items: start; }
+.page-state { display: grid; place-items: center; min-height: 70vh; padding: var(--space-6) var(--space-4); }
+.page-state-card { max-width: 560px; width: 100%; display: grid; gap: var(--space-3); }
+.page-state-card h1 { margin: 0; font-size: var(--text-xl, 24px); }
+.page-state-card p { margin: 0; color: var(--ds-text-2); }
 .settings-content { display: grid; gap: var(--space-4); min-width: 0; }
 .settings-content > * { margin: 0; }
 .settings-content h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
@@ -368,6 +379,8 @@
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .settings-nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; }
   .settings-nav a { flex: none; white-space: nowrap; }
+  .settings-nav-group, .settings-nav-group + .settings-nav-group { display: contents; }
+  .settings-nav-heading { display: none; }
   .settings-nav a[aria-current="location"] { box-shadow: inset 0 -2px var(--ds-accent); }
 }
 

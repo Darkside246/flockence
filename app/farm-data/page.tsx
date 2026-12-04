@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { RestrictedAccess } from "@/components/page-states";
 import { IntelligenceNav } from "@/components/intelligence-operations";
 import { useSession } from "@/components/auth-gate";
 import "./farm-data.css";
@@ -53,7 +54,7 @@ export default function FarmDataPage() {
     <Nav />
     <main id="main" tabIndex={-1} className="main">
       <IntelligenceNav />
-      {!allowed ? <section className="card"><h3>Owners and supervisors only</h3></section> : <>
+      {!allowed ? <RestrictedAccess title="Owners and supervisors only">Data quality, the census summary and data sharing are for the farm owner and supervisors.</RestrictedAccess> : <>
         <div className="ds-tabs no-print" role="tablist" aria-label="Farm data">{visible.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
         <div role="tabpanel" id="panel-quality" aria-labelledby="tab-quality" hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
         <div role="tabpanel" id="panel-census" aria-labelledby="tab-census" hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>

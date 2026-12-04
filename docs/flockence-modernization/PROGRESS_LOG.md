@@ -4,6 +4,25 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §49a)
+**Phase:** Settings and remaining pages (§49), first slice. Named by directive section.
+**Task:** Group the Settings sections into panels, lead the administration pages back to Settings, and give not-found, error and restricted-access pages the same design
+**Status:** Built; awaiting CI and review (PR stacked on #171)
+**What was changed:**
+- `lib/settings-workspace.mjs` (tested): the nine Settings sections, grouped into **You** (account & security, appearance, storage & sync), **Farm** (farm profile, farm operations, team & permissions) and **Connections** (devices & plan, camera connections, email). The access rule moved here unchanged: owners see every section, everyone else sees account, appearance, team and storage. Saving stays owner-only on the page.
+- Settings menu shows the panels with headings on wide screens; on a phone it stays one scrolling row.
+- /account, /team and /settings/plan show "Settings › <section>" back to the Settings section they belong with.
+- `app/not-found.tsx` and `app/error.tsx` (there were none): a plain page in the design system with the way back; the error page offers "Try again", shows no technical detail (only Next.js's reference digest) and says that anything already saved is not undone.
+- `components/page-states.tsx`: `RestrictedAccess`, used on Farm data for people who are not owners or supervisors (same rule, clearer message). Markup matches the design system's empty state so it lines up with EmptyState/ErrorState from #158 when that lands.
+- `tests/email-templates.test.mjs` now checks the owner-only email rule in its new place.
+**Not changed:** no control removed, no permission or security policy changed, no API, schema or data. /movements' restricted message is left for later because #167 changes that page.
+**Remaining §49 scope:** the other administration routes (farm setup, platform console, partners), the sign-in pages (login, signup, password reset), and the remaining detail and auxiliary routes, which still need a discovery pass before they are restyled.
+**Verified:** `tests/settings-workspace.test.mjs` (5 tests); `npm test` 420/420. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Still to check:** Settings as an owner and as a farm hand on flockence.com after a deploy, on a phone and a computer; an unknown address shows the not-found page.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, §48a)
 **Phase:** Farm monitoring workspace (§48). Named by directive section.
 **Task:** Group Cameras and Devices as the §48 views, with real connection states and measurement times
