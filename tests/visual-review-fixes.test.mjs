@@ -21,3 +21,21 @@ test("the record check for forms is not cached (farm-scoped read)", () => {
   assert.ok(calls.length >= 4);
   for (const call of calls) assert.match(call, /headers \}\);$/, call);
 });
+
+test("an empty wrapper in a form grid leaves no gap (Daily check: Flock and date on a phone)", () => {
+  assert.match(read("app/styles/base.css"), /:is\(\.grid2, \.ds-form-grid\) > :is\(div, p, span, section\):empty \{ display: none; \}/);
+});
+
+test("Data quality's daily checks cover exactly the last 14 days, from midnight", () => {
+  assert.match(read("lib/farm-data.ts"), /const since = new Date\(dayKey\(new Date\(now\.getTime\(\) - 13 \* DAY\)\) \+ "T00:00:00Z"\);/);
+});
+
+test("Finances: entry cards two by two on wide screens, the same height in a row", () => {
+  const css = read("app/styles/components.css");
+  assert.match(css, /\.finance-forms \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: var\(--space-4\); align-items: stretch; \}/);
+  assert.match(css, /@media \(min-width: 1100px\) \{ \.finance-forms \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \} \}/);
+});
+
+test("a lone button beside a field lines up with the field's box", () => {
+  assert.match(read("app/styles/base.css"), /> div:not\(\.span-2\):has\(> :is\(button, \.button\):only-child\) > :is\(button, \.button\) \{ grid-row: 2; align-self: center;/);
+});

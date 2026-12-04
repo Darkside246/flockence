@@ -45,7 +45,9 @@ export async function dataQuality(now = new Date()) {
 
     // Daily checks over the last 14 days (or since the flock started).
     let expectedDays = 0, recordedDays = 0;
-    const since = new Date(now.getTime() - 14 * DAY);
+    // 14 calendar days including today, from midnight, so a check saved for the first day is found (phase 13 review: it
+    // counted 15 days and never found the first).
+    const since = new Date(dayKey(new Date(now.getTime() - 13 * DAY)) + "T00:00:00Z");
     const checks = flocks.length ? await tx.dailyFlockCheck.findMany({ where: { farmId, batchId: { in: flocks.map((f) => f.id) }, date: { gte: since } }, select: { batchId: true, date: true } }) : [];
     for (const f of flocks) {
       const start = new Date(Math.max(since.getTime(), f.startDate.getTime()));

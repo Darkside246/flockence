@@ -341,7 +341,10 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .toolbar-row.ds-filters { align-items: end; }
 .toolbar-row.ds-filters label:not(.check-line) { min-width: 200px; }
 .toolbar-row.ds-filters .check-line { min-height: var(--control-h); }
-.finance-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-4); align-items: start; }
+/* Four entry cards: one column, or two by two on wide screens, cards in a row the same height (owner layout rule;
+   phase 13 review found three in a row of different heights and one left alone below). */
+.finance-forms { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: stretch; }
+@media (min-width: 1100px) { .finance-forms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .finance-forms > * { margin: 0; min-width: 0; }
 .finance-forms .stats strong { font-size: var(--text-md); }
 .finance-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
