@@ -569,3 +569,12 @@
 .live-wake-spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: live-wake-spin 0.9s linear infinite; flex: none; }
 @keyframes live-wake-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .live-wake-spinner { animation: none; } }
+
+/* Business & finances (§46): sub-navigation (same look as the other workspace menus) and transaction history. */
+.workspace-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.workspace-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
+.workspace-nav a:hover { border-color: var(--ds-border-strong); }
+.workspace-nav a[aria-current="page"] { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-text); }
+#expense, #orders, #history, #profitability { scroll-margin-top: var(--space-6, 24px); }
+#history { margin-top: var(--space-4); }
+.transaction-history th span, .transaction-history td span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }

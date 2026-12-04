@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s46a-business-workspace` (on #148)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/business-operations.test.mjs` | local | 6 / 6 pass |
+| `npm test` | local | 395 / 395 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/2c-retry-keys` (base `modernization/4d-duplicates-corrections` e9aa78a)
 
 | Check | Where | Result |

@@ -4,6 +4,22 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §46a)
+**Phase:** Business & finances workspace (§46). Named by directive section, like §45a.
+**Task:** Group the Finances sections as the §46 operations, and add one transaction history
+**Status:** Built; awaiting CI and review (PR stacked on #148)
+**What was changed:**
+- `lib/business-operations.mjs`: the §46 operations (feed purchases, expenses, sales, household use, orders, transaction history, profitability), each pointing at the section that already does it. Profitability is the existing Batch profitability report on Reports.
+- One sub-navigation on Finances and Reports.
+- Finances: a new read-only **Transaction history**: feed purchases and expenses (money out), sales (money in, with what was paid), and household use (estimated value, marked "Not revenue"). Live bird sales, product sales and mixed sales are labelled apart. A feed purchase's cost is bags × cost per bag, as on the dashboard.
+- The list endpoints are capped (feed 50, expenses 100, sales 100). When one came back full, older rows from the others are dropped and the history says how far back it is complete, so there is no silent gap.
+**Not changed:** no schema, API, data or transactions; all forms, WhatsApp/AURA orders and Reports work as before. Nothing is totalled (§46: no profitability from incomplete records); the financial overview with totals needs a server-side, uncapped summary and is the next slice.
+**Verified:** `tests/business-operations.test.mjs` (6 tests, including that the caps match the routes); `npm test` 395/395. `npx tsc --noEmit`: no errors in changed files; the rest come from the borrowed local install (KI-09). CI runs the full typecheck and build.
+**Still to check:** Finances and Reports on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 2)
 **Phase:** 2c (retry keys)
 **Task:** Close KI-12: expenses entered online could be saved twice
