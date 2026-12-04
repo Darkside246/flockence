@@ -179,3 +179,8 @@ h3.collapsible-title { font-size: var(--text-md); }
 .dash-group.collapsible { padding: var(--space-1) var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: color-mix(in srgb, var(--ds-surface) 60%, transparent); }
 .dash-group.collapsible[data-open] { padding-bottom: var(--space-3); }
 @media (prefers-reduced-motion: reduce) { .collapsible-chevron { transition: none; } }
+/* Inside a collapsible section the section's own heading names the card, so the card's repeated kicker, title and
+   description are dropped (also for screen readers); its buttons, such as "All flocks", stay at the right. */
+.dash-tier.collapsible .cx-section-head > div:first-child { display: none; }
+.dash-tier.collapsible .cx-section-head { justify-content: flex-end; border: 0; padding-top: 0; margin-top: calc(-1 * var(--space-2)); }
+.dash-tier.collapsible .cx-section-head:not(:has(> :nth-child(2))) { display: none; }
