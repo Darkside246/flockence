@@ -341,7 +341,6 @@ export default function CamerasPage() {
     window.addEventListener("hashchange", pick);
     return () => window.removeEventListener("hashchange", pick);
   }, []);
-  const chooseTab = (t: Tab) => { setTab(t); history.replaceState(null, "", window.location.pathname + "#" + t); };
   const [provider, setProvider] = useState<Provider | null>(null);
   const [gatewayOwner, setGatewayOwner] = useState(false);
   const [checkedAt, setCheckedAt] = useState(0);
@@ -355,7 +354,7 @@ export default function CamerasPage() {
     } catch (e) { setStatus(null); setCameras([]); setError(e instanceof Error ? e.message : "Unable to reach the camera service."); }
   }, []);
   useEffect(() => { load(); }, [load]);
-  return <div className="shell"><header className="topbar"><div className="brand"><div><div className="hero-kicker">Site security</div><h1>Cameras</h1><p>Live view, latest pictures and recordings from Blink and local network cameras.</p></div><span className="badge">LIVE · STILLS · RECORDINGS</span></div></header><Nav /><main id="main" tabIndex={-1} className="main">
+  return <div className="shell"><header className="topbar"><div className="brand"><div><div className="hero-kicker">Site security</div><h1>Cameras</h1><p>Live view, latest pictures and recordings from Blink and local network cameras.</p></div></div></header><Nav /><main id="main" tabIndex={-1} className="main">
     <MonitoringNav />
     {status && <p className="muted" role="status">{status.available ? `Camera service running · Blink ${status.pending2fa ? "waiting for its sign-in code" : status.connected ? "connected" : "not connected"} · ${cameras.length} camera${cameras.length === 1 ? "" : "s"} listed` : "Camera service not running for this farm"}. Checked {new Date(checkedAt).toLocaleTimeString()}.</p>}
     {error && <div className="card" role="alert"><p>{error}</p>
@@ -374,7 +373,8 @@ export default function CamerasPage() {
         <div className="camera-section"><Recordings cameras={cameras} /></div>
       </>}
       {cameras.length > 0 && <>
-        <div id="camera-views" className="ds-tabs" role="tablist" aria-label="Camera views">{(["live", "stills", "recordings", "vision"] as Tab[]).map((t) => <button key={t} type="button" role="tab" className="ds-tab" aria-selected={tab === t} onClick={() => chooseTab(t)}>{t === "live" ? "Live" : t === "stills" ? "Pictures" : t === "recordings" ? "Recordings" : "Vision"}</button>)}</div>
+        {/* Owner, 4 Dec 2026: the monitoring menu above is the one navigation (it now lists Farm Vision too); its links open these views. */}
+        <h2 id="camera-views" className="camera-view-title">{({ live: "Live streams", stills: "Still images", recordings: "Recordings", vision: "Farm Vision" } as Record<Tab, string>)[tab]}</h2>
         {tab === "live" && <>
           <label>Camera<select value={selected} onChange={(e) => setSelected(e.target.value)}>{cameras.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
           {selected && <LiveView key={selected} camera={selected} source={cameras.find((c) => c.name === selected)?.source ?? "rtsp"} ffmpeg={Boolean(status.ffmpeg)} />}</>}

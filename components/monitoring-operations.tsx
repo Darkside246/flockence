@@ -14,7 +14,8 @@ export function MonitoringNav() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   const onPage = MONITORING_OPERATIONS.filter((op) => op.href.split("#")[0] === pathname);
-  const current = onPage.find((op) => op.href.split("#")[1] === hash)?.key ?? null;
+  // Cameras opens on Live streams when no view is named, so the menu marks it.
+  const current = onPage.find((op) => op.href.split("#")[1] === hash)?.key ?? (pathname === "/cameras" ? "live" : null);
   return <nav className="workspace-nav no-print" aria-label="Farm monitoring">
     {MONITORING_OPERATIONS.map((op) => <a key={op.key} href={op.href} aria-current={op.key === current ? "page" : undefined}>{op.label}</a>)}
   </nav>;

@@ -693,3 +693,5 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 @media (max-width: 760px) { .ds-split { grid-template-columns: minmax(0, 1fr); } }
 /* A required field's asterisk stays on the label's line. */
 .ds-field > label { display: block; }
+/* Cameras: the open view's name, matching the monitoring menu entry that opened it. */
+.camera-view-title { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-lg); scroll-margin-top: var(--space-6); }

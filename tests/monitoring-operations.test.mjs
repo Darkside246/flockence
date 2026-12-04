@@ -82,3 +82,12 @@ test("nothing is faked, switched or exposed", () => {
   assert.doesNotMatch(cameras, /rtsp:\/\/|password|token/i, "no stream addresses or credentials in the page");
   assert.match(cameras, /cameraTabForLocation\(window\.location\.search, window\.location\.hash\)/);
 });
+
+test("Cameras has one navigation: Farm Vision is in the monitoring menu and the page's own tab row is gone (owner, 4 Dec 2026)", () => {
+  assert.ok(MONITORING_OPERATIONS.some((op) => op.label === "Farm Vision" && op.href === "/cameras#vision"));
+  for (const tab of CAMERA_TABS) assert.ok(MONITORING_OPERATIONS.some((op) => op.href === "/cameras#" + tab), "menu opens " + tab);
+  const page = read("app/cameras/page.tsx");
+  assert.doesNotMatch(page, /role="tablist" aria-label="Camera views"/);
+  assert.match(page, /<h2 id="camera-views" className="camera-view-title">/);
+  assert.match(read("components/monitoring-operations.tsx"), /\(pathname === "\/cameras" \? "live" : null\)/);
+});
