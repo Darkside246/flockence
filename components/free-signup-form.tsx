@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { CaptchaMode } from "@/lib/signup-captcha";
 import { useAccountCaptcha } from "@/components/account-captcha";
-import { Shell } from "@/components/auth-form";
+import { PasswordField, Shell } from "@/components/auth-form";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -61,7 +61,7 @@ export function FreeSignupForm({ captchaSiteKey, captchaMode }: { captchaSiteKey
       {token ? <>
         <label>Your name<input autoComplete="name" required minLength={2} maxLength={120} value={ownerName} onChange={(event) => setOwnerName(event.target.value)} /></label>
         <label>Farm name (optional)<input autoComplete="organization" maxLength={120} value={farmName} onChange={(event) => setFarmName(event.target.value)} /></label>
-        <label>Password<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        <PasswordField label="Password" autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={setPassword} />
       </> : <>
         <label>Email address<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         {captcha.widget}

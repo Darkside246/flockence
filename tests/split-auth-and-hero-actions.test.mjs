@@ -20,14 +20,24 @@ test("quick actions are one even grid: equal columns that divide six evenly, lab
 
 test("sign-in is a split screen: licensed farm photo with brand and copy, the form on its own panel", () => {
   const auth = read("components/auth-form.tsx");
-  assert.match(auth, /<aside className="auth-photo" aria-label="Flockence">/);
-  assert.match(auth, /One farm\. One connected intelligence\./);
+  assert.match(auth, /<aside className="auth-photo" style=\{photo\} aria-label="Flockence">/);
+  assert.match(auth, /AUTH_PHOTO\.headline/);
+  const photo = read("lib/auth-photo.ts");
+  assert.match(photo, /images: \["\/brand\/hen-dusk\.jpg", "\/brand\/hen-chicks\.jpg"\]/, "owner's photo first, licensed stock fallback");
+  assert.match(auth, /<div className="auth-photo-welcome" aria-hidden="true">/, "phones: welcome on the photo, the h1 stays in the form");
   assert.match(auth, /<div className="auth-panel"><section className="auth-card">/);
   const css = read("app/auth.css");
   assert.match(css, /grid-template-columns:minmax\(0,54fr\) minmax\(0,46fr\)/);
-  assert.match(css, /url\("\/brand\/hen-dusk\.jpg"\),url\("\/brand\/hen-chicks\.jpg"\)/, "owner's photo first, licensed stock fallback");
+  assert.match(css, /background-image:var\(--auth-photo-image\)/);
   assert.match(read("public/brand/CREDITS.md"), /hen-chicks\.jpg/, "the fallback photo is credited and licensed");
-  assert.match(css, /@media \(max-width:860px\)\{[^]*\.auth-photo-copy\{display:none\}/, "phones: short photo band, fields first");
+  assert.match(css, /@media \(max-width:860px\)\{[^]*grid-template-rows:minmax\(42dvh,1fr\) auto/, "phones: the photo fills the top, the form is a sheet below");
+  assert.match(css, /\.auth-panel \.auth-heading\{position:absolute;width:1px;height:1px/, "the h1 is visually hidden, not removed");
+});
+
+test("Sign in with Oriya keeps its rule (only when the server is linked) and sits right under Sign in", () => {
+  const auth = read("components/auth-form.tsx");
+  assert.match(auth, /return available \? <div className="auth-alt">/);
+  assert.match(auth, /Sign in"\}<\/button><OriyaSignIn\/><div className="auth-links">/);
 });
 
 test("password show/hide is a labelled toggle; autofill, captcha, two-factor and the sign-in check are unchanged", () => {

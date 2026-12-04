@@ -28,9 +28,12 @@ test("sign-in messages are announced: errors as alerts, confirmations as status"
 test("captcha, password rules and sign-in flow are untouched", () => {
   const free = read("components/free-signup-form.tsx");
   assert.match(free, /captcha\.widget/);
-  assert.match(free, /minLength=\{8\} maxLength=\{128\}/);
+  assert.match(free, /<PasswordField label="Password" autoComplete="new-password" minLength=\{8\} maxLength=\{128\}/);
   const team = read("app/signup/team/page.tsx");
-  assert.match(team, /minLength=\{8\} maxLength=\{128\} required/);
+  assert.match(team, /<PasswordField label="Password" name="password" autoComplete="new-password" minLength=\{8\} maxLength=\{128\} \/>/);
+  assert.match(team, /<PasswordField label="Confirm password" name="confirm" autoComplete="new-password" minLength=\{8\} maxLength=\{128\} \/>/);
+  // PasswordField is required unless told otherwise, so the team page's fields stay required.
+  assert.match(read("components/auth-form.tsx"), /required = true/);
   assert.match(read("components/auth-form.tsx"), /await confirmSignedIn\(\)/);
 });
 

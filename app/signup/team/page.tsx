@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { farmRoleLabels, type InviteRole } from "@/lib/farm-roles";
-import { Shell } from "@/components/auth-form";
+import { PasswordField, Shell } from "@/components/auth-form";
 
 type Invite = { farmName: string; role: InviteRole };
 
@@ -52,9 +52,9 @@ export default function TeamSignupPage() {
     subtitle={invite ? "Your farm role is " + farmRoleLabels[invite.role] + "." : error ? "" : "Checking your invitation…"}>
     {invite && <form className="form" onSubmit={join}>
       <label>Your name<input name="name" autoComplete="name" minLength={2} maxLength={120} required /></label>
-      <label>Password<input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>
+      <PasswordField label="Password" name="password" autoComplete="new-password" minLength={8} maxLength={128} />
       <small className="password-rule">Use at least 8 characters, including one uppercase letter and one special character.</small>
-      <label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>
+      <PasswordField label="Confirm password" name="confirm" autoComplete="new-password" minLength={8} maxLength={128} />
       <button className="button button-primary" disabled={busy}>{busy ? "Joining…" : "Join the farm"}</button>
     </form>}
     {error && <p className="auth-message auth-error" role="alert">{error}</p>}

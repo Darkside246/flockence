@@ -5,6 +5,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §51b)
+**Phase:** Sign-in and sign-up (§35), owner feedback on §51a
+**Task:** Phone layout with the photo on top, Sign in with Oriya placed and styled, sign-up on the same layout, photo and words in one file
+**Status:** Built; awaiting CI and review
+**What was changed:**
+- Phones (under 860 px): the photo fills the top of the screen; the logo, the page's welcome and subtitle are centred on it, with the photo's caption at its foot. The form is a rounded sheet at the bottom. The page's h1 stays in the form (visually hidden there) for screen readers. Sign-in pages no longer keep the 64 px of room the app leaves for its bottom bar.
+- `lib/auth-photo.ts`: the photo list, headline, text and caption, in one place, to be changed later (owner).
+- Sign in with Oriya: same rule as before (shown only when the server is linked to Oriya), now an "or" divider and a full-width button right under Sign in.
+- Sign-up chooser (`/signup` with free sign-up on) uses `Shell` instead of its own card. Show/Hide on every password field: sign-up, free sign-up, password reset and team invitation (`PasswordField`, controlled or by name for FormData forms).
+**Not changed:** sign-in, sign-up, captcha, two-factor, Oriya and reset flows and APIs; password limits (8–128 characters, required).
+**Verified:** `npm test` 541/541; `npx tsc --noEmit` clean; `next build` succeeds; screenshots of sign-in, sign-up, free sign-up, password reset and partner pages at 1440 and 390 px.
+**Approval required:** merging.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §51a)
 **Phase:** Shell and sign-in (§35, §51), on the integration branch
 **Task:** Even quick-action buttons on the overview; split-screen sign-in on every auth page
