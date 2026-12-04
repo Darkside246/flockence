@@ -15,7 +15,16 @@ const pages = [
   ["/operations", "daily-round"], ["/operations#records", "daily-round-records"], ["/operations#harvest", "daily-round-harvest"], ["/operations#transport", "daily-round-transport"], ["/health", "health"], ["/health/treatments", "treatments"], ["/health/tests", "diagnostics"],
   ["/layers/packing", "packing"], ["/house", "house"], ["/finances", "finances"], ["/performance", "performance"],
   ["/planning", "planning"], ["/trace", "trace"], ["/account", "account"], ["/vision", "vision"], ["/cameras", "cameras"],
+  // Phase 13 (directive §77): the rest of the main pages.
+  ["/farm-data", "farm-data"], ["/suppliers", "suppliers"], ["/devices", "devices"], ["/inspections", "inspections"], ["/vision/reports", "vision-reports"],
 ];
+// With VISUAL_COLLECT_FINDINGS=true a layout problem is written to report.json and the run carries on, so one run
+// covers every page; otherwise the first problem stops the run.
+const collect = process.env.VISUAL_COLLECT_FINDINGS === "true";
+function problem(where, message) {
+  if (!collect) assert.fail(message);
+  report.push({ ...where, finding: message });
+}
 const devices = { desktop: { width: 1440, height: 1000 }, tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } };
 const report = [];
 
@@ -74,6 +83,12 @@ async function snapshot(page, name) {
 try {
   for (const [device, viewport] of Object.entries(devices)) {
     const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+    // Signed out first: the sign-in page.
+    const signedOut = await context.newPage();
+    await signedOut.goto(origin + "/login");
+    await signedOut.locator("form").first().waitFor();
+    await snapshot(signedOut, device + "-login");
+    await signedOut.close();
     const email = device + "@visual.example.test";
     const password = "Flockence-V1sual!";
     // Account forms only accept same-site JSON posts (lib/account-form-security.ts), as a browser would send.
@@ -103,9 +118,13 @@ try {
         await page.locator("main").filter({ hasNotText: "Checking your session" }).first().waitFor({ state: "visible" });
         await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme);
         if (route === "/" && process.env.VISUAL_SEED_DASHBOARD === "true") {
-          await page.locator(".pipe-col").filter({ hasText: "Live birds" }).getByText("38", { exact: true }).waitFor();
-          await page.locator(".pipe-col").filter({ hasText: "Losses" }).getByText("2", { exact: true }).waitFor();
-          report.push({ device, theme, route, dashboardTotals: { liveBirds: 38, losses: 2 } });
+          try {
+            await page.locator(".pipe-col").filter({ hasText: "Live birds" }).getByText("38", { exact: true }).waitFor();
+            await page.locator(".pipe-col").filter({ hasText: "Losses" }).getByText("2", { exact: true }).waitFor();
+            report.push({ device, theme, route, dashboardTotals: { liveBirds: 38, losses: 2 } });
+          } catch (error) {
+            problem({ device, theme, route }, "Dashboard did not show 38 live birds and 2 losses: " + error.message.split("\n")[0]);
+          }
         }
         if (route === "/settings" && process.env.VISUAL_REVISION === "after" && process.env.VISUAL_SEED_DASHBOARD === "true") {
           await verifyKeyboardSearch(page);
@@ -121,13 +140,14 @@ try {
           })),
         }));
         if (process.env.VISUAL_REVISION === "after" && (route === "/" || route === "/farm-setup")) {
-          assert.equal(metrics.photography.length, 1, "Missing theme photograph on " + route);
-          assert.ok(metrics.photography[0].width > 100, "Photo panel collapsed on " + route);
           const expectedAsset = route === "/farm-setup" ? "poultry-housing.webp" : theme === "crystal" ? "chick-eggs.jpg" : "hen-chicks.jpg";
-          assert.ok(metrics.photography[0].source.includes(expectedAsset), "Unexpected photo on " + route);
-          assert.notEqual(metrics.photography[0].grade, "none");
+          const photo = metrics.photography[0];
+          if (metrics.photography.length !== 1) problem({ device, theme, route }, "Missing theme photograph on " + route);
+          else if (photo.width <= 100) problem({ device, theme, route }, "Photo panel collapsed on " + route);
+          else if (!photo.source.includes(expectedAsset)) problem({ device, theme, route }, "Unexpected photo on " + route);
+          else if (photo.grade === "none") problem({ device, theme, route }, "Photo has no colour grade on " + route);
           const asset = await context.request.get(origin + "/brand/" + expectedAsset, { maxRetries: 2 });
-          assert.ok(asset.ok(), "Missing image asset: " + expectedAsset);
+          if (!asset.ok()) problem({ device, theme, route }, "Missing image asset: " + expectedAsset);
         }
         const overflow = metrics.documentWidth > metrics.viewportWidth + 2;
         report.push({ device, theme, route, ...metrics, overflow });
@@ -145,7 +165,7 @@ try {
                   return path.join(" > ") + " right=" + Math.round(el.getBoundingClientRect().right) + " text=" + (el.textContent || "").trim().slice(0, 40);
                 });
             });
-            assert.fail("Horizontal overflow on " + device + " " + route + ": " + culprits.join(" | "));
+            problem({ device, theme, route }, "Horizontal overflow on " + device + " " + route + ": " + culprits.join(" | "));
           }
         }
       }
@@ -178,4 +198,10 @@ try {
 } finally {
   await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
   await browser.close();
+}
+// Collected problems still fail the redesigned revision, after every page has been captured.
+const findings = report.filter((r) => r.finding);
+if (collect && findings.length) {
+  for (const f of findings) console.error(`${f.device} ${f.route ?? ""}: ${f.finding}`);
+  if (process.env.VISUAL_REVISION === "after") process.exitCode = 1;
 }
