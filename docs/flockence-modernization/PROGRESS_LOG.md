@@ -207,6 +207,41 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Merge note:** #143 changes `feedStore` to add the feed still in the houses. After both merge, the card can show the farm total (`farmTotalKg`).
 **Approval required:** merging the PR.
 
+**Date and time:** 2026-12-03 (session 3, Phase 9c)
+**Phase:** 9 (Flocks & housing, §42)
+**Task:** Active and past flock lists, a flock detail view, and pen equipment grouped
+**Status:** Built; awaiting CI and review (PR stacked on #161)
+**What was changed:**
+- Flocks: **Active** and **Past** lists (tabs with counts) replace the "include completed flocks" tick box. Past flocks keep all their history.
+- `components/flock-detail.tsx`: click a flock's name for its details.
+  - Shown: live birds, birds placed, reserved birds and where it is (from the flock records); breed, strain, sex, hatchery, lot, placement quality, dates and chick price; the harvest plan, or the layer stage.
+  - A missing value shows "Not recorded"; unknown live birds show the reason, never 0.
+  - It is read-only. Its buttons hand over to the existing edit dialog, the mortality form (with the flock filled in) and the flock records.
+- Houses & pens: pen setup is grouped as House and size, Feeders, Drinkers, Ventilation, Heating (brooding only), and Water storage. Every field is kept.
+**Not changed:** no data, routes or schema. Deleting still needs the typed confirmation, and close and edit rules are unchanged.
+**Verified:** `tests/flocks-housing-views.test.mjs` (4 tests); `npm test` 400/400; `npx tsc --noEmit` clean.
+**Still to check:** Flocks and Houses & pens on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+**Date and time:** 2026-12-03 (session 3, Phase 9b)
+**Phase:** 9 (Flocks & housing, §42)
+**Task:** Occupancy from the flock records; the capacity check stops asking for the bird count
+**Status:** Built; awaiting CI and review (PR stacked on #149)
+**What was changed:**
+- `/api/batches` also returns each flock's birds by house, from the same flock ledger as its live birds (`birdBalance` → `houses`). It is null when the records do not add up.
+- `lib/occupancy.mjs` groups those per house or pen. This is not a second population balance:
+  - closed flocks are left out and empty pens stay listed;
+  - houses named on flocks but not saved as pens are shown, then birds not assigned to a house;
+  - a flock whose records do not add up is "not counted", never 0;
+  - a head count that differs from the events is explained.
+- Houses & pens has a new **Occupancy** table: birds in each house now, and which flocks they belong to.
+- The **capacity check** for a saved pen now takes its live birds from the flock records. "Birds to plan for" is a separate, optional planning number, so a measurement and a plan are not mixed (§43). Quick check still takes a typed number.
+- Each flock in the flock list shows where it is: its house, or the split across houses after a move.
+**Not changed:** no schema, no new transactions, no change to the pens or how moves are recorded.
+**Verified:** `tests/occupancy.test.mjs` (7 tests). These include a real move checked against the farm engine, the houses adding up to the flock, and records that do not add up. `npm test` 396/396; `npx tsc --noEmit` clean.
+**Still to check:** Houses & pens and Flocks on flockence.com after a deploy.
+**Approval required:** merging the PR.
+
 **Date and time:** 2026-12-03 (session 3)
 **Phase:** 2a-2 (live birds everywhere through the ledger)
 **Task:** Close KI-01: the last five places that worked out live birds from the latest bird count row

@@ -34,7 +34,9 @@ export async function GET(request: Request) {
     const counted = balance.ok && Number.isSafeInteger(balance.live) ? (balance.live as number) : null;
     const live = counted ?? 0;
     const reservedBirds = Math.min(reserved[batch.id] ?? 0, live);
-    return { ...batch, birdCounts: birdCounts.slice(0, 1), liveBirdCount: counted, liveBirdCountError: counted == null ? balance.error ?? "The flock's records do not add up." : null, reservedBirds, availableBirds: live - reservedBirds };
+    return { ...batch, birdCounts: birdCounts.slice(0, 1), liveBirdCount: counted, liveBirdCountError: counted == null ? balance.error ?? "The flock's records do not add up." : null, reservedBirds, availableBirds: live - reservedBirds,
+      // Birds by house from the same ledger (directive §42 occupancy); null when the records do not add up.
+      houses: counted != null && balance.ok ? balance.houses : null, houseWarning: counted != null && balance.ok ? balance.houseWarning : null };
   }));
 }
 

@@ -41,6 +41,19 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | Check | Where | Result |
 |---|---|---|
 | `node --test tests/overview-layout.test.mjs` | local | 7 / 7 pass |
+## 2026-12-03 — branch `modernization/9c-flocks-housing-views` (on #161)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/flocks-housing-views.test.mjs` | local | 4 / 4 pass |
+| `npm test`, `npx tsc --noEmit` | local | 400 / 400 pass; typecheck clean |
+| Build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/9b-housing-occupancy` (on #149)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/occupancy.test.mjs` | local | 7 / 7 pass |
 | `npm test`, `npx tsc --noEmit` | local | 396 / 396 pass; typecheck clean |
 | Build, DB tests | GitHub Actions CI | see the PR |
 
