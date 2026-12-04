@@ -1,4 +1,5 @@
 "use client";
+import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { DayRecordsNotice } from "@/components/day-records-notice";
 import { useEffect, useMemo, useState } from "react";
@@ -83,6 +84,7 @@ async function send(payload: DailyCheckPayload) {
 }
 
 export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
+  const { busy: formBusy, once: submitOnce } = useSubmitOnce();
   const [batchId, setBatchId] = useState("");
   const [date, setDate] = useState(today());
   const [liveCount, setLiveCount] = useState("");
@@ -258,7 +260,7 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     </div>
     {queueCount > 0 && <p className="notice" role="status">{syncing ? "Syncing offline flock checks..." : queueCount + " flock check" + (queueCount === 1 ? "" : "s") + " waiting for a connection. They are kept by flock and date on this device."}</p>}
     {message && <p className="notice" role="status">{message}</p>}
-    <form className="form check-form" onSubmit={submit}>
+    <form className="form check-form" onSubmit={submitOnce(submit)}>
       <fieldset className="check-section">
         <legend>Flock and date</legend>
         <p className="muted check-section-hint">Live birds, the house and what is already recorded today are filled in for you.</p>
@@ -332,7 +334,7 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
       </fieldset>
       <div className="check-submit">
         <p className="muted">Fill in only what you checked. A blank field is saved as not recorded, never as 0, and live birds are worked out from your records.</p>
-        <button className="button button-primary" type="submit">Save today's flock check</button>
+        <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Save today's flock check"}</button>
       </div>
     </form>
     <p className="muted" style={{ marginTop: 10, fontSize: 12 }}>Offline mode is a capture aid. A queued record is not authoritative until Flockence accepts it and the server returns success.</p>

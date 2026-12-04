@@ -1,4 +1,5 @@
 "use client";
+import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { FormEvent, useEffect, useState } from "react";
 import { loadFeedProducts } from "@/components/feed-type-picker";
@@ -10,6 +11,7 @@ type Measure = { id: string; name: string; kind: string; kgPerUnit: number | nul
 
 /** The farm's feed catalogue (kept from the built-in list, now editable) and its own feed measures. */
 export function FeedSettings() {
+  const { busy: formBusy, once: submitOnce } = useSubmitOnce();
   const [products, setProducts] = useState<Product[]>([]);
   const [measures, setMeasures] = useState<Measure[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -48,7 +50,7 @@ export function FeedSettings() {
         <button type="button" className="button" onClick={() => setEditing({ ...p })}>Edit</button>
       </li>)}</ul>
     </details>)}
-    {editing && <form className="card form grid2" onSubmit={saveProduct}>
+    {editing && <form className="card form grid2" onSubmit={submitOnce(saveProduct)}>
       <h4 className="span-2">Edit {editing.name}</h4>
       <label>Brand<input value={editing.brand} onChange={e => setEditing({ ...editing, brand: e.target.value })} maxLength={160} placeholder="Empty for your own mix" /></label>
       <label>Feed name<input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} required maxLength={160} /></label>
@@ -60,14 +62,14 @@ export function FeedSettings() {
         <SupplierPicker value="" category="FEED" label="Add a dealer" onChange={(id, sup) => { if (id && sup && !editing.suppliers.some(x => x.supplierId === id)) setEditing({ ...editing, suppliers: [...editing.suppliers, { supplierId: id, supplier: { name: sup.name }, bagSizeKg: null, unitCostMinor: null }] }); }} />
       </div>
       <label className="check-line span-2"><input type="checkbox" checked={editing.active} onChange={e => setEditing({ ...editing, active: e.target.checked })} /> In use (switched-off feeds stay in old records but are not offered)</label>
-      <div className="row-actions span-2"><button type="submit" className="button button-primary">Save feed</button><button type="button" className="button" onClick={() => setEditing(null)}>Cancel</button></div>
+      <div className="row-actions span-2"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Save feed"}</button><button type="button" className="button" onClick={() => setEditing(null)}>Cancel</button></div>
     </form>}
-    <form className="grid2" onSubmit={async e => { e.preventDefault(); if (await call("/api/feed-products", "POST", adding, `${adding.name} added.`)) setAdding({ brand: "", name: "", defaultBagKg: "" }); }}>
+    <form className="grid2" onSubmit={submitOnce(async e => { e.preventDefault(); if (await call("/api/feed-products", "POST", adding, `${adding.name} added.`)) setAdding({ brand: "", name: "", defaultBagKg: "" }); })}>
       <h4 className="span-2">Add a feed</h4>
       <label>Brand<input value={adding.brand} onChange={e => setAdding({ ...adding, brand: e.target.value })} maxLength={160} placeholder="e.g. Super Feeds" /></label>
       <label>Feed name<input value={adding.name} onChange={e => setAdding({ ...adding, name: e.target.value })} required maxLength={160} /></label>
       <label>Usual bag size kg<input type="number" min="0.1" step="0.1" value={adding.defaultBagKg} onChange={e => setAdding({ ...adding, defaultBagKg: e.target.value })} /></label>
-      <div className="row-actions"><button type="submit" className="button button-primary">Add feed</button></div>
+      <div className="row-actions"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Add feed"}</button></div>
     </form>
 
     <h3>Your feed measures</h3>
@@ -79,11 +81,11 @@ export function FeedSettings() {
         <button type="button" className="button" onClick={() => void call("/api/feed-measures?id=" + m.id, "PATCH", { active: !m.active }, `${m.name} ${m.active ? "switched off" : "in use"}.`)}>{m.active ? "Switch off" : "Use again"}</button>
       </span>
     </li>)}</ul>
-    <form className="grid2" onSubmit={async e => { e.preventDefault(); if (await call("/api/feed-measures", "POST", { ...measure, kgPerUnit: measure.kgPerUnit === "" ? null : Number(measure.kgPerUnit) }, `${measure.name} added.`)) setMeasure({ name: "", kind: "SCOOP", kgPerUnit: "" }); }}>
+    <form className="grid2" onSubmit={submitOnce(async e => { e.preventDefault(); if (await call("/api/feed-measures", "POST", { ...measure, kgPerUnit: measure.kgPerUnit === "" ? null : Number(measure.kgPerUnit) }, `${measure.name} added.`)) setMeasure({ name: "", kind: "SCOOP", kgPerUnit: "" }); })}>
       <label>Name<input value={measure.name} onChange={e => setMeasure({ ...measure, name: e.target.value })} required maxLength={60} placeholder="e.g. Red scoop, Feeder pan" /></label>
       <label>Kind<select value={measure.kind} onChange={e => setMeasure({ ...measure, kind: e.target.value })}><option value="SCOOP">Scoop</option><option value="PAN">Pan</option><option value="FEEDER">Feeder fill</option><option value="BUCKET">Bucket</option><option value="OTHER">Other</option></select></label>
       <label>One holds kg (if weighed)<input type="number" min="0.01" step="0.01" value={measure.kgPerUnit} onChange={e => setMeasure({ ...measure, kgPerUnit: e.target.value })} /></label>
-      <div className="row-actions"><button type="submit" className="button button-primary">Add measure</button></div>
+      <div className="row-actions"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Add measure"}</button></div>
     </form>
   </div>;
 }

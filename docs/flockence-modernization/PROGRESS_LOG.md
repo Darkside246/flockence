@@ -5,6 +5,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §52a)
+**Phase:** Professional forms (§52), first slice
+**Task:** No duplicate submissions ("Do not trigger duplicate submission")
+**Status:** Built; in PR #174, awaiting CI and review
+**Survey:** 53 files hold forms. 12 of them, with 22 forms that save records, had nothing stopping a second submit while the first was saving: Finances (feed purchase, expense, sale, household use), Inventory (stock, storage place, temperature), Farm operations (weight, mortality, transport), Feed settings (3), Flocks (new flock, mortality), Health (case, test, treatment), the daily flock check, manure, processing and tasks. A double tap, a second Enter or a slow connection could save the same sale or death twice. Feed purchases and mortality on Farm operations send a new submissionId on every submit, so the server cannot tell the two apart.
+**What was changed:**
+- `lib/submit-once.mjs` (tested): a gate that runs one submission at a time. A submit while one is in flight is ignored, and its native submit is prevented so the page does not reload. A failed save frees the form.
+- `components/use-submit-once.ts`: `useSubmitOnce()` gives `once(handler)` and `busy`.
+- The 22 forms submit through it. Their submit buttons are disabled while saving and read "Saving…" (the storage-place and processing buttons keep their own labels and are disabled).
+**Not changed:** no route, record, field, validation or permission; the server's own checks and submissionIds stay. Values, errors and focus behave as before.
+**Verified:** `tests/submit-once.test.mjs` (3 tests); `npm test` 607/607. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** on flockence.com after a deploy, a double tap on Record sale and Record mortality saves one record.
+**Next in §52:** units next to numeric fields where the label has none (Farm operations: Number, Crates; Egg production: Cracked / broken, Kept for the house; Pack eggs: Number of cartons), and the shared FormField on forms as they are touched.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §50e)
 **Phase:** Standardized page layouts (§50), fifth slice
 **Task:** Consistent loading, empty and error states on the pages that had none

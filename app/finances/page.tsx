@@ -1,4 +1,5 @@
 "use client";
+import { useSubmitOnce } from "@/components/use-submit-once";
 import { PageActions } from "@/components/page-actions";
 import {FeedTypePicker} from "@/components/feed-type-picker";
 import { SupplierPicker } from "@/components/supplier-picker";
@@ -30,6 +31,7 @@ async function readJson(response: Response): Promise<ApiResponse> {
 }
 
 export default function Finances() {
+  const { busy: formBusy, once: submitOnce } = useSubmitOnce();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -91,28 +93,28 @@ export default function Finances() {
       <section className="finance-forms">
         <article className="card" id="feed">
           <div className="section-head"><div><h3>Feed purchase</h3><p>Record incoming feed and optionally allocate it to a batch.</p></div><span className="pill">COST</span></div>
-          <form className="form" onSubmit={async e => { e.preventDefault(); const saved = await submit("/api/feed", { ...feed, feedProductId: feed.feedProductId || null, supplierId: feed.supplierId || null, bagSizeKg: Number(feed.bagSizeKg), quantityBags: Number(feed.quantityBags), unitCostMinor: Number(feed.unitCost), submissionId: crypto.randomUUID() }, "Feed purchase recorded."); if (saved) setFeed(v => ({ ...v, quantityBags: "" })); }}>
+          <form className="form" onSubmit={submitOnce(async e => { e.preventDefault(); const saved = await submit("/api/feed", { ...feed, feedProductId: feed.feedProductId || null, supplierId: feed.supplierId || null, bagSizeKg: Number(feed.bagSizeKg), quantityBags: Number(feed.quantityBags), unitCostMinor: Number(feed.unitCost), submissionId: crypto.randomUUID() }, "Feed purchase recorded."); if (saved) setFeed(v => ({ ...v, quantityBags: "" })); })}>
             <div className="grid2"><label>Date<input type="date" value={feed.date} onChange={e => setFeed({ ...feed, date: e.target.value })} /></label><FeedTypePicker value={feed.feedType} onChange={feedType=>setFeed(f=>({...f,feedType}))} onProduct={p=>setFeed(f=>({...f,feedProductId:p?.id??"",bagSizeKg:p?.defaultBagKg?String(p.defaultBagKg):f.bagSizeKg,supplierId:f.supplierId||p?.preferredSupplierId||""}))}/><SupplierPicker value={feed.supplierId} onChange={id=>setFeed(f=>({...f,supplierId:id}))} category="FEED" label="Feed dealer (optional)"/><label>Bag size (kg)<input type="number" min="0.001" step="0.001" value={feed.bagSizeKg} onChange={e => setFeed({ ...feed, bagSizeKg: e.target.value })} required /></label><label>Number of bags<input type="number" min="0.001" step="0.001" value={feed.quantityBags} onChange={e => setFeed({ ...feed, quantityBags: e.target.value })} required /></label><label>Cost per bag (BBD)<input type="number" min="0" step="0.01" value={Number(feed.unitCost) / 100} onChange={e => setFeed({ ...feed, unitCost: String(Math.round(Number(e.target.value) * 100)) })} required /></label><label>Batch allocation<select value={feed.batchId} onChange={e => setFeed({ ...feed, batchId: e.target.value })}><option value="">Farm-wide purchase</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
-            <button className="button button-primary" type="submit">Save feed purchase</button>
+            <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Save feed purchase"}</button>
           </form>
         </article>
         <article className="card" id="expense">
           <div className="section-head"><div><h3>Add expense</h3><p>Capture actual farm costs with optional batch allocation.</p></div><span className="pill">EXPENSE</span></div>
-          <form className="form" onSubmit={async e => { e.preventDefault(); const saved = await submit("/api/expenses", { ...expense, supplierId: expense.supplierId || null, amountMinor: Math.round(Number(expense.amount) * 100), submissionId: expenseKey }, "Expense recorded."); if (saved) { setExpense(v => ({ ...v, description: "", amount: "" })); setExpenseKey(crypto.randomUUID()); } }}>
+          <form className="form" onSubmit={submitOnce(async e => { e.preventDefault(); const saved = await submit("/api/expenses", { ...expense, supplierId: expense.supplierId || null, amountMinor: Math.round(Number(expense.amount) * 100), submissionId: expenseKey }, "Expense recorded."); if (saved) { setExpense(v => ({ ...v, description: "", amount: "" })); setExpenseKey(crypto.randomUUID()); } })}>
             <div className="grid2"><label>Date<input type="date" value={expense.date} onChange={e => setExpense({ ...expense, date: e.target.value })} /></label><label>Category<select value={expense.category} onChange={e => setExpense({ ...expense, category: e.target.value })}><option>Utilities</option><option>Medicine</option><option>Bedding</option><option>Slaughter</option><option>Labor</option><option>Transport</option><option>Other</option></select></label><SupplierPicker value={expense.supplierId} onChange={id=>setExpense(x=>({...x,supplierId:id}))} category={({Medicine:"MEDICINE",Bedding:"BEDDING",Slaughter:"PROCESSING",Transport:"TRANSPORT"} as Record<string,string>)[expense.category]} label="Paid to (optional)"/><label>Description<input value={expense.description} onChange={e => setExpense({ ...expense, description: e.target.value })} required /></label><label>Amount (BBD)<input type="number" min="0" step="0.01" value={expense.amount} onChange={e => setExpense({ ...expense, amount: e.target.value })} required /></label><label>Batch allocation<select value={expense.batchId} onChange={e => setExpense({ ...expense, batchId: e.target.value })}><option value="">Farm-wide overhead</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
-            <button className="button button-primary" type="submit">Save expense</button>
+            <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Save expense"}</button>
           </form>
         </article>
       <section className="card" id="sale">
         <div className="section-head"><div><h3>Chicken sold</h3><p>Record revenue. The server remains the source of truth for sale totals.</p></div><span className="pill">REVENUE</span></div>
-        <form className="form" onSubmit={async e => {
+        <form className="form" onSubmit={submitOnce(async e => {
           e.preventDefault();
           const q = Number(sale.quantity);
           const p = Math.round(Number(sale.unitPrice) * 100);
           const amountReceivedBbd = sale.amountPaid.trim() ? Number(sale.amountPaid) : q * Number(sale.unitPrice);
           const saved = await submit("/api/sales", { date: sale.date, customerName: sale.customerName, amountPaidMinor: Math.round(amountReceivedBbd * 100), items: [{ batchId: sale.batchId || null, description: sale.description, quantity: q, unitPriceMinor: p, totalMinor: Math.round(q * p), liveBirds: sale.live }] }, sale.live ? "Sale recorded. The birds have left the flock." : "Sale recorded.");
           if (saved) setSale(v => ({ ...v, quantity: "", unitPrice: "", amountPaid: "" }));
-        }}>
+        })}>
           <fieldset className="sale-kind">
             <legend>What was sold?</legend>
             <label className={!sale.live ? "is-on" : ""}><input type="radio" name="sale-kind" checked={!sale.live} onChange={() => setSale(v => ({ ...v, live: false, description: v.description === "Live birds" ? "Whole chicken" : v.description }))} /><span><strong>Meat or another product</strong><small>Comes out of stock.</small></span></label>
@@ -121,16 +123,16 @@ export default function Finances() {
           <div className="grid2"><label>Date<input type="date" value={sale.date} onChange={e => setSale({ ...sale, date: e.target.value })} /></label><label>Customer<input value={sale.customerName} onChange={e => setSale({ ...sale, customerName: e.target.value })} /></label><label>Product<input value={sale.description} onChange={e => setSale({ ...sale, description: e.target.value })} /></label><label>{sale.live ? "Birds sold" : "Quantity"}<input type="number" min={sale.live ? "1" : "0.001"} step={sale.live ? "1" : "0.001"} value={sale.quantity} onChange={e => setSale({ ...sale, quantity: e.target.value })} required /></label><label>Price each (BBD)<input type="number" min="0" step="0.01" value={sale.unitPrice} onChange={e => setSale({ ...sale, unitPrice: e.target.value })} required /></label><label>Amount received (BBD)<input type="number" min="0" step="0.01" value={sale.amountPaid} onChange={e => setSale({ ...sale, amountPaid: e.target.value })} /></label><label>{sale.live ? "From flock" : "Batch"}<select value={sale.batchId} required={sale.live} onChange={e => setSale({ ...sale, batchId: e.target.value })}><option value="">{sale.live ? "Choose the flock" : "Not assigned"}</option>{batches.filter(b => !sale.live || b.status !== "CLOSED").map(b => <option key={b.id} value={b.id}>{sale.live ? liveLabel(b) : b.name}</option>)}</select></label></div>
           {sale.live && (() => { const b = batches.find(x => x.id === sale.batchId); return b?.reservedBirds ? <p className="muted" role="status">{b.availableBirds} birds free to sell from {b.name}. {b.reservedBirds} are promised on open orders and stay in the flock until collected or delivered.</p> : null; })()}
           <div className="stats"><div><span>Sale preview</span><strong>{money(Math.round(salePreview * 100))}</strong></div><div><span>Status</span><strong>Actual</strong></div><div><span>Currency</span><strong>BBD</strong></div><div><span>Inventory check</span><strong>Server-side</strong></div></div>
-          <button className="button button-primary" type="submit">Record sale</button>
+          <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Record sale"}</button>
         </form>
       </section>
       <section className="card" id="household">
         <div className="section-head"><div><h3>Used at home</h3><p>Birds or products the household took. Recorded so the flock and stock stay right; no money changes hands.</p></div><span className="pill">HOUSEHOLD</span></div>
-        <form className="form" onSubmit={async e => {
+        <form className="form" onSubmit={submitOnce(async e => {
           e.preventDefault();
           const saved = await submit("/api/household", { date: home.date, product: home.product, quantity: Number(home.quantity), batchId: home.batchId || null, liveBirds: home.live, estimatedValueMinor: home.value.trim() ? Math.round(Number(home.value) * 100) : 0 }, home.live ? "Recorded. The birds have left the flock." : "Recorded.");
           if (saved) setHome(v => ({ ...v, quantity: "", value: "" }));
-        }}>
+        })}>
           <fieldset className="sale-kind">
             <legend>What was taken?</legend>
             <label className={home.live ? "is-on" : ""}><input type="radio" name="home-kind" checked={home.live} onChange={() => setHome(v => ({ ...v, live: true, product: "Live birds" }))} /><span><strong>Live birds from a flock</strong><small>They leave the flock&apos;s bird count.</small></span></label>
@@ -143,7 +145,7 @@ export default function Finances() {
             <label>{home.live ? "From flock" : "Flock (optional)"}<select value={home.batchId} required={home.live} onChange={e => setHome({ ...home, batchId: e.target.value })}><option value="">{home.live ? "Choose the flock" : "Any"}</option>{batches.map(b => <option key={b.id} value={b.id}>{home.live ? liveLabel(b) : b.name}</option>)}</select></label>
             <label>Value (BBD, optional)<input type="number" min="0" step="0.01" value={home.value} onChange={e => setHome({ ...home, value: e.target.value })} /></label>
           </div>
-          <button className="button button-primary" type="submit">Record household use</button>
+          <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Record household use"}</button>
         </form>
       </section>
       </section>

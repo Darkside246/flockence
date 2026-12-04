@@ -1,10 +1,12 @@
 "use client";
+import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { FormEvent, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
 import { HealthOpsNav } from "@/components/health/health-operations";
 
 export default function TreatmentsPage() {
+  const { busy: formBusy, once: submitOnce } = useSubmitOnce();
   const [batches, setBatches] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
   const [productName, setProductName] = useState("");
@@ -84,7 +86,7 @@ export default function TreatmentsPage() {
           </p>
         </section>
 
-        <form className="section card form" onSubmit={save}>
+        <form className="section card form" onSubmit={submitOnce(save)}>
           <div className="grid2">
             <label>
               Product / treatment
@@ -123,7 +125,7 @@ export default function TreatmentsPage() {
           </label>
 
           <div>
-            <button className="button button-primary" type="submit">Save treatment</button>
+            <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Save treatment"}</button>
             {msg && <span className="notice">{msg}</span>}
           </div>
         </form>
