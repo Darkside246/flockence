@@ -17,10 +17,10 @@ const rows: Row[] = [
   { flock: "Layers 2026", house: "Layer house", birds: 150, mortality: 3.9 },
 ];
 const columns: Column<Row>[] = [
-  { key: "flock", header: "Flock", cell: (r) => r.flock, rowHeader: true },
+  { key: "flock", header: "Flock", cell: (r) => r.flock, rowHeader: true, sortValue: (r) => r.flock },
   { key: "house", header: "House", cell: (r) => r.house },
-  { key: "birds", header: "Live birds", cell: (r) => r.birds?.toLocaleString(), numeric: true },
-  { key: "mortality", header: "Mortality %", cell: (r) => r.mortality == null ? null : r.mortality.toFixed(1), numeric: true },
+  { key: "birds", header: "Live birds", cell: (r) => r.birds?.toLocaleString(), numeric: true, sortValue: (r) => r.birds },
+  { key: "mortality", header: "Mortality %", cell: (r) => r.mortality == null ? null : r.mortality.toFixed(1), numeric: true, sortValue: (r) => r.mortality },
 ];
 
 const tokens = [

@@ -6,8 +6,9 @@
  * for the drawer, the existing native <dialog className="ui-dialog"> pattern. There is no second look for the same
  * thing: a page that needs a header, an empty state, a field, a table or a drawer uses these.
  */
-import { Children, cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { NOT_KNOWN, NOT_KNOWN_LABEL, isNotKnown } from "@/lib/ds-format.mjs";
+import { ariaSort, nextSort, sortRows, type SortDirection, type SortState, type SortValue } from "@/lib/table-sort.mjs";
 
 /** Page title, one-line description and the page's main actions (kept together, with a gap between buttons). */
 export function PageHeader({ title, description, actions, level = 1 }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; level?: 1 | 2 }) {
@@ -72,6 +73,8 @@ export type Column<Row> = {
   numeric?: boolean;
   /** This column names the row (rendered as a row header for screen readers). */
   rowHeader?: boolean;
+  /** The value this column sorts by. Leave it out for a column that should not sort. */
+  sortValue?: (row: Row) => SortValue;
 };
 
 /**
@@ -83,18 +86,95 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, empty, footer, 
   caption: string; columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row, index: number) => string;
   empty?: ReactNode; footer?: ReactNode; captionHidden?: boolean;
 }) {
+  const sorting = useTableSort(rows, Object.fromEntries(columns.filter((c) => c.sortValue).map((c) => [c.key, c.sortValue!])));
   if (rows.length === 0) return <>{empty ?? <EmptyState title="Nothing recorded yet" />}</>;
   const cell = (value: ReactNode) => isNotKnown(value) ? <span title={NOT_KNOWN_LABEL}><span aria-hidden="true">{NOT_KNOWN}</span><span className="sr-only">{NOT_KNOWN_LABEL}</span></span> : value;
   return <div className="ds-table-wrap" role="region" aria-label={caption} tabIndex={0}>
     <table className="ds-table">
       <caption className={captionHidden ? "sr-only" : "ds-table-caption"}>{caption}</caption>
-      <thead><tr>{columns.map((c) => <th key={c.key} scope="col" className={c.numeric ? "num" : undefined}>{c.header}</th>)}</tr></thead>
-      <tbody>{rows.map((row, i) => <tr key={rowKey(row, i)}>{columns.map((c) => c.rowHeader
+      <thead><tr>{columns.map((c) => c.sortValue
+        ? <SortHeader key={c.key} sorting={sorting} column={c.key} numeric={c.numeric}>{c.header}</SortHeader>
+        : <th key={c.key} scope="col" className={c.numeric ? "num" : undefined}>{c.header}</th>)}</tr></thead>
+      <tbody>{sorting.rows.map((row, i) => <tr key={rowKey(row, i)}>{columns.map((c) => c.rowHeader
         ? <th key={c.key} scope="row" className={c.numeric ? "num" : undefined}>{cell(c.cell(row))}</th>
         : <td key={c.key} className={c.numeric ? "num" : undefined}>{cell(c.cell(row))}</td>)}</tr>)}</tbody>
       {footer && <tfoot>{footer}</tfoot>}
     </table>
   </div>;
+}
+
+export type TableSorting<Row> = { rows: Row[]; sort: SortState; press: (column: string, first: SortDirection) => void };
+
+/**
+ * Sorting for a table of records that are all on the page (directive §53). Rows come back in the server's order until a
+ * header is pressed; values that are not known stay at the bottom either way. Use it only when the page holds the
+ * whole list: a list the server cuts short must say so next to the table.
+ */
+export function useTableSort<Row>(rows: Row[], values: Record<string, (row: Row) => SortValue>, initial: SortState = null): TableSorting<Row> {
+  const [sort, setSort] = useState<SortState>(initial);
+  const value = sort ? values[sort.key] : undefined;
+  return {
+    rows: sort && value ? sortRows(rows, value, sort.direction) : rows,
+    sort,
+    press: (column, first) => setSort((current) => nextSort(current, column, first)),
+  };
+}
+
+/** A column header that sorts: the whole label is the button, the arrow shows the direction, aria-sort tells screen readers. */
+export function SortHeader<Row>({ sorting, column, numeric, first, children }: { sorting: TableSorting<Row>; column: string; numeric?: boolean; first?: SortDirection; children: ReactNode }) {
+  const state = ariaSort(sorting.sort, column);
+  return <th scope="col" className={numeric ? "num" : undefined} aria-sort={state}>
+    <button type="button" className="ds-sort" onClick={() => sorting.press(column, first ?? (numeric ? "desc" : "asc"))}>
+      {children}<span className="ds-sort-icon" aria-hidden="true">{state === "ascending" ? "▲" : state === "descending" ? "▼" : "↕"}</span>
+    </button>
+  </th>;
+}
+
+export type RowMenuItem = { label: string; onSelect: () => void; danger?: boolean };
+
+/**
+ * One consistent place for a row's rarely used actions (directive §53): a "More" button that opens a short list. The
+ * row's everyday action and anything safety-critical stay visible beside it. Escape or a click elsewhere closes it and
+ * focus goes back to the button. The list is fixed to the screen, so a table that scrolls sideways never cuts it off.
+ */
+export function RowMenu({ label, items }: { label: string; items: (RowMenuItem | false | null | undefined)[] }) {
+  const shown = items.filter(Boolean) as RowMenuItem[];
+  const [place, setPlace] = useState<CSSProperties | null>(null);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const list = useRef<HTMLDivElement | null>(null);
+  const id = useId();
+  const close = (refocus: boolean) => { setPlace(null); if (refocus) button.current?.focus(); };
+  useEffect(() => {
+    if (!place) return;
+    list.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const away = (e: Event) => { if (!list.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) close(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); close(true); } };
+    const moved = () => close(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("focusin", away);
+    document.addEventListener("keydown", key);
+    window.addEventListener("resize", moved);
+    window.addEventListener("scroll", moved, true);
+    return () => {
+      document.removeEventListener("mousedown", away); document.removeEventListener("focusin", away); document.removeEventListener("keydown", key);
+      window.removeEventListener("resize", moved); window.removeEventListener("scroll", moved, true);
+    };
+  }, [place]);
+  if (shown.length === 0) return null;
+  const open = () => {
+    const r = button.current!.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom > 44 * shown.length + 16;
+    setPlace({ position: "fixed", right: Math.max(8, window.innerWidth - r.right), ...(below ? { top: r.bottom + 4 } : { bottom: window.innerHeight - r.top + 4 }) });
+  };
+  return <span className="ds-row-menu">
+    <button ref={button} type="button" className="button" aria-expanded={place !== null} aria-controls={id} onClick={() => (place ? close(false) : open())}>
+      More<span className="sr-only"> actions for {label}</span><span className="ds-row-menu-caret" aria-hidden="true">▾</span>
+    </button>
+    {place && <div ref={list} id={id} className="ds-row-menu-list" style={place}>
+      {shown.map((item) => <button key={item.label} type="button" className={item.danger ? "ds-row-menu-item is-danger" : "ds-row-menu-item"}
+        onClick={() => { close(true); item.onSelect(); }}>{item.label}</button>)}
+    </div>}
+  </span>;
 }
 
 /**

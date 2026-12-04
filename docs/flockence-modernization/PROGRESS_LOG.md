@@ -5,6 +5,25 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §53b)
+**Phase:** Professional tables (§53), second slice
+**Task:** Sorting where supported; rarely used row actions in one consistent menu
+**Status:** Built; in PR #174, awaiting CI and review
+**Survey:** no farm table sorted. Three tables carried a row of buttons: Flocks (Edit, Close, Delete), Suppliers (Edit, Make inactive) and the platform's data programmes (Preview, Dry run, Open/Close). Of the long record lists, Flocks, Inventory stock, Batch profitability and Suppliers load the farm's whole list; Recent expenses is the latest 100 only (`take: 100`).
+**What was changed:**
+- `lib/table-sort.mjs` (pure): numbers numerically, words naturally ("Pen 2" before "Pen 10"), dates by time; a value that is not known always sorts last, never as 0; ties keep the server's order. Words start A to Z, figures and dates largest or newest first (FCR and use-by lowest/soonest first); pressing again reverses.
+- `components/ds`: `useTableSort` and `SortHeader` (the whole header label is a button, an arrow shows the direction, `aria-sort` on the sorted column); `DataTable` columns can take `sortValue`. `RowMenu`: a "More" button (named "More actions for <row>" for screen readers) opening a short list fixed to the screen, so a sideways-scrolling table never cuts it off; Escape or a click elsewhere closes it and focus returns to More; destructive items in red.
+- Sorting on Flocks (flock, live birds, age, harvest, target weight), Inventory stock (product, quantity, weight, lot, use-by, cost), Batch profitability (all nine columns) and Suppliers (name, kind). Rows show in the server's order until a header is pressed.
+- Flocks: Edit flock stays visible; Close flock and Delete flock (which still asks for the typed confirmation) move under More. Suppliers: Edit stays; Make inactive/active moves under More.
+**Left as they are:** Recent expenses (the latest 100 only: sorting would mislead, so it stays newest first; the full history is under Transaction history); the platform programmes row (Open/Close changes what is shared with a partner, so it stays visible beside Preview); the platform farm table (a server page for one administrator); small summary tables. On a phone the Flocks list shows as cards without headers, so it keeps the server's order there.
+**Not changed:** no record, endpoint, permission or confirmation step.
+**Verified:** `tests/table-sort.test.mjs` (8 tests); `npm test` 622/622. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** on flockence.com after a deploy: sort headers on Flocks, Inventory, Reports and Suppliers at computer width; the More menu opening near the bottom of a page, at phone width, and with a keyboard.
+**Next:** FormField as forms are touched; §55–§56 phone widths and screen readers.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §53a)
 **Phase:** Professional tables (§53), first slice
 **Task:** One table design language: one table style, scoped headers, aligned numbers, consistent dates
