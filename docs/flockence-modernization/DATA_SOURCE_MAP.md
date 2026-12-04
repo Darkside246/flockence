@@ -38,7 +38,7 @@ Classification codes from directive §10: **OBS** manually observed · **KNOWN**
 | Metric | Registered implementation | Second implementation | Effect today | Plan |
 |---|---|---|---|---|
 | Live birds | `birdBalance` via `loadFlockLedger` | `reconcileLiveBirdsFromSnapshot`, `calculateLiveBirdsAtDate` (`lib/poultry-metrics.mjs`) | can disagree when a projection row is stale; clamps negatives to 0 instead of refusing | Phase 2 (KI-01) |
-| Feed on hand | `feedStore` (`lib/feed-ledger.ts`) | `/api/procurement` inline | ignores returned feed; procurement can over-order after returns | Phase 2 (KI-02) |
+| Feed on hand | `feedStore` (`lib/feed-ledger.ts`) + `feedOnHand` | – | Phase 2b: `/api/procurement` reads the ledger; a store below zero is shown as not known, with the reason. |
 | Hen-day % | `henDayProduction` (`lib/farm-engine.mjs`) | `calculateHenDayProduction` (`lib/poultry-metrics.mjs`) | same ratio; rounding differs (2 dp vs unrounded, `toFixed(1)` on the page) | Phase 3 |
 | Interval FCR | `feedConversion` | `calculateIntervalFcr` | same weight-gain definition; one supports a losses term and rounds | Phase 3 |
 | Livability | `livabilityPercent` (`lib/flock-math.mjs`, new) | – (the inline copy in `lib/flock-cycle.ts` was replaced on this branch) | none | Done, pending CI |

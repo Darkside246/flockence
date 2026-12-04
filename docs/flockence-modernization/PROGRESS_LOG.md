@@ -40,8 +40,6 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 - New registry entry `layer.eggs_per_hen_housed`.
 **Verified:** `tests/layer-metrics.test.mjs` (2 new tests).
 
----
-
 **Date and time:** 2026-12-03 (session 3)
 **Phase:** 3c (reference provenance, KI-06)
 **Task:** Check the editions of breed and husbandry targets in code
@@ -66,8 +64,6 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Tests performed:** `npm test` 394 / 394, `tsc --noEmit` clean locally.
 **Approval required:** Yes, for merging this PR (stacked on #140); KI-14 needs an owner decision.
 
----
-
 **Date and time:** 2026-12-03 (session 1, Phase 3a)
 **Phase:** 3a
 **Task:** KI-04: one hen-day % and one FCR implementation
@@ -76,6 +72,14 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **What was changed:** `henDayProduction` and `feedConversion` (`lib/farm-engine.mjs`) also return their unrounded value (`exactPercent`, `exactFcr`); `calculateHenDayProduction` and `calculateIntervalFcr` (`lib/poultry-metrics.mjs`) keep their names and input checks but call the registry functions. Every caller (layers page, layer performance, dashboard batch summary, performance) shows the same number as before, rounded once for display. Registry duplicates cleared.
 **Verified:** `npm test` 390/390, including an equivalence test.
 **Not changed:** no schema, no data, no figure on screen.
+**Date and time:** 2026-12-03 (session 1, Phase 2b)
+**Phase:** 2b
+**Task:** KI-02: procurement feed on hand from the feed ledger
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was discovered:** the audit's KI-02 wording was partly wrong. Returns were already subtracted. The real gaps were a second store sum, a clamp to 0 that hid records that did not add up (and then suggested a reorder from "0 kg"), and a 7-day usage rate that ignored feed taken back.
+**What was changed:** `/api/procurement` reads `feedStore`; new pure `feedOnHand` in `lib/farm-engine.mjs` (registered as `feed.on_hand_for_buying`, unit-tested); on-hand and the reorder suggestion are null with a reason when the store is below zero; dashboard Procurement card shows "Not known" and the reason, badge CHECK; usage rate is net of returns.
+**Verified:** `npm test` 390/390 locally.
+**Not changed:** no schema, no data.
 **Approval required:** merging the PR.
 
 ---

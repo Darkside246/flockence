@@ -1,6 +1,6 @@
 # Formula registry
 
-Status: **Implemented, pending verification** (unit tests pass locally; CI pending). The code registry is `lib/formula-registry.mjs`; this page is generated from it (`node --input-type=module` one-liner in PROGRESS_LOG). Each entry records the fields directive §20 requires; the table shows the essentials and the full metadata is in the code. `tests/formula-registry.test.mjs` fails if an entry loses a required field, points at a missing export, cites a test file that does not exercise it, or lists a duplicate in a file that does not exist.
+Status: **Implemented, pending verification** (unit tests pass locally; CI pending). The code registry is `lib/formula-registry.mjs`; this page mirrors it (update both together). Each entry records the fields directive §20 requires; the table shows the essentials and the full metadata is in the code. `tests/formula-registry.test.mjs` fails if an entry loses a required field, points at a missing export, cites a test file that does not exercise it, or lists a duplicate in a file that does not exist.
 
 Rules (directive §20, §25): one implementation per metric; integer birds and eggs; kilograms summed in grams; round once at the end; unavailable is null/MISSING, never 0; versions bump when a definition changes, and older results keep their version.
 
@@ -18,6 +18,9 @@ Rules (directive §20, §25): one implementation per metric; integer birds and e
 | `layer.egg_mass_per_hen_day` | 1 | Egg mass per hen-day | `lib/layer-metrics.mjs` `eggMassPerHenDay` | g per hen-day | LAYER | null if any day lacks a weight sample. |  |
 | `layer.per_dozen_saleable` | 1 | Feed and feed cost per dozen saleable eggs | `lib/layer-metrics.mjs` `perDozenSaleable` | kg or minor units per dozen | LAYER | null without saleable eggs. |  |
 | `feed.store_balance` | 1 | Feed in store and feed eaten | `lib/farm-engine.mjs` `feedBalance` | kg | BROILER, LAYER | Eaten is MISSING when no leftover was weighed; partial weighing is CALCULATED_PARTIAL. | app/api/procurement/route.ts feedOnHandKg |
+| `layer.period_performance` | 1 | Hen-housed production, egg mass and feed per dozen | inline: app/api/layers/performance/route.ts (inline) | eggs per hen housed; g per hen-day; kg feed per dozen | LAYER | Blank (null) where any required day is missing. | (extract: Move into a pure module and register each indicator separately (Phase 3).) |
+| `feed.store_balance` | 1 | Feed in store and feed eaten | `lib/farm-engine.mjs` `feedBalance` | kg | BROILER, LAYER | Eaten is MISSING when no leftover was weighed; partial weighing is CALCULATED_PARTIAL. |  |
+| `feed.on_hand_for_buying` | 1 | Feed on hand for buying decisions | `lib/farm-engine.mjs` `feedOnHand` | kg | BROILER, LAYER | Null with a reason when below zero; reorder suggestion withheld. |  |
 | `feed.unit_to_kg` | 1 | Feed quantity to kilograms | `lib/farm-engine.mjs` `feedToKg` | kg | BROILER, LAYER | A bag or measure without its weight is refused with what to set. |  |
 | `feed.per_bird_day` | 1 | Feed per bird per day | `lib/farm-engine.mjs` `perBirdDay` | kg per bird-day | BROILER, LAYER | null when either side is missing or bird-days is 0. |  |
 | `feed.fcr_weight_gain` | 1 | Feed conversion ratio (weight-gain basis) | `lib/farm-engine.mjs` `feedConversion` | kg feed ÷ kg gain | BROILER | MISSING without both weighings; UNVERIFIED when no gain is shown. |  |

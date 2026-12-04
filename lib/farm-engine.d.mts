@@ -52,3 +52,4 @@ export const OUTPUT_KIND: Readonly<Record<string, "EDIBLE" | "BYPRODUCT" | "WAST
 export const POUND_KG: number;
 export function feedToKg(quantity: number | string | null, unit: string, opts?: { bagKg?: number | null; measureKg?: number | null; measureName?: string }): { ok: boolean; kg?: number; basis?: string; error?: string };
 export function kgToBags(kg: number | null, bagKg: number | null): number | null;
+export function feedOnHand(store: { boughtKg: number; issuedKg: number; returnedKg: number }): { onHandKg: number | null; problem: string | null };

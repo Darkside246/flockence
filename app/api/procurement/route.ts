@@ -3,6 +3,8 @@ import { currentUserOrResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { calculateLifecycle } from "@/lib/lifecycle";
+import { feedStore } from "@/lib/feed-ledger";
+import { feedOnHand } from "@/lib/farm-engine.mjs";
 
 export async function GET(request: Request) {
   const session = await currentUserOrResponse(request);
@@ -18,8 +20,10 @@ export async function GET(request: Request) {
   const configuredLeadDays = Number(leadTimeSetting?.value ?? 7);
   const layerLeadDays = Number.isInteger(configuredLeadDays) ? Math.max(1, Math.min(60, configuredLeadDays)) : 7;
 
-  const [purchases, usage, batches] = await Promise.all([
-    prisma.feedPurchase.findMany({ where: { farmId: currentFarmId() }, orderBy: { date: "asc" } }),
+  const [store, usage, batches] = await Promise.all([
+    // Feed in store comes from the one feed ledger (Phase 2b, KI-02): bought − put out + taken back. It is not worked out
+    // again here.
+    prisma.$transaction((tx) => feedStore(tx, currentFarmId())),
     prisma.feedUsage.findMany({ where: { batch: { farmId: currentFarmId() }, date: { gte: since } }, orderBy: { date: "asc" } }),
     prisma.batch.findMany({
       where: { farmId: currentFarmId(), status: "ACTIVE" },
@@ -31,20 +35,18 @@ export async function GET(request: Request) {
     }),
   ]);
 
-  const purchasedKg = purchases.reduce((sum, row) => sum + Number(row.bagSizeKg) * Number(row.quantityBags), 0);
-  const usedKgLast7 = usage.reduce((sum, row) => sum + Number(row.quantityKg), 0);
-  const totalUsageAgg = await prisma.feedUsage.aggregate({
-    where: { batch: { farmId: currentFarmId() } },
-    _sum: { quantityKg: true, returnedKg: true },
-  });
-  // Feed taken back to the store adds back to stock.
-  const usedKgTotal = Number(totalUsageAgg._sum.quantityKg ?? 0) - Number(totalUsageAgg._sum.returnedKg ?? 0);
-
-  const feedOnHandKg = Math.max(0, purchasedKg - usedKgTotal);
+  // Feed that left the store in the last seven days: put out less what was taken back.
+  const netKg = (row: { quantityKg: unknown; returnedKg: unknown }) => Number(row.quantityKg) - Number(row.returnedKg ?? 0);
+  const usedKgLast7 = usage.reduce((sum, row) => sum + netKg(row), 0);
+  const purchasedKg = store.boughtKg;
+  const usedKgTotal = store.issuedKg - store.returnedKg;
+  // A store below zero means the records do not add up (feed put out that was never bought through Flockence). That is
+  // not "no feed": the on-hand figure and the reorder suggestion are withheld and the reason is given.
+  const { onHandKg: feedOnHandKg, problem: onHandProblem } = feedOnHand(store);
   const avgDailyFarmUsageKg = usedKgLast7 / 7;
 
   const batchNeeds = batches.map((batch) => {
-    const batchUsage7 = usage.filter(row => row.batchId === batch.id).reduce((sum, row) => sum + Number(row.quantityKg), 0);
+    const batchUsage7 = usage.filter(row => row.batchId === batch.id).reduce((sum, row) => sum + netKg(row), 0);
     const dailyUsage = batchUsage7 / 7;
     const isLayer = batch.productionType === "LAYER" || (batch.productionType == null && batch.species.toUpperCase() === "LAYER");
     if (isLayer) {
@@ -87,7 +89,7 @@ export async function GET(request: Request) {
 
   const projectedNeedKg = batchNeeds.reduce((sum, row) => sum + (row.projectedNeedKg ?? 0), 0);
   const safetyStockKg = avgDailyFarmUsageKg * 2;
-  const reorderKg = Math.max(0, projectedNeedKg + safetyStockKg - feedOnHandKg);
+  const reorderKg = feedOnHandKg == null ? null : Math.max(0, projectedNeedKg + safetyStockKg - feedOnHandKg);
 
   return NextResponse.json({
     generatedAt: now.toISOString(),
@@ -96,15 +98,16 @@ export async function GET(request: Request) {
       usedKgTotal: Number(usedKgTotal.toFixed(2)),
       usedKgLast7: Number(usedKgLast7.toFixed(2)),
       averageDailyUsageKg: Number(avgDailyFarmUsageKg.toFixed(2)),
-      onHandEstimateKg: Number(feedOnHandKg.toFixed(2)),
+      onHandEstimateKg: feedOnHandKg == null ? null : Number(feedOnHandKg.toFixed(2)),
+      onHandProblem,
       projectedNeedToAgeTargetKg: Number(projectedNeedKg.toFixed(2)),
       safetyStockKg: Number(safetyStockKg.toFixed(2)),
-      reorderRecommendationKg: Number(reorderKg.toFixed(2)),
-      reorderRecommended: reorderKg > 0,
+      reorderRecommendationKg: reorderKg == null ? null : Number(reorderKg.toFixed(2)),
+      reorderRecommended: reorderKg == null ? null : reorderKg > 0,
     },
     batches: batchNeeds,
     notes: [
-      "Feed on hand is an estimate based on recorded purchases minus recorded usage.",
+      "Feed on hand is the feed ledger: feed bought minus feed put out plus feed taken back to the store.",
       "Broiler projected need uses recorded seven-day feed use through the expected harvest window.",
       "Layer projected need uses recorded seven-day feed use over the configured supplier lead-time window; layer flocks are not assigned a broiler slaughter date.",
       "Configure the feed_reorder_lead_days farm setting to match the supplier lead time. The default is seven days until configured.",
