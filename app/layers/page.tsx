@@ -16,6 +16,7 @@ type Batch = {
   initialChicks: number;
   status: string;
   birdCounts?: { liveCount: number; date: string }[];
+  liveBirdCount?: number | null;
   mortalityEvents?: { quantity: number }[];
 };
 type Grade = "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE" | "JUMBO" | "UNGRADED";
@@ -67,6 +68,8 @@ function isLayer(batch: Batch) {
   return batch.productionType === "LAYER" || String(batch.species || "").toUpperCase() === "LAYER";
 }
 function liveHens(batch: Batch) {
+  // The flock ledger's count from /api/batches (Phase 2a); the latest bird count row only when it is not there.
+  if (batch.liveBirdCount != null) return Math.max(0, number(batch.liveBirdCount));
   if (batch.birdCounts?.[0]) return Math.max(0, number(batch.birdCounts[0].liveCount));
   const losses = (batch.mortalityEvents || []).reduce((sum, row) => sum + number(row.quantity), 0);
   return Math.max(0, number(batch.initialChicks) - losses);

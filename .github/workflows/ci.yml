@@ -85,6 +85,8 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/feed-house-stock.db.mjs 2>&1 | tee ci-feed-house-stock.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-lifecycle.db.mjs 2>&1 | tee ci-egg-lifecycle.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/harvest-processing.db.mjs 2>&1 | tee ci-harvest-processing.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/dashboard-ledger.db.mjs 2>&1 | tee ci-dashboard-ledger.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/live-birds-everywhere.db.mjs 2>&1 | tee ci-live-birds-everywhere.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/studio.db.mjs 2>&1 | tee ci-studio.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs 2>&1 | tee ci-official.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/partner-onboarding.db.mjs 2>&1 | tee ci-partner-onboarding.log

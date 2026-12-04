@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { snapshotMovements } from "@/lib/flock-ledger";
+import { ledgerLive } from "@/lib/flock-ledger";
 import { currentFarmId } from "@/lib/operations";
-import { calendarDateInTimeZone, calculateIntervalFcr, calculateLiveBirdsAtDate, hasCompleteDailyFeedCoverage, parseCalendarDate, reconcileLiveBirdsFromSnapshot, selectDailyRepresentativeWeights } from "@/lib/poultry-metrics.mjs";
+import { calendarDateInTimeZone, calculateIntervalFcr, hasCompleteDailyFeedCoverage, parseCalendarDate, selectDailyRepresentativeWeights } from "@/lib/poultry-metrics.mjs";
 
 type BatchRow = {
   id: string;
@@ -13,9 +13,10 @@ type BatchRow = {
   expectedSlaughter: Date | null;
   targetLiveWeightKg: unknown;
   initialChicks: number;
-  birdCounts: { date: Date; liveCount: number; createdAt: Date }[];
-  mortalityEvents: { date: Date; quantity: number; createdAt: Date }[];
-  birdMovements: { type: string; quantity: number; date: Date; createdAt: Date }[];
+  placementHouse: string | null;
+  birdCounts: { date: Date; liveCount: number; createdAt: Date; note: string | null }[];
+  mortalityEvents: { date: Date; quantity: number; createdAt: Date; kind: string }[];
+  birdMovements: { type: string; quantity: number; date: Date; createdAt: Date; fromHouse: string | null; toHouse: string | null }[];
   weights: { date: Date; createdAt: Date; quantity: number; avgWeightKg: unknown; liveOrDressed: string; scope: string }[];
   feedUsage: { date: Date; quantityKg: unknown; costMinor: number }[];
   slaughterEvents: { date: Date; createdAt: Date; sentQuantity: number; slaughtered: number; condemned: number; liveWeightKg: unknown; dressedWeightKg: unknown }[];
@@ -30,42 +31,16 @@ const n = (value: unknown) => {
 const isLayer = (batch: Pick<BatchRow, "productionType" | "species">) =>
   batch.productionType === "LAYER" || (batch.productionType == null && batch.species.toUpperCase() === "LAYER");
 
-function flockMovements(batch: BatchRow) {
-  return [
-    ...batch.mortalityEvents.map((row) => ({
-      quantity: row.quantity,
-      date: row.date,
-      createdAt: row.createdAt,
-    })),
-    ...batch.slaughterEvents.map((row) => ({
-      quantity: row.sentQuantity,
-      date: row.date,
-      createdAt: row.createdAt,
-    })),
-    // Birds added, sold live, household, transfers, splits and merges (AgriData 1b), as the flock ledger counts them.
-    ...snapshotMovements(batch.birdMovements),
-  ];
-}
+// Live birds come from the flock ledger (KI-01): the same number as the dashboard and flock page, counting birds added
+// or moved and ignoring projection rows. Null, never 0, when the flock's records do not add up.
+const ledgerRows = (batch: BatchRow) => ({ deaths: batch.mortalityEvents, sent: batch.slaughterEvents, moves: batch.birdMovements, counts: batch.birdCounts });
 
 function liveBirds(batch: BatchRow, asOfDate: Date) {
-  return reconcileLiveBirdsFromSnapshot(
-    batch.initialChicks,
-    batch.birdCounts[0] ?? null,
-    flockMovements(batch),
-    asOfDate,
-  ) ?? 0;
+  return ledgerLive(batch, ledgerRows(batch), asOfDate);
 }
 
 function liveBirdsAt(batch: BatchRow, date: Date) {
-  const snapshot = batch.birdCounts
-    .filter((row) => row.date.getTime() <= date.getTime())
-    .sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
-  return calculateLiveBirdsAtDate(
-    batch.initialChicks,
-    snapshot,
-    flockMovements(batch),
-    date,
-  );
+  return ledgerLive(batch, ledgerRows(batch), date);
 }
 
 function mortality(batch: BatchRow) {
@@ -159,7 +134,7 @@ export async function getPoultryPerformance(farmId = currentFarmId(), date = new
     include: {
       birdCounts: { where: { date: { lte: end } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }] },
       mortalityEvents: { orderBy: { date: "desc" } },
-      birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true } },
+      birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } },
       weights: { where: { date: { gte: feedCoverageStart, lte: end } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 200 },
       feedUsage: { where: { date: { gte: feedCoverageStart, lte: end } }, orderBy: { date: "asc" } },
       slaughterEvents: { orderBy: { date: "desc" } },
@@ -225,8 +200,10 @@ export async function getPoultryPerformance(farmId = currentFarmId(), date = new
     farm: {
       activeBroilerFlocks: broilers.length,
       activeLayerFlocks: layers.length,
-      liveBroilers: broilers.reduce((sum, row) => sum + row.liveBirds, 0),
-      liveLayerHens: layers.reduce((sum, row) => sum + row.liveHens, 0),
+      // Flocks whose records do not add up are left out of the totals and named, never counted as 0.
+      liveBroilers: broilers.reduce((sum, row) => sum + (row.liveBirds ?? 0), 0),
+      liveLayerHens: layers.reduce((sum, row) => sum + (row.liveHens ?? 0), 0),
+      liveBirdsUnavailable: [...broilers.filter((row) => row.liveBirds == null), ...layers.filter((row) => row.liveHens == null)].map((row) => row.name),
     },
     broilers,
     layers,

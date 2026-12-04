@@ -1,8 +1,9 @@
 import { prisma } from "./prisma";
-import { snapshotMovements } from "@/lib/flock-ledger";
+import { ledgerBalance, ledgerLive } from "@/lib/flock-ledger";
 import { DEFAULT_FARM_ID, currentFarmId, currentFarmIdOrNull } from "./farm-scope";
 import { alerts, farmScore } from "./insights";
-import { calculateIntervalFcr, calculateLiveBirdsAtDate, hasCompleteDailyFeedCoverage, reconcileLiveBirdsFromSnapshot, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
+import { calculateIntervalFcr, calendarDateInTimeZone, hasCompleteDailyFeedCoverage, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
+import { feedStore } from "./feed-ledger";
 
 export function money(minor: number) { return new Intl.NumberFormat("en-BB", { style: "currency", currency: "BBD" }).format(minor / 100); }
 export function daysBetween(start: Date, end = new Date()) {
@@ -29,8 +30,11 @@ export async function dashboardData() {
   const farmId = currentFarmId();
   // Totals are summed by the database instead of loading every feed entry, death and purchase of every flock ever kept
   // (that grew with each year of records). Same figures as before.
-  const [batches, mortalityByBatch, feedUseByBatch, feedBought, bedding, slaughterByBatch, batchExpenseByBatch, farmExpenses, salesSum, transport, inventory, household] = await Promise.all([
-    prisma.batch.findMany({ where: { farmId }, select: { id: true, name: true, status: true, productionType: true, species: true, initialChicks: true, chickCostMinor: true, expectedSlaughter: true } }),
+  // Farm calendar date for "eggs collected today" (same rule as the daily round); collections are stored at UTC midnight.
+  const todayText = calendarDateInTimeZone(new Date());
+  const today = todayText ? new Date(todayText + "T00:00:00.000Z") : null;
+  const [batches, mortalityByBatch, feedUseByBatch, feedBought, bedding, slaughterByBatch, batchExpenseByBatch, farmExpenses, salesSum, transport, inventory, household, store, eggsTodaySum] = await Promise.all([
+    prisma.batch.findMany({ where: { farmId }, select: { id: true, name: true, status: true, productionType: true, species: true, initialChicks: true, chickCostMinor: true, expectedSlaughter: true, placementHouse: true } }),
     prisma.mortalityEvent.groupBy({ by: ["batchId"], where: { batch: { farmId } }, _sum: { quantity: true } }),
     prisma.feedUsage.groupBy({ by: ["batchId"], where: { batch: { farmId } }, _sum: { costMinor: true }, _count: { _all: true } }),
     prisma.feedPurchase.findMany({ where: { farmId, batchId: { not: null } }, select: { batchId: true, quantityBags: true, unitCostMinor: true } }),
@@ -42,6 +46,9 @@ export async function dashboardData() {
     prisma.transportationExpense.findMany({ where: { farmId }, select: { actualCashMinor: true, economicMinor: true } }),
     prisma.inventoryItem.findMany({ where: { product: { farmId }, status: { in: ["AVAILABLE", "RESERVED"] } }, select: { sellingPriceMinor: true, quantity: true, costBasisMinor: true } }),
     prisma.householdConsumption.aggregate({ where: { batch: { farmId } }, _sum: { estimatedValueMinor: true } }),
+    // Feed in store from the feed ledger (one formula, lib/feed-ledger.ts); unavailable is shown as not known, never 0.
+    feedStore(prisma as unknown as Parameters<typeof feedStore>[0], farmId).catch(() => null),
+    today ? prisma.eggCollection.aggregate({ where: { farmId, date: today }, _sum: { totalEggs: true, saleableEggs: true }, _count: { _all: true } }) : Promise.resolve(null),
   ]);
   const by = <T extends { batchId: string | null }>(rows: T[], pick: (r: T) => number) => {
     const m = new Map<string, number>();
@@ -58,23 +65,29 @@ export async function dashboardData() {
 
   const active = batches.filter(batch => batch.status === "ACTIVE");
   const activeIds = active.map(b => b.id);
-  // live birds only for the flocks still on the farm
-  const [snapshots, activeDeaths, activeSent, activeMoves] = activeIds.length ? await Promise.all([
-    prisma.birdCount.findMany({ where: { batchId: { in: activeIds }, date: { lte: new Date() } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], distinct: ["batchId"] }),
-    prisma.mortalityEvent.findMany({ where: { batchId: { in: activeIds } }, select: { batchId: true, quantity: true, date: true, createdAt: true } }),
-    prisma.slaughterEvent.findMany({ where: { batchId: { in: activeIds } }, select: { batchId: true, sentQuantity: true, date: true, createdAt: true } }),
-    // Birds added, sold live, household, transfers, splits and merges (AgriData 1b), as the flock ledger counts them.
-    prisma.birdMovement.findMany({ where: { batchId: { in: activeIds }, voidedAt: null }, select: { batchId: true, type: true, quantity: true, date: true, createdAt: true } }),
+  // Live birds only for the flocks still on the farm, worked out exactly as the flock ledger does (ledgerBalance):
+  // events from the records, real head counts as observations, projections ignored, negatives refused. Rows are loaded
+  // in bulk (one query per table, not per flock). A flock whose records do not add up is not counted as zero: it is
+  // left out of the total and reported in liveBirdsUnavailable so the page can say the total is incomplete.
+  const now = new Date();
+  const [activeDeaths, activeSent, activeMoves, activeCounts] = activeIds.length ? await Promise.all([
+    prisma.mortalityEvent.findMany({ where: { batchId: { in: activeIds }, date: { lte: now } }, select: { batchId: true, quantity: true, kind: true, date: true, createdAt: true } }),
+    prisma.slaughterEvent.findMany({ where: { batchId: { in: activeIds }, date: { lte: now } }, select: { batchId: true, sentQuantity: true, date: true, createdAt: true } }),
+    prisma.birdMovement.findMany({ where: { batchId: { in: activeIds }, voidedAt: null, date: { lte: now } }, select: { batchId: true, type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } }),
+    prisma.birdCount.findMany({ where: { batchId: { in: activeIds }, date: { lte: now } }, select: { batchId: true, liveCount: true, date: true, createdAt: true, note: true } }),
   ]) : [[], [], [], []];
-  const liveCount = (batch: typeof batches[number]) => reconcileLiveBirdsFromSnapshot(
-    batch.initialChicks,
-    snapshots.find(s => s.batchId === batch.id) ?? null,
-    [
-      ...activeDeaths.filter(e => e.batchId === batch.id).map(event => ({ quantity: event.quantity, date: event.date, createdAt: event.createdAt })),
-      ...activeSent.filter(e => e.batchId === batch.id).map(event => ({ quantity: event.sentQuantity, date: event.date, createdAt: event.createdAt })),
-      ...snapshotMovements(activeMoves.filter(m => m.batchId === batch.id)),
-    ],
-  ) ?? 0;
+  const group = <T extends { batchId: string }>(rows: T[]) => {
+    const m = new Map<string, T[]>();
+    for (const r of rows) m.set(r.batchId, [...(m.get(r.batchId) ?? []), r]);
+    return m;
+  };
+  const [deathsOf, sentOf, movesOf, countsOf] = [group(activeDeaths), group(activeSent), group(activeMoves), group(activeCounts)];
+  const liveByBatch = new Map(active.map(batch => {
+    const balance = ledgerBalance(batch, { deaths: deathsOf.get(batch.id) ?? [], sent: sentOf.get(batch.id) ?? [], moves: movesOf.get(batch.id) ?? [], counts: countsOf.get(batch.id) ?? [] }, now);
+    return [batch.id, balance.ok && Number.isSafeInteger(balance.live) ? (balance.live as number) : null] as const;
+  }));
+  const liveCount = (batch: typeof batches[number]) => liveByBatch.get(batch.id) ?? 0;
+  const liveBirdsUnavailable = active.filter(batch => liveByBatch.get(batch.id) == null).map(batch => batch.name);
   const isLayer = (batch: typeof batches[number]) =>
     batch.productionType === "LAYER" || (batch.productionType == null && batch.species.toUpperCase() === "LAYER");
   const liveBroilerBirds = active.filter(batch => !isLayer(batch)).reduce((sum, batch) => sum + liveCount(batch), 0);
@@ -100,20 +113,19 @@ export async function dashboardData() {
   const mortalityRate = initial ? totalMortality / initial : 0;
   const score = farmScore({ mortalityRate, margin, inventoryTurnover: salesTotal ? Math.min(1, salesTotal / Math.max(1, inventoryValue + salesTotal)) : 0, expenseControl: economicCosts ? Math.max(0, Math.min(1, salesTotal / economicCosts)) : 0, consistency: batches.length ? Math.min(1, batches.filter(b => b.status !== "PLANNED").length / batches.length) : 0 });
   const alertRows = batches.map(b => ({ name: b.name, status: b.status, expectedSlaughter: b.expectedSlaughter, initialChicks: b.initialChicks, mortality: deaths.get(b.id) ?? 0 }));
-  return { liveBirds, liveBroilerBirds, liveLayerBirds, activeBroilerFlocks, activeLayerFlocks, activeBatches: active.length, mortalityCount: totalMortality, mortalityRate: initial ? mortalityRate : null, salesTotal, cashCollected, expenseTotal: economicCosts, inventoryValue, householdValue, economicProfit, farmScore: score, alerts: alerts(alertRows) };
+  return { liveBirds, liveBirdsUnavailable, liveBroilerBirds, liveLayerBirds, activeBroilerFlocks, activeLayerFlocks, activeBatches: active.length, mortalityCount: totalMortality, mortalityRate: initial ? mortalityRate : null, salesTotal, cashCollected, expenseTotal: economicCosts, inventoryValue, householdValue, economicProfit, farmScore: score, alerts: alerts(alertRows),
+    feedInStoreKg: store ? store.inStoreKg : null,
+    eggsToday: eggsTodaySum && eggsTodaySum._count._all > 0 ? { total: eggsTodaySum._sum.totalEggs ?? 0, saleable: eggsTodaySum._sum.saleableEggs ?? 0, collections: eggsTodaySum._count._all } : null };
 }
 
 export async function batchSummary(id: string) {
   const batch = await prisma.batch.findUnique({ where: { id }, include: { birdCounts: true, birdMovements: true, mortalityEvents: true, feedPurchases: true, feedUsage: true, beddingPurchases: true, expenses: true, slaughterEvents: true, weights: true, sales: true, householdUses: true, processingOutputs: true } });
   if (!batch) return null;
   const mortality = batch.mortalityEvents.reduce((s, x) => s + x.quantity, 0);
-  const latestSnapshot = [...batch.birdCounts].filter(row => row.date <= new Date()).sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
-  const movements = [
-    ...batch.mortalityEvents.map(event => ({ quantity: event.quantity, date: event.date, createdAt: event.createdAt })),
-    ...batch.slaughterEvents.map(event => ({ quantity: event.sentQuantity, date: event.date, createdAt: event.createdAt })),
-    ...snapshotMovements(batch.birdMovements.filter(m => m.voidedAt === null)),
-  ];
-  const survival = reconcileLiveBirdsFromSnapshot(batch.initialChicks, latestSnapshot, movements) ?? 0;
+  // Live birds from the flock ledger (KI-01), the same number as the dashboard and flock page. Null, not 0, when the
+  // flock's records do not add up; the reports page then says so.
+  const ledgerRows = { deaths: batch.mortalityEvents, sent: batch.slaughterEvents, moves: batch.birdMovements.filter(m => m.voidedAt === null), counts: batch.birdCounts };
+  const survival = ledgerLive(batch, ledgerRows, new Date());
   const feedPurchase = batch.feedPurchases.reduce((s, x) => s + Number(x.quantityBags) * x.unitCostMinor, 0); const feedUsage = batch.feedUsage.reduce((s, x) => s + x.costMinor, 0); const feedCost = feedUsage || feedPurchase;
   const bedding = batch.beddingPurchases.reduce((s, x) => s + Number(x.quantity) * x.unitCostMinor, 0); const expenses = batch.expenses.reduce((s, x) => s + x.amountMinor, 0); const slaughter = batch.slaughterEvents.reduce((s, x) => s + x.slaughterCostMinor, 0);
   const revenue = batch.sales.reduce((s, x) => s + x.totalMinor, 0); const householdValue = batch.householdUses.reduce((s, x) => s + x.estimatedValueMinor, 0); const totalCost = batch.initialChicks * batch.chickCostMinor + feedCost + bedding + expenses + slaughter;
@@ -124,12 +136,7 @@ export async function batchSummary(id: string) {
   const adgKgPerDay = firstWeight && latestWeight && weightDays > 0 ? (Number(latestWeight.avgWeightKg) - Number(firstWeight.avgWeightKg)) / weightDays : null;
   const lifecycleAnchor = batch.hatchDate ?? batch.purchaseDate ?? batch.startDate;
   const baselineDays = firstWeight ? daysBetween(lifecycleAnchor, firstWeight.date) : 999;
-  const liveBirdsAt = (date: Date) => {
-    const snapshot = batch.birdCounts
-      .filter(row => row.date.getTime() <= date.getTime())
-      .sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
-    return calculateLiveBirdsAtDate(batch.initialChicks, snapshot, movements, date);
-  };
+  const liveBirdsAt = (date: Date) => ledgerLive(batch, ledgerRows, date);
   const baselineSupported = !isLayerBatch && firstWeight && latestWeight &&
     firstWeight.quantity > 0 && latestWeight.quantity > 0 &&
     weightDays > 0 && baselineDays <= 2;

@@ -2,7 +2,7 @@
 export const DASHBOARD_SECTIONS: { id: string; label: string; hint: string }[] = [
   { id: "briefing", label: "Today on your farm", hint: "Plain-language summary: ages, losses, feed, checks not yet done" },
   { id: "hero", label: "Welcome banner and quick buttons", hint: "Greeting, photo and the main record buttons" },
-  { id: "kpis", label: "Key figures", hint: "Live birds, flocks, mortality, profit" },
+  { id: "kpis", label: "Key figures", hint: "Four to six figures: live birds, eggs today, feed in store, mortality, profit" },
   { id: "cameras", label: "Cameras and pen sensors", hint: "Camera tiles and live pen readings" },
   { id: "environment", label: "Today's house conditions", hint: "Temperature, humidity, ammonia, feed and water from today's checks" },
   { id: "production", label: "Production", hint: "Broiler and layer panels" },

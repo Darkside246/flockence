@@ -2,49 +2,39 @@ import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
-import { rebuildBirdProjections, snapshotMovements } from "@/lib/flock-ledger";
+import { ledgerBalance, loadFlockLedger, rebuildBirdProjections } from "@/lib/flock-ledger";
 import { reservedLiveBirds } from "@/lib/ledger-gaps";
 import { lockFlockOperations } from "@/lib/poultry-lock";
-import { isCalendarDateNotFuture, parseCalendarDate, reconcileLiveBirdsFromSnapshot } from "@/lib/poultry-metrics.mjs";
+import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
 
 export async function GET(request: Request) {
   const session = await currentUserOrResponse(request);
   if (session.response) return session.response;
   await ensureFarm();
+  const now = new Date();
   const batches = await prisma.batch.findMany({
     where: { farmId: currentFarmId() },
     orderBy: { startDate: "desc" },
     include: {
-      birdCounts: { where: { date: { lte: new Date() } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 1 },
+      birdCounts: { where: { date: { lte: now } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], select: { id: true, liveCount: true, date: true, createdAt: true, note: true } },
       mortalityEvents: true,
       slaughterEvents: true,
-      birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true } },
+      birdMovements: { where: { voidedAt: null }, select: { type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } },
       layerStageEvents: { orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 100 },
     },
   });
   // Live birds from the whole bird ledger (losses, slaughter, live sales, household, transfers, splits), and the birds
   // promised on open live-bird orders, which stay in the flock until collected or delivered.
   const reserved = await reservedLiveBirds(batches.map((b) => b.id));
-  return NextResponse.json(batches.map(({ birdMovements, ...batch }) => {
-    const live = reconcileLiveBirdsFromSnapshot(
-      batch.initialChicks,
-      batch.birdCounts[0] ?? null,
-      [
-        ...batch.mortalityEvents.map((event) => ({
-          quantity: event.quantity,
-          date: event.date,
-          createdAt: event.createdAt,
-        })),
-        ...batch.slaughterEvents.map((event) => ({
-          quantity: event.sentQuantity,
-          date: event.date,
-          createdAt: event.createdAt,
-        })),
-        ...snapshotMovements(birdMovements),
-      ],
-    ) ?? 0;
+  // Live birds are worked out exactly as the flock ledger does (ledgerBalance, Phase 2a): projections are ignored and a
+  // flock whose records do not add up gets liveBirdCount null with the reason, never a silent 0. birdCounts keeps its
+  // old shape (the latest row only) for pages that read it.
+  return NextResponse.json(batches.map(({ birdMovements, birdCounts, ...batch }) => {
+    const balance = ledgerBalance(batch, { deaths: batch.mortalityEvents, sent: batch.slaughterEvents, moves: birdMovements, counts: birdCounts }, now);
+    const counted = balance.ok && Number.isSafeInteger(balance.live) ? (balance.live as number) : null;
+    const live = counted ?? 0;
     const reservedBirds = Math.min(reserved[batch.id] ?? 0, live);
-    return { ...batch, liveBirdCount: live, reservedBirds, availableBirds: live - reservedBirds };
+    return { ...batch, birdCounts: birdCounts.slice(0, 1), liveBirdCount: counted, liveBirdCountError: counted == null ? balance.error ?? "The flock's records do not add up." : null, reservedBirds, availableBirds: live - reservedBirds };
   }));
 }
 
@@ -236,15 +226,12 @@ export async function PATCH(request: Request) {
   if (!id) return NextResponse.json({error:"Choose a flock."},{status:400});
   const result = await prisma.$transaction(async tx => {
     await lockFlockOperations(tx,[id]);
-    const flock = await tx.batch.findFirst({where:{id,farmId:currentFarmId()},include:{
-      birdCounts:{where:{date:{lte:new Date()}},orderBy:[{date:"desc"},{createdAt:"desc"}],take:1},
-      mortalityEvents:true,slaughterEvents:true,
-    }});
+    const flock = await tx.batch.findFirst({where:{id,farmId:currentFarmId()},select:{id:true,status:true,productionType:true,species:true}});
     if (!flock) return 404;
     if (flock.status === "CLOSED") return 200;
-    const count=reconcileLiveBirdsFromSnapshot(flock.initialChicks,flock.birdCounts[0] ?? null,[
-      ...flock.mortalityEvents.map(e=>({date:e.date,createdAt:e.createdAt,quantity:e.quantity})),
-      ...flock.slaughterEvents.map(e=>({date:e.date,createdAt:e.createdAt,quantity:e.sentQuantity}))]);
+    // Empty by the flock ledger (Phase 2a): every loss, slaughter and bird movement, not only deaths and slaughter.
+    const ledger=await loadFlockLedger(tx,id,new Date());
+    const count=ledger?.balance.ok ? ledger.balance.live : null;
     if (flock.productionType === "LAYER" || flock.species === "LAYER" || flock.status !== "ACTIVE" || count !== 0) return 409;
     await tx.batch.update({where:{id},data:{status:"CLOSED"}});
     return 200;

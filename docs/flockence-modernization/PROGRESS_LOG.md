@@ -189,6 +189,47 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Not changed:** no data or routes. The other pages move over one at a time in later slices.
 **Verified:** `tests/ds-components.test.mjs` (6 tests); `npm test` 395/395; `npx tsc --noEmit` clean.
 **Still to check:** the Farm data page on flockence.com after a deploy.
+**Date and time:** 2026-12-03 (session 3, Phase 8a)
+**Phase:** 8
+**Task:** Farm overview in the §40 order (directive §40, Phase 8)
+**Status:** Built; awaiting CI and review (PR stacked on #149)
+**What was changed:**
+- `lib/overview-layout.mjs` sets the §40 order: the heading and quick actions, then the key figures, then **Needs attention** (alerts, action queue, today on your farm, daily round), **Production** (broilers and layers apart), **Active flocks** (flock lifecycle), and **Farm details** in groups: house and weather, feed and money, farm work, cameras and sensors, records at a glance.
+- Every section the owner can show or hide is still on the page; a test checks this. Owner dashboard choices are unchanged.
+- Key figures are 4–6 cards chosen by what the farm keeps. Layer cards appear only with layer flocks.
+  - New: **eggs collected today** (from today's egg collections) and **feed in store** (from the feed ledger, `feedStore`).
+  - A figure that is not known shows "—", never 0. Flocks whose records do not add up are named as not counted.
+  - The composite "Operations score" and "Active flocks" are no longer headline cards. The score moves to "Recorded figures in detail"; the flock counts sit under the live-bird cards.
+- Each tier has an `h2` heading, and each card links to the page behind it.
+**Not changed:** no schema, routes or formulas. Withdrawal-hold and welfare warnings are untouched.
+**Verified:** `tests/overview-layout.test.mjs` (7 tests); `npm test` 396/396; `npx tsc --noEmit` clean.
+**Still to check:** the overview on flockence.com after a deploy, on a phone and on a desktop (the §40 completion gate).
+**Merge note:** #143 changes `feedStore` to add the feed still in the houses. After both merge, the card can show the farm total (`farmTotalKg`).
+**Approval required:** merging the PR.
+
+**Date and time:** 2026-12-03 (session 3)
+**Phase:** 2a-2 (live birds everywhere through the ledger)
+**Task:** Close KI-01: the last five places that worked out live birds from the latest bird count row
+**Status:** Implemented, pending verification (CI)
+**What was discovered:** `/api/mortality` refused a correct loss on a flock that had birds added after placement: it checked against the birds first placed and against a possibly stale projection row. `/api/weights` had the same projection problem. Reports, the performance summary and Farm Vision showed 0 live birds when a flock's records did not add up.
+**What was changed:**
+- `lib/flock-ledger.ts`: `ledgerLive`, which returns the ledger's live birds from rows already loaded, or null.
+- `/api/mortality` POST: checks the loss against the ledger on the entry date. It no longer uses the initial-count-only check; the after-save ledger check still refuses anything that would leave a later day below zero.
+- `/api/weights` POST: the live-weight check uses the ledger on that date.
+- `batchSummary` (reports), `lib/poultry-performance.ts` and `lib/vision-context.ts` use `ledgerLive`. Unknown shows as "not known (check the flock's records)", is left out of totals, and is named in `liveBirdsUnavailable`.
+- Formula registry: the live-population duplicate is removed. DATA_SOURCE_MAP and KNOWN_ISSUES are updated, and KI-01 is closed.
+- New `tests/live-birds-everywhere.db.mjs`, added to CI.
+**Existing functionality preserved:** same routes, same validation messages; the old snapshot helpers stay in `lib/poultry-metrics.mjs` for their own tests and are no longer called by the app.
+**Tests performed:** `npm test` 389 / 389, `tsc --noEmit` clean locally; DB test in CI.
+**Approval required:** Yes, for merging this PR (stacked on #138).
+
+**Date and time:** 2026-12-03 (session 1, Phase 2a)
+**Phase:** 2a
+**Task:** KI-01, first slice: dashboard and flock list live birds from the flock ledger
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was discovered:** the dashboard started from the latest `BirdCount` row, including "Calculated after" projections, and clamped negatives to 0, so it could differ from the flock page.
+**What was changed:** `lib/flock-ledger.ts ledgerBalance()` is now the one calculation behind `loadFlockLedger`; `lib/operations.ts dashboardData` loads the rows in bulk (one query per table) and calls it per active flock. A flock whose records do not add up is left out of the total and named in `liveBirdsUnavailable` (shown in the dashboard's detail table) instead of being counted as zero. `/api/batches` uses the same function; a flock that does not add up returns `liveBirdCount: null` with `liveBirdCountError`, and the Flocks page shows "Check records" with the reason instead of a guessed count (previously it fell back to placed minus deaths). The layer page's hen fallback now prefers the ledger count. Closing a broiler flock now checks it is empty by the flock ledger (it used to ignore bird movements). New DB test `tests/dashboard-ledger.db.mjs`, added to CI.
+**Not changed:** no schema, no data. Other KI-01 call sites stay for later slices.
 **Approval required:** merging the PR.
 
 ---

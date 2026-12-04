@@ -25,7 +25,11 @@ html[data-theme="crystal"] .shell .dash .cx-hero-chips { margin-top: var(--space
 html[data-theme="crystal"] .shell .dash .cx-hero-title { font-size: 26px; }
 
 /* ---------- KPI strip ---------- */
-html[data-theme] .shell .dash .cx-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+/* Four to six cards, chosen by what the farm keeps (lib/overview-layout.mjs), so the strip fits the count. */
+html[data-theme] .shell .dash .cx-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin: 0; }
+html[data-theme] .shell .dash a.cx-kpi { color: inherit; text-decoration: none; }
+html[data-theme] .shell .dash a.cx-kpi:hover .metric-label { text-decoration: underline; }
+html[data-theme] .shell .dash a.cx-kpi:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-accent)); outline-offset: 2px; }
 html[data-theme] .shell .dash .cx-kpi { min-height: 0; gap: 2px; padding: var(--space-3) !important; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: center; }
 html[data-theme] .shell .dash .cx-kpi .cx-kpi-icon { position: static; grid-row: span 2; width: 28px; height: 28px; margin: 0; }
 html[data-theme] .shell .dash .cx-kpi > :is(.metric-label, .metric-value) { grid-column: 2; }
@@ -35,6 +39,14 @@ html[data-theme] .shell .dash .cx-kpi .metric-value { font-size: var(--text-xl);
 html[data-theme] .shell .dash .cx-kpi .cx-foot { grid-column: 1 / -1; font-size: 11px; margin-top: 2px; }
 
 /* ---------- two-column grid of sections ---------- */
+/* §40 tiers: needs attention, production, active flocks, farm details (grouped). */
+.dash-tier { display: grid; gap: var(--space-3); margin: 0; min-width: 0; }
+.dash-tier + .dash-tier { margin-top: var(--space-2); }
+.dash-tier-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.dash-tier-head h2 { margin: 0; font-size: var(--text-lg); line-height: 1.25; }
+.dash-tier-head p { margin: 0; font-size: var(--text-sm); color: var(--ds-muted, inherit); }
+.dash-group { display: grid; gap: var(--space-2); min-width: 0; }
+.dash-group-head { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 600; letter-spacing: .02em; color: var(--ds-muted, inherit); }
 .dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 .dash-grid > * { margin: 0; min-width: 0; }
 .dash-wide { grid-column: 1 / -1; }
@@ -99,7 +111,6 @@ html[data-theme] .shell .dash .cx-kpi .cx-foot { grid-column: 1 / -1; font-size:
 .dash-advanced .hero-kicker { margin: 0; }
 
 @media (max-width: 1280px) {
-  html[data-theme] .shell .dash .cx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dash-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dash .quick-hub { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

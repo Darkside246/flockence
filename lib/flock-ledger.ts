@@ -27,13 +27,30 @@ export async function loadFlockLedger(tx: Tx, batchId: string, asOf?: Date) {
     tx.birdMovement.findMany({ where: { batchId, voidedAt: null, ...(until ? { date: until } : {}) }, select: { id: true, type: true, quantity: true, date: true, createdAt: true, fromHouse: true, toHouse: true } }),
     tx.birdCount.findMany({ where: { batchId, ...(until ? { date: until } : {}) }, select: { liveCount: true, date: true, createdAt: true, note: true } }),
   ]);
-  const events = toBirdEvents(deaths, sent, moves);
-  const headCounts = counts.filter(c => isObservation(c.note)).map(c => ({ count: c.liveCount, date: c.date, createdAt: c.createdAt }));
-  const balance = birdBalance({ initialBirds: batch.initialChicks, events, headCounts, asOf, placementHouse: batch.placementHouse });
+  const balance = ledgerBalance(batch, { deaths, sent, moves, counts }, asOf);
   // Birds that ever joined this flock: added, moved in from a split or merge, or received from another farm. Birds the
   // processor sent back were already counted when they left.
   const added = moves.filter(m => m.type === "ADDITION" || m.type === "LINEAGE_IN" || m.type === "FARM_TRANSFER_IN").reduce((s, m) => s + m.quantity, 0);
   return { batch, balance, everInFlock: batch.initialChicks + added };
+}
+
+type Count = { liveCount: number; date: Date; createdAt: Date; note: string | null };
+
+/**
+ * The flock's bird balance from rows already loaded: the one calculation behind loadFlockLedger. Pages that load many
+ * flocks at once (the dashboard) fetch the rows in bulk and call this per flock, so they show the same number as the
+ * flock ledger without a query per flock. Projection rows ("Calculated after") are ignored, as in the ledger.
+ */
+export function ledgerBalance(batch: { initialChicks: number; placementHouse: string | null }, rows: { deaths: Death[]; sent: Sent[]; moves: Move[]; counts: Count[] }, asOf?: Date) {
+  const events = toBirdEvents(rows.deaths, rows.sent, rows.moves);
+  const headCounts = rows.counts.filter(c => isObservation(c.note)).map(c => ({ count: c.liveCount, date: c.date, createdAt: c.createdAt }));
+  return birdBalance({ initialBirds: batch.initialChicks, events, headCounts, asOf, placementHouse: batch.placementHouse });
+}
+
+/** Live birds from rows already loaded, or null when the flock's records do not add up (never 0 in its place). */
+export function ledgerLive(batch: { initialChicks: number; placementHouse: string | null }, rows: { deaths: Death[]; sent: Sent[]; moves: Move[]; counts: Count[] }, asOf?: Date): number | null {
+  const balance = ledgerBalance(batch, rows, asOf);
+  return balance.ok && typeof balance.live === "number" ? balance.live : null;
 }
 
 type Death = { quantity: number; kind: string; date: Date; createdAt: Date };

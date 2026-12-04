@@ -4,7 +4,8 @@ import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-
 import { prisma } from "@/lib/prisma";
 import { ensureFarm, currentFarmId } from "@/lib/operations";
 import { lockFlockOperations } from "@/lib/poultry-lock";
-import { calculateLiveBirdsAtDate, isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
+import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
+import { loadFlockLedger } from "@/lib/flock-ledger";
 import { penRecordDenied } from "@/lib/pen-access";
 
 class OfflineWeightConflict extends Error {}
@@ -95,29 +96,11 @@ export async function POST(request: Request) {
       }
       await lockFlockOperations(tx, [batch.id]);
 
-      const [snapshot, deaths, dispatches] = await Promise.all([
-        tx.birdCount.findFirst({
-          where: { batchId: batch.id, date: { lte: date } },
-          orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        }),
-        tx.mortalityEvent.findMany({
-          where: { batchId: batch.id, date: { lte: date } },
-          select: { quantity: true, date: true, createdAt: true },
-        }),
-        tx.slaughterEvent.findMany({
-          where: { batchId: batch.id, date: { lte: date } },
-          select: { sentQuantity: true, slaughtered: true, date: true, createdAt: true },
-        }),
-      ]);
-      const liveBirdsOnDate = calculateLiveBirdsAtDate(
-        batch.initialChicks,
-        snapshot,
-        [
-          ...deaths.map((row) => ({ quantity: row.quantity, date: row.date, createdAt: row.createdAt })),
-          ...dispatches.map((row) => ({ quantity: row.sentQuantity, date: row.date, createdAt: row.createdAt })),
-        ],
-        date,
-      );
+      // Live birds on that date from the flock ledger (KI-01): counts birds added after placement and ignores
+      // projection rows. A flock whose records do not add up gives no number, so a live weight is refused below.
+      const ledger = await loadFlockLedger(tx, batch.id, date);
+      const liveBirdsOnDate = ledger?.balance.ok ? ledger.balance.live : null;
+      const dispatches = await tx.slaughterEvent.findMany({ where: { batchId: batch.id, date: { lte: date } }, select: { slaughtered: true } });
       const slaughteredBirdsOnDate = dispatches.reduce((sum, row) => sum + row.slaughtered, 0);
       if (liveOrDressed === "LIVE" && (liveBirdsOnDate == null || quantity > liveBirdsOnDate)) {
         throw new Error("Birds weighed cannot exceed the reconciled live bird count for that date.");
