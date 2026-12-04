@@ -5,6 +5,22 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §51a)
+**Phase:** Shell and sign-in (§35, §51), on the integration branch
+**Task:** Even quick-action buttons on the overview; split-screen sign-in on every auth page
+**Status:** Built; awaiting CI and review (branch on `integration/modernization-2026-12-04`)
+**What was changed:**
+- Overview quick actions (owner's request, 4 Dec): one grid of equal columns, 2 on a phone, 3 when the banner is 500 px or wider, 6 at 940 px or wider. The columns follow the banner's width (a container query), so the sidebar and photo strip are allowed for. Six actions divide evenly at each size. A longer label ("Record mortality") wraps inside its button; buttons in a row are the same height.
+- `components/auth-form.tsx` `Shell`, used by sign-in, sign-up, password reset, team invitation and partner pages: full-height split screen. Left 54 %, the owner's `hen-dusk.jpg` if present, else the licensed `hen-chicks.jpg` (CREDITS.md), under a dark-green overlay, with the brand mark and "One farm. One connected intelligence." Right 46 %, the form on warm white (the theme's background in other themes), 420 px wide. Under 860 px the photo is a 132 px band with the brand, and the fields come first.
+- `PasswordField`: Show/Hide toggle (`aria-pressed`, labelled) on the sign-in password. Same input name, type and autocomplete, so password managers still work.
+- Sign in is a full-width button.
+**Not changed:** sign-in, captcha, two-factor, Oriya sign-in, the cookie check (`confirmSignedIn`) and every API. No new account options. The crystal theme keeps its own card.
+**Verified:** `tests/split-auth-and-hero-actions.test.mjs` (3 tests); `npm test` 540/540; `npx tsc --noEmit` clean; `next build` succeeds; screenshots at 1440, 900 and 390 px.
+**Still to check:** on flockence.com after a deploy, sign in on a phone and a computer, with a password manager.
+**Approval required:** merging.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, integration)
 **Phase:** All open modernization work combined for review
 **Task:** Combine the 38 open PRs (#136–#173) and the §49c branch into one branch

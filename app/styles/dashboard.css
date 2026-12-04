@@ -14,8 +14,17 @@ html[data-theme] .shell .dash .cx-hero-body { padding: var(--space-4) var(--spac
 html[data-theme] .shell .dash .cx-hero-kicker { font-size: 11px; letter-spacing: .08em; }
 html[data-theme] .shell .dash .cx-hero-title { margin: 2px 0; font-size: var(--text-2xl); line-height: 1.2; letter-spacing: -.02em; }
 html[data-theme] .shell .dash .cx-hero-sub { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
-html[data-theme] .shell .dash .cx-hero-actions { display: flex; flex-wrap: wrap; gap: 6px; max-width: none; }
-html[data-theme] .shell .dash .cx-action { min-height: var(--control-h-sm); padding: 4px 10px; font-size: var(--text-sm); border-radius: var(--ds-control-radius); }
+/* Quick actions: one even grid, every button the same width (owner, 4 Dec 2026: "inline, symmetrical and uniform, even
+   when the words are longer"). Six actions divide evenly into 2, 3 or 6 columns, so no row is left half full. The
+   columns follow the banner's own width, not the screen's, so the sidebar and the photo strip are allowed for. */
+html[data-theme] .shell .dash .cx-hero-body { container: hero-body / inline-size; }
+html[data-theme] .shell .dash .cx-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); max-width: none; }
+@container hero-body (min-width: 500px) { html[data-theme] .shell .dash .cx-hero-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container hero-body (min-width: 940px) { html[data-theme] .shell .dash .cx-hero-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+html[data-theme] .shell .dash .cx-action { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; font-size: var(--text-sm); line-height: 1.2; text-align: left; border-radius: var(--ds-control-radius); }
+html[data-theme] .shell .dash .cx-action > .cx-action-icon { flex: none; }
+/* A longer label wraps inside its button instead of widening it; the row's buttons stretch to the same height. */
+html[data-theme] .shell .dash .cx-action > span:not(.cx-action-icon) { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 html[data-theme] .shell .dash .cx-hero-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 var(--space-5) var(--space-4); margin: 0; }
 html[data-theme] .shell .dash .cx-chip { font-size: 11px; padding: 2px 8px; }
 html[data-theme] .shell .dash .cx-hero-photo { min-height: 0; }

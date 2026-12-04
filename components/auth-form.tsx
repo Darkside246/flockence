@@ -28,8 +28,26 @@ async function confirmSignedIn() {
   throw new Error("Your email and password are correct, but this browser did not keep you signed in. Check that cookies are allowed for this site, then try again.");
 }
 
+/**
+ * The one layout for every sign-in, sign-up, reset and partner page (directive §35). Wide screens: a farm photograph
+ * with the brand and one line of copy on the left, the form on warm white on the right. Phones: a short photo band
+ * with the brand, then the form straight away. The photo is decorative; everything it says is also plain text.
+ */
 export function Shell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
-  return <main id="main" tabIndex={-1} className="auth-shell"><section className="auth-card"><div className="auth-brand"><div className="brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div><div className="auth-heading"><h1>{title}</h1><p>{subtitle}</p></div>{children}</section></main>;
+  return <main id="main" tabIndex={-1} className="auth-shell">
+    <aside className="auth-photo" aria-label="Flockence">
+      <div className="auth-photo-brand"><div className="brand-mark" aria-hidden="true">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div>
+      <div className="auth-photo-copy"><p className="auth-photo-title">One farm. One connected intelligence.</p><p>Manage every flock, every feed bag and every production record from one connected agricultural workspace.</p></div>
+    </aside>
+    <div className="auth-panel"><section className="auth-card"><div className="auth-brand"><div className="brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div><div className="auth-heading"><h1>{title}</h1><p>{subtitle}</p></div>{children}</section></div>
+  </main>;
+}
+
+/** Password box with an accessible Show/Hide control. Autofill and password managers keep working: same name, type and autocomplete. */
+export function PasswordField({ label, value, onChange, autoComplete, minLength, required = true }: { label: string; value: string; onChange: (value: string) => void; autoComplete: string; minLength?: number; required?: boolean }) {
+  const [shown, setShown] = useState(false);
+  return <label>{label}<span className="auth-password"><input type={shown ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={e => onChange(e.target.value)} minLength={minLength} required={required} />
+    <button type="button" className="auth-password-toggle" aria-pressed={shown} aria-label={shown ? "Hide password" : "Show password"} onClick={() => setShown(v => !v)}>{shown ? "Hide" : "Show"}</button></span></label>;
 }
 
 export function Message({ error, success }: { error: string; success: string }) {
@@ -45,7 +63,7 @@ export function LoginForm({ captchaSiteKey, captchaMode }: { captchaSiteKey: str
   // Two-factor sign-in: after a correct password the server may ask for a code from the authenticator app.
   const [needCode, setNeedCode] = useState(false); const [code, setCode] = useState("");
   async function submit(e: FormEvent) { e.preventDefault(); if (loading || !captcha.ready) return; setError(""); setLoading(true); try { const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, ...(needCode ? { code } : {}), captchaToken: await captcha.responseToken() }) }); const data = await r.json(); if (data.twoFactorRequired) setNeedCode(true); if (!r.ok) throw new Error(data.error || "Unable to sign in."); await confirmSignedIn(); const requested = new URLSearchParams(window.location.search).get("next") || "/"; const destination = new URL(requested, window.location.origin); window.location.assign(destination.origin === window.location.origin ? destination.href : "/"); } catch (err) { setError(err instanceof Error ? err.message : "Unable to sign in."); } finally { captcha.reset(); setLoading(false); } }
-  return <Shell title="Welcome back" subtitle="Sign in to manage your flock, pens, health and finances."><form className="form" onSubmit={submit}><label>Email<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{needCode && <label>Code from your authenticator app<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="one-time-code" inputMode="numeric" placeholder="123 456, or a recovery code" maxLength={32} autoFocus required/></label>}<Message error={error} success=""/>{captcha.widget}<button className="button button-primary" disabled={loading || !captcha.ready}>{loading ? "Signing in…" : "Sign in"}</button><div className="auth-links"><Link href="/forgot-password">Forgot password?</Link><span>·</span><Link href="/signup">Create account</Link></div><OriyaSignIn/></form></Shell>;
+  return <Shell title="Welcome back" subtitle="Sign in to manage your flock, pens, health and finances."><form className="form" onSubmit={submit}><label>Email<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword}/>{needCode && <label>Code from your authenticator app<input value={code} onChange={e=>setCode(e.target.value)} autoComplete="one-time-code" inputMode="numeric" placeholder="123 456, or a recovery code" maxLength={32} autoFocus required/></label>}<Message error={error} success=""/>{captcha.widget}<button className="button button-primary" disabled={loading || !captcha.ready}>{loading ? "Signing in…" : "Sign in"}</button><div className="auth-links"><Link href="/forgot-password">Forgot password?</Link><span>·</span><Link href="/signup">Create account</Link></div><OriyaSignIn/></form></Shell>;
 }
 
 export function SignupForm({ captchaSiteKey, captchaMode }: { captchaSiteKey: string | null; captchaMode: CaptchaMode }) {
