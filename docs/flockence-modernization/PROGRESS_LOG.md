@@ -5,6 +5,15 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, layout rule)
+**Phase:** Standardized layouts (§50) — owner standing rule
+**Task:** "Keep things inline, uniform and symmetrical, always"
+**Status:** Built; awaiting CI and review
+**What was changed:** `AGENTS.md` records the rule. `app/styles/base.css`: in `.grid2` and `.ds-form-grid`, every cell spans three rows and each field label is a subgrid (label text, box, hint), so a wrapped label such as "Age when bought (weeks)" or a hint under one field no longer pushes its box below its neighbour's; checkbox and radio labels are left alone. `app/styles/quick-log.css`: pages keep room at the bottom for the floating Record activity button, which covered "Start flock" at 1440 × 900.
+**Verified:** a browser check of 19 pages with forms at 1440 and 900 px found no misaligned field row and no label with more parts than its rows; nothing sits under the floating button at the bottom of the new-flock form; `tests/layout-alignment.test.mjs` (3 tests); `npm test` passes.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, flock age when bought older)
 **Phase:** Flocks (§42) and layer planning (owner's request)
 **Task:** A flock's age when its birds were bought older than day-old (started pullets, point of lay)
