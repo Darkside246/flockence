@@ -30,7 +30,7 @@ Status words: Not started · In progress · Implemented, pending verification ·
 | 7 Unified activity forms | Record activity entry on the existing transaction routes; field audit | **In progress**: 7a Record activity panel (19 activities; 5 recorded in the panel, the rest open their page) | duplicate-entry report |
 | 8 Overview | Exception-first dashboard on authoritative metrics | Not started | screenshots, data agreement |
 | 9–11 Workspaces | Daily ops, Flocks & housing, Production, Health; Inventory, Business, Monitoring; Intelligence and Settings | Not started | FEATURE_PARITY rows checked |
-| 12 Forecasting and exceptions | Backtested forecasts, data-quality presentation | **In progress**: 12a growth forecast backtest (synthetic; real run pending), method record shown; method chosen after the real-data run (owner) | backtest results (TEST_RESULTS.md) |
+| 12 Forecasting and exceptions | Backtested forecasts, data-quality presentation | **In progress**: 12a growth and 12b feed forecast backtests (synthetic; real runs pending), method records shown; methods chosen after the real-data runs (owner, D-20) | backtest results (TEST_RESULTS.md) |
 | 13 Regression and visual QA | All routes, roles, widths 320–1920 | Not started | TEST_RESULTS.md |
 | 14 Delivery readiness | Rollback, readiness, institutional note | Not started | ROLLBACK.md, INSTITUTIONAL_READINESS.md |
 

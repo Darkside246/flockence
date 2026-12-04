@@ -2,6 +2,17 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 12b feed forecast backtest, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/feed-backtest.test.mjs` | local | 8 / 8 pass |
+| Feed backtest, synthetic, every day recorded | local, seeded | broilers: today −28.3% (7 d) / −40.5% (14 d) bias; use trend 3.2% / 3.3% error. Layers: today 2.1% / 1.8% (best) |
+| Feed backtest, synthetic, 15% of days unrecorded | local, seeded | layers: today −12.8% bias, recorded days only −0.1%; broilers: today −34.7% / −46.6%, use trend 3.5% / 4.4% error |
+| Feed backtest on the farms' real records | server, `node scripts/backtest-feed.mjs` | not run yet |
+| `npm test` | local | 651 / 651 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 12a growth forecast backtest, PR #174)
 
 | Check | Where | Result |

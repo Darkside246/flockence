@@ -5,6 +5,7 @@ import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { calculateLifecycle } from "@/lib/lifecycle";
 import { feedStore } from "@/lib/feed-ledger";
 import { feedOnHand } from "@/lib/farm-engine.mjs";
+import { FEED_FORECAST_VERSION } from "@/lib/feed-backtest.mjs";
 
 export async function GET(request: Request) {
   const session = await currentUserOrResponse(request);
@@ -46,7 +47,10 @@ export async function GET(request: Request) {
   const avgDailyFarmUsageKg = usedKgLast7 / 7;
 
   const batchNeeds = batches.map((batch) => {
-    const batchUsage7 = usage.filter(row => row.batchId === batch.id).reduce((sum, row) => sum + netKg(row), 0);
+    const batchRows = usage.filter(row => row.batchId === batch.id);
+    const batchUsage7 = batchRows.reduce((sum, row) => sum + netKg(row), 0);
+    // Days of the last 7 with a feed record for this flock. A day without one counts as no feed in the average below.
+    const daysRecorded = Math.min(7, new Set(batchRows.map(row => row.date.toISOString().slice(0, 10))).size);
     const dailyUsage = batchUsage7 / 7;
     const isLayer = batch.productionType === "LAYER" || (batch.productionType == null && batch.species.toUpperCase() === "LAYER");
     if (isLayer) {
@@ -55,7 +59,7 @@ export async function GET(request: Request) {
       return {
         batchId: batch.id, name: batch.name, productionType: "LAYER",
         planningBasis: "SUPPLIER_LEAD_TIME", remainingDays: layerLeadDays,
-        dailyUsageKg: dailyUsage,
+        dailyUsageKg: dailyUsage, daysRecorded,
         projectedNeedKg: dailyUsage > 0 ? dailyUsage * layerLeadDays : null,
       };
     }
@@ -82,7 +86,7 @@ export async function GET(request: Request) {
           : lifecycle.daysToAgeTarget;
     return {
       batchId: batch.id, name: batch.name, productionType: "BROILER",
-      planningBasis: "HARVEST_WINDOW", remainingDays, dailyUsageKg: dailyUsage,
+      planningBasis: "HARVEST_WINDOW", remainingDays, dailyUsageKg: dailyUsage, daysRecorded,
       projectedNeedKg: dailyUsage > 0 ? dailyUsage * remainingDays : null,
     };
   });
@@ -106,6 +110,16 @@ export async function GET(request: Request) {
       reorderRecommended: reorderKg == null ? null : reorderKg > 0,
     },
     batches: batchNeeds,
+    // Directive §26: what the forecast states about itself. The figures above are unchanged (phase 12b; method choice waits for the real-data backtest).
+    method: {
+      version: FEED_FORECAST_VERSION,
+      inputs: { flocks: batchNeeds.length, window: "last 7 days", flocksWithUnrecordedDays: batchNeeds.filter(b => b.daysRecorded < 7).map(b => ({ name: b.name, daysRecorded: b.daysRecorded })) },
+      assumptions: ["Each flock eats over the days ahead what it ate on average over the last 7 days.", "A day with no feed record counts as no feed."],
+      limitations: [
+        "Broilers eat more each day, so a 7-day average understates what they will need. Backtested on simulated broiler flocks it said about 28% too little feed for the next 7 days and 40% too little for the next 14.",
+        "Unrecorded days lower the average and the need.",
+      ],
+    },
     notes: [
       "Feed on hand is the feed ledger: feed bought minus feed put out plus feed taken back to the store.",
       "Broiler projected need uses recorded seven-day feed use through the expected harvest window.",

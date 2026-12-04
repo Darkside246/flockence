@@ -5,6 +5,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, phase 12b)
+**Phase:** 12 Forecasting and exceptions, second slice (directive §26)
+**Task:** Backtest the feed forecast behind Feed buying; state how it was made; say when unrecorded days pull it down
+**Status:** Built; in PR #174, awaiting CI and review. Method choice follows D-20: decided on the farms' real records.
+**Survey:** `feedCoverage` (days of feed left) is registered but not shown anywhere. The feed forecast farmers see is Feed buying on the overview (`/api/procurement`): each active flock's last 7 days of feed put out less taken back, ÷ 7 (a day with no record counts as 0), × days to harvest (broilers) or the supplier lead time (layers), plus a two-day safety stock, against the feed ledger's store figure.
+**What was changed:**
+- `lib/feed-backtest.mjs` (pure, `feed-backtest-1`): replays each flock's feed records; from every day it forecasts the feed for the next 7 and 14 days with today's method, "recorded days only" (the same 7 days averaged over days that have a record) and "use trend" (a straight line through the recorded days of the last 14, carried forward). Only stretches where every day ahead was recorded are scored. Reports average error, average bias (below zero = says too little feed), how often it was short by over 10%, by broiler/layer and 7/14 days, and separately after weeks with unrecorded days.
+- `scripts/backtest-feed.mjs`: read-only, for the server: the same on real feed records, per farm and together, figures only.
+- `/api/procurement` returns `method` (version `feed-use-7d-1`, inputs, assumptions, limitations) and each flock's `daysRecorded` of the last 7. The Feed buying card labels projected need and reorder as forecasts, says by name which flocks lack feed records this week ("those days count as no feed, so the need shown is too low"), and has "How this forecast was made". **The figures themselves are unchanged.**
+**Backtest result (synthetic, seeded):** 20 broiler flocks (800–1,200 birds, (12 + 4.6 × age) g a bird a day) and 6 layer flocks (500–800 hens, 115 g a day).
+- Every day recorded: broilers, today's method said 28.3% too little for the next 7 days and 40.5% too little for 14, short by over 10% in 99.5–100% of cases; use trend 3.2% and 3.3% error, no bias. Layers: today's method 2.1% / 1.8% (best); use trend 3.4% / 4.1%.
+- 15% of days unrecorded: layers, today's method 12.8% too little (short by over 10% in 64.7% of cases); recorded days only 0.1%. Broilers: today 34.7% / 46.6% too little; use trend 3.5% / 4.4%.
+**What this means:** on this evidence Feed buying would tell a broiler farm to buy too little feed nearly every time, worse with a long time to harvest. Following D-20 the method is not switched until `node scripts/backtest-feed.mjs` has run on the farms' records. A likely outcome to put to the owner then: use trend for broilers, recorded days only for layers.
+**Not changed:** feed on hand, projected need, safety stock or reorder figures; any record, permission or endpoint beyond the added fields.
+**Verified:** `tests/feed-backtest.test.mjs` (8 tests, including both synthetic backtests); `npm test` 651/651. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Next in phase 12:** run both backtests on the server once this branch is there; then the data-quality presentation (§31).
+**Approval required:** merging PR #174; any change of forecast method.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, phase 12a)
 **Phase:** 12 Forecasting and exceptions, first slice (directive §26)
 **Task:** Backtest the growth forecast against a simple baseline; state how every forecast was made
