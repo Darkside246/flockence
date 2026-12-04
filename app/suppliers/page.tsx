@@ -53,7 +53,7 @@ export default function SuppliersPage() {
         <label className="check-line"><input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} /> Show inactive</label>
       </div>
       {loading ? <p className="muted">Loading…</p> : shown.length === 0 ? <p className="muted">{rows.length ? "No suppliers match." : "No suppliers yet. Add one above, or while recording a purchase."}</p> :
-        <div className="table-scroll"><table className="data-table">
+        <div className="ds-table-wrap"><table className="ds-table">
           <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Contact</th><th scope="col">Supplies</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{shown.map(s => <tr key={s.id} className={s.active ? "" : "row-inactive"}>
             <th scope="row">{s.name}{s.businessName ? <small className="muted"> · {s.businessName}</small> : null}{!s.active && <small className="muted"> (inactive)</small>}</th>

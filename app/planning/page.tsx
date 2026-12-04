@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/ds-format.mjs";
 
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
@@ -30,9 +31,9 @@ export default function Planning(){
     <section className="section ops-note" id="forecasts"><h2>Actual and forecast</h2><p>Day, week and observed daily gain come from recorded dates and weighings. Columns marked <span className="ds-chip plain">Forecast</span> are projections from those records: they are planning targets, never a record of what happened, and an actual slaughter record always replaces them.</p></section>
     {status!=="ready"?null:rows.length===0?<section className="section ds-empty">No broiler flocks yet. Start a broiler flock on the Flocks page.</section>:<section className="section card"><div className="ds-table-wrap"><table className="ds-table planning-table"><thead><tr><th scope="col">Flock</th><th scope="col">Approx. age target <span className="ds-chip plain">Forecast</span></th><th scope="col">Weight readiness</th><th scope="col">Weight target date <span className="ds-chip plain">Forecast</span></th><th scope="col">Harvest signal</th></tr></thead><tbody>{rows.map(x=><tr key={x.batch.id}>
       <th scope="row"><strong>{x.batch.name}</strong><span>{x.lifecycle.source.replaceAll("_"," ")} · Day {x.lifecycle.ageDays} · Week {x.lifecycle.ageWeeks}</span><span className="ds-chip plain">{x.batch.slaughterDecisionMode.replaceAll("_"," ")}</span></th>
-      <td><strong>{new Date(x.lifecycle.ageTargetDate).toLocaleDateString()}</strong><span>{x.lifecycle.daysToAgeTarget===0?"Target reached":x.lifecycle.daysToAgeTarget+" days remaining"}</span></td>
+      <td><strong>{formatDate(x.lifecycle.ageTargetDate)}</strong><span>{x.lifecycle.daysToAgeTarget===0?"Target reached":x.lifecycle.daysToAgeTarget+" days remaining"}</span></td>
       <td><strong>{x.lifecycle.weightReady?"Target reached":"Not reached"}</strong><span>{x.lifecycle.adgKgPerDay?(x.lifecycle.adgKgPerDay*1000).toFixed(0)+" g/day observed gain":"Add two live-weight records to project weight date"}</span></td>
-      <td><strong>{x.lifecycle.projectedWeightDate?new Date(x.lifecycle.projectedWeightDate).toLocaleDateString():"Not enough data"}</strong><span>{x.batch.targetLiveWeightKg?"Target "+Number(x.batch.targetLiveWeightKg).toFixed(2)+" kg live":"No live-weight target configured"}</span></td>
+      <td><strong>{x.lifecycle.projectedWeightDate?formatDate(x.lifecycle.projectedWeightDate):"Not enough data"}</strong><span>{x.batch.targetLiveWeightKg?"Target "+Number(x.batch.targetLiveWeightKg).toFixed(2)+" kg live":"No live-weight target configured"}</span></td>
       <td><strong>{x.lifecycle.recommendation.replaceAll("_"," ")}</strong><span>{x.lifecycle.isBeyondSixWeeks?"Beyond 6 weeks - review weight, feed cost and market demand":"Within normal 6-week planning window"}</span></td>
     </tr>)}</tbody></table></div></section>}
     <section className="section card" id="rules"><h2>Calculation rules</h2><div className="rule-list">

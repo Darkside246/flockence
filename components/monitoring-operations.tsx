@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MONITORING_OPERATIONS, readingAge } from "@/lib/monitoring-operations.mjs";
@@ -45,7 +46,7 @@ export function EnvironmentReadings({ id, refreshKey }: { id: string; refreshKey
           <th scope="row">{r.sensor}</th>
           <td className="num">{r.temperatureC.toFixed(1)} °C</td>
           <td className="num">{r.humidityPercent == null ? "Not measured" : r.humidityPercent.toFixed(0) + "%"}</td>
-          <td><time dateTime={r.readAt}>{new Date(r.readAt).toLocaleString()}</time> <span className="muted">· {readingAge(r.readAt, now)}</span></td>
+          <td><time dateTime={r.readAt}>{formatDateTime(r.readAt)}</time> <span className="muted">· {readingAge(r.readAt, now)}</span></td>
         </tr>)}</tbody>
       </table></div>}
   </section>;

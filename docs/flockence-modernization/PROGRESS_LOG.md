@@ -5,6 +5,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §53a)
+**Phase:** Professional tables (§53), first slice
+**Task:** One table design language: one table style, scoped headers, aligned numbers, consistent dates
+**Status:** Built; in PR #174, awaiting CI and review
+**Survey:** 44 tables. Most were already on the shared table (`ds-table` in a scrolling `ds-table-wrap`, scoped headers). Gaps: five tables still on the older `data-table` style (the overview's "Recorded figures in detail", Suppliers, both tables in a flock's numbers, Farm Vision's flock table, which also had headers without scope); number columns left-aligned in those; and dates in tables shown in the browser's default format (for example 12/3/2026 on one page and 3 Dec 2026 on the next).
+**What was changed:**
+- Those five tables use the shared table, with numbers right-aligned and every header scoped; Farm Vision's flock names are row headers.
+- Dates in tables come from `lib/ds-format.mjs`: a calendar date as "3 Dec 2026" (`formatDate`: hatch date, expected harvest, expense date, use-by date, planning targets) and a moment as "3 Dec 2026, 14:05" in the farm's own time (`formatDateTime`, new: device and sensor readings, feed counts, journey departure and arrival). A missing date shows "—" (Not known).
+**Left as they are:** Studio's own `st-table` (the research catalogue's published-statistics design); the sensor layout grid (a grid of settings inputs, not records); mixed-text columns (transport "Birds", device "Reading").
+**Not changed:** no record, value, sort order, export or permission.
+**Verified:** `tests/tables.test.mjs` (5 tests: one style, scoped headers across every farm table, shared date formats, number alignment); `npm test` 614/614. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** on flockence.com after a deploy, the converted tables at phone width (horizontal scroll) and dates on Flocks, Finances, Inventory and Devices.
+**Next in §53:** sorting and row-action menus where tables have many actions; then §55–§56 phone widths and screen readers.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §52b)
 **Phase:** Professional forms (§52), second slice
 **Task:** Units next to number fields ("Place units next to numerical controls")

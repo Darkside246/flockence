@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 import { Unit } from "@/components/ds";
 import { useSubmitOnce } from "@/components/use-submit-once";
 import { FormEvent,useEffect,useState } from "react";
@@ -69,8 +70,8 @@ export default function Operations(){
  <section className="section">
  <div className="section-head"><div><h2>Recent transport history</h2><p>Review the latest journeys, bird counts and welfare checks. Up to 10 of the latest 30 records are shown.</p></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span className="badge">{transportEvents.length} LOADED</span><button type="button" className="button" onClick={()=>refreshTransportHistory().then(()=>setMsg("Transport history refreshed.")).catch(()=>setMsg("Could not refresh transport history."))}>Refresh history</button></div></div>
  {transportEvents.length===0?<div className="ds-empty">No transport records yet. Saved journeys will appear here.</div>:<div className="ds-table-wrap"><table className="ds-table ops-transport"><thead><tr><th scope="col">Journey</th><th scope="col">Route</th><th scope="col">Birds</th><th scope="col">Checks</th></tr></thead><tbody>{transportEvents.slice(0,10).map(event=><tr key={event.id}>
- <th scope="row"><strong>{event.type.replaceAll("_"," ")}</strong><span>{Number.isNaN(new Date(event.departureAt).getTime())?"Time not available":new Date(event.departureAt).toLocaleString()}</span><span className="ds-chip plain">{event.batch?.name||"Farm-wide"}</span></th>
- <td><span>{event.origin||"Origin not recorded"} to {event.destination||"Destination not recorded"}</span>{event.arrivalAt&&<span>Arrival: {Number.isNaN(new Date(event.arrivalAt).getTime())?"Time not available":new Date(event.arrivalAt).toLocaleString()}</span>}{event.journeyMinutes!=null&&<span>Journey: {event.journeyMinutes} minutes</span>}</td>
+ <th scope="row"><strong>{event.type.replaceAll("_"," ")}</strong><span>{Number.isNaN(new Date(event.departureAt).getTime())?"Time not available":formatDateTime(event.departureAt)}</span><span className="ds-chip plain">{event.batch?.name||"Farm-wide"}</span></th>
+ <td><span>{event.origin||"Origin not recorded"} to {event.destination||"Destination not recorded"}</span>{event.arrivalAt&&<span>Arrival: {Number.isNaN(new Date(event.arrivalAt).getTime())?"Time not available":formatDateTime(event.arrivalAt)}</span>}{event.journeyMinutes!=null&&<span>Journey: {event.journeyMinutes} minutes</span>}</td>
  <td>{event.birdsLoaded!=null?<span>{event.birdsLoaded} loaded, {event.birdsArrived==null?"alive arrival not recorded":event.birdsArrived+" arriving alive"}, {event.birdsDeadOnArrival??0} dead on arrival</span>:<span className="muted">Not recorded</span>}{event.slaughterEvent&&<span>Linked dispatch: {event.slaughterEvent.sentQuantity} sent, {event.slaughterEvent.slaughtered} slaughtered, {event.slaughterEvent.condemned} condemned</span>}</td>
  <td><span>Water: {event.waterAvailable==null?"Not recorded":event.waterAvailable?"Available":"Not available"}</span><span>Welfare check: {event.welfareCheckCompleted?"Completed":"Not completed"}</span><span>Sanitation: {event.sanitationCompleted?"Completed":"Not completed"}</span>{event.notes&&<span className="muted">{event.notes}</span>}</td>
  </tr>)}</tbody></table></div>}

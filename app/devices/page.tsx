@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -36,7 +37,7 @@ function ReadingTable({ rows, empty }: { rows: ReadingRow<DeviceReading>[]; empt
       <th scope="row"><strong>{device.name}</strong><span>{descriptions[device.kind]}</span></th>
       <td>{displayReading(device)}</td>
       <td>{gateway}</td>
-      <td>{connection.observedAt ? <><time dateTime={connection.observedAt}>{new Date(connection.observedAt).toLocaleString()}</time>{connection.state === "stale" && <span className="muted"> · stale</span>}</> : "No report yet"}</td>
+      <td>{connection.observedAt ? <><time dateTime={connection.observedAt}>{formatDateTime(connection.observedAt)}</time>{connection.state === "stale" && <span className="muted"> · stale</span>}</> : "No report yet"}</td>
     </tr>)}</tbody>
   </table></div>;
 }
@@ -145,7 +146,7 @@ export default function DevicesPage() {
           return <article key={link.id} className="card">
             <div className="section-head">
               <div><h3>{link.name}</h3>
-                <p>{connection.label}{connection.observedAt && <>. Last reported <time dateTime={connection.observedAt}>{new Date(connection.observedAt).toLocaleString()}</time></>} · {link.devices.length} device{link.devices.length === 1 ? "" : "s"}</p>
+                <p>{connection.label}{connection.observedAt && <>. Last reported <time dateTime={connection.observedAt}>{formatDateTime(connection.observedAt)}</time></>} · {link.devices.length} device{link.devices.length === 1 ? "" : "s"}</p>
               </div>
               <div className="ds-actions">
                 <span className={connection.state === "reporting" ? "badge" : "badge badge-danger"}>{connection.state === "reporting" ? "REPORTING" : connection.state === "stale" ? "STALE" : "WAITING"}</span>

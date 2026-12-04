@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
@@ -346,7 +347,7 @@ function FeedPanel() {
         <h4>{f.feedType}</h4>
         <div className="ds-table-wrap"><table className="ds-table"><thead><tr><th scope="col">Count</th><th scope="col" className="num">Counted</th><th scope="col" className="num">Books said</th><th scope="col" className="num">Difference</th><th scope="col">Note</th></tr></thead>
           <tbody>{f.periods.map((p, i) => <tr key={i}>
-            <th scope="row">{p.countedAt ? new Date(p.countedAt).toLocaleString() : "Since the last count"}</th>
+            <th scope="row">{p.countedAt ? formatDateTime(p.countedAt) : "Since the last count"}</th>
             <td className="num">{p.countedKg == null ? "—" : `${p.countedKg} kg`}</td>
             <td className="num">{p.bookKg == null ? "Not checked" : `${p.bookKg} kg`}</td>
             <td className={"num" + (p.varianceKg != null && Math.abs(p.varianceKg) > 0.5 ? " mv-off" : "")}>{p.varianceKg == null ? "—" : `${p.varianceKg > 0 ? "+" : ""}${p.varianceKg} kg`}</td>

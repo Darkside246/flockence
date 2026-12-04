@@ -42,11 +42,11 @@ export function LiveBirdsPanel({ ledger, date }: { ledger: Ledger | null; date?:
     </div>
     {open && <div className="live-birds-working">
       <p className="muted">{ledger.basis}</p>
-      <table className="data-table"><tbody>
-        <tr><th scope="row">Birds placed</th><td>{ledger.opening}</td><td /></tr>
-        {steps.slice(-12).map((s, i) => <tr key={i}><th scope="row">{s.label}{s.date ? ` · ${s.date}` : ""}</th><td>{s.change > 0 ? "+" : ""}{s.change}</td><td>{s.balance}</td></tr>)}
-        {ledger.lastHeadCount && <tr><th scope="row">Head count · {ledger.lastHeadCount.date}</th><td>{ledger.lastHeadCount.counted}</td><td>{ledger.lastHeadCount.unaccounted === 0 ? "matched the records" : `${Math.abs(ledger.lastHeadCount.unaccounted)} ${ledger.lastHeadCount.unaccounted < 0 ? "fewer" : "more"} than the records (not counted as deaths)`}</td></tr>}
-      </tbody></table>
+      <div className="ds-table-wrap"><table className="ds-table"><tbody>
+        <tr><th scope="row">Birds placed</th><td className="num">{ledger.opening}</td><td /></tr>
+        {steps.slice(-12).map((s, i) => <tr key={i}><th scope="row">{s.label}{s.date ? ` · ${s.date}` : ""}</th><td className="num">{s.change > 0 ? "+" : ""}{s.change}</td><td className="num">{s.balance}</td></tr>)}
+        {ledger.lastHeadCount && <tr><th scope="row">Head count · {ledger.lastHeadCount.date}</th><td className="num">{ledger.lastHeadCount.counted}</td><td>{ledger.lastHeadCount.unaccounted === 0 ? "matched the records" : `${Math.abs(ledger.lastHeadCount.unaccounted)} ${ledger.lastHeadCount.unaccounted < 0 ? "fewer" : "more"} than the records (not counted as deaths)`}</td></tr>}
+      </tbody></table></div>
       {steps.length > 12 && <p className="muted">Showing the last 12 of {steps.length} changes.</p>}
       {(ledger.houses?.length ?? 0) > 1 && <p className="muted">By house: {ledger.houses!.map(h => `${h.name} ${h.birds}`).join(" · ")}{ledger.houseWarning ? ` (${ledger.houseWarning})` : ""}</p>}
     </div>}
@@ -160,9 +160,9 @@ export function FlockInsightsPanel({ batchId, revision = 0 }: { batchId: string;
     {data.growth?.ok && data.growth.atAge && <p className="muted">Weight forecast for day {data.growth.atAge.ageDays}: about {data.growth.atAge.kg} kg{data.growth.atAge.rangeKg ? ` (${data.growth.atAge.rangeKg[0]}–${data.growth.atAge.rangeKg[1]} kg)` : ""}{data.growth.reachesTargetAtAge != null ? `; reaches the target weight around day ${data.growth.reachesTargetAtAge}` : ""}. Forecast: {data.growth.basis}</p>}
     {data.growth && !data.growth.ok && <p className="muted" data-min="standard">{data.growth.note}</p>}
     {(data.missing ?? []).map(m => <p key={m} className="muted">{m}</p>)}
-    <div data-min="standard" className="table-scroll"><table className="data-table">
-      <thead><tr><th scope="col">Day</th><th scope="col">Live</th><th scope="col">Lost</th><th scope="col">Feed out / bird</th><th scope="col">Eaten / bird</th><th scope="col">Water / bird</th><th scope="col">Water : feed</th></tr></thead>
-      <tbody>{week.map(d => <tr key={d.date}><th scope="row">{d.date.slice(5)}</th><td>{d.live}</td><td>{d.losses || "—"}</td><td>{d.feedPerBirdG != null ? d.feedPerBirdG + " g" : "—"}</td><td>{d.eatenPerBirdG != null ? d.eatenPerBirdG + " g" : "—"}</td><td>{d.waterPerBirdMl != null ? d.waterPerBirdMl + " ml" + (d.waterSource === "READING" ? " (meter)" : "") : "—"}</td><td>{d.waterToFeed ?? "—"}</td></tr>)}</tbody>
+    <div data-min="standard" className="ds-table-wrap"><table className="ds-table">
+      <thead><tr><th scope="col">Day</th><th scope="col" className="num">Live</th><th scope="col" className="num">Lost</th><th scope="col" className="num">Feed out / bird</th><th scope="col" className="num">Eaten / bird</th><th scope="col" className="num">Water / bird</th><th scope="col" className="num">Water : feed</th></tr></thead>
+      <tbody>{week.map(d => <tr key={d.date}><th scope="row">{d.date.slice(5)}</th><td className="num">{d.live}</td><td className="num">{d.losses || "—"}</td><td className="num">{d.feedPerBirdG != null ? d.feedPerBirdG + " g" : "—"}</td><td className="num">{d.eatenPerBirdG != null ? d.eatenPerBirdG + " g" : "—"}</td><td className="num">{d.waterPerBirdMl != null ? d.waterPerBirdMl + " ml" + (d.waterSource === "READING" ? " (meter)" : "") : "—"}</td><td className="num">{d.waterToFeed ?? "—"}</td></tr>)}</tbody>
     </table></div>
   </div>;
 }
