@@ -5,6 +5,22 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, phase 12c)
+**Phase:** 12 Forecasting and exceptions, third slice (directive §31)
+**Task:** Data-quality review: find more kinds of bad or missing records, say what each throws off, show the records behind it and where to put it right
+**Status:** Built; in PR #174, awaiting CI and review. Not checked on screen yet.
+**Survey:** Farm data > Data quality (`/api/data-quality`, `lib/farm-data.ts` `dataQuality()`) already checked flocks that do not balance, head counts against records, birds by house, missing daily checks, feed counts with no reason and feeds never counted. It did not look for double entries, implausible weighings, missing egg collections, feed store below zero, quiet thermometers or transfers never received, and did not say what an issue affects. Extended that tab rather than adding a page.
+**What was changed:**
+- `lib/data-quality-rules.mjs` (pure, `data-quality-2`) with `.d.mts`: the limits in one place (`DQ_LIMITS`), what each area affects (`DQ_IMPACT`), and the rules: `duplicateGroups` (same flock, day, kind and amount saved again within 10 minutes), `implausibleWeights` (broiler average above 6 kg, "may be grams" from 100; a drop of over 20% within 14 days), `weighingGap` (past day 7 and never weighed, or not weighed for 10 days; unknown age is not guessed), `missingDays`, `staleSensors` (no reading for 24 hours, among thermometers seen in the last 30 days), `openTransfers` (sent, still pending after 3 days), `sortIssues` (fix before check, then by area), `withImpact`.
+- `dataQuality()` adds: feed store below zero (fix, from the feed ledger), possible double entries in losses, feed put out, weighings and feed bought (last 60 days), broiler weighings that look wrong or are overdue, laying flocks' days with no egg collection in the last 14 (fix above 3 days), quiet thermometers, transfers not received. Each issue carries the records that raised it and what it affects; the result carries `version` and `limits`. Read-only: nothing is changed; corrections stay in the existing workflows, where a cancelled record keeps its snapshot, reason and who cancelled it.
+- Page: each issue shows its area, the records, "Affects: …", and an Open link named for the issue; "How these checks work" lists the limits, says they flag what is worth a look (not veterinary or legal thresholds) and gives the version.
+**Not changed:** any record, permission or endpoint other than the added fields; the existing checks.
+**Verified:** `tests/data-quality-rules.test.mjs` (9 tests); `npm test` 660/660. `npx tsc --noEmit`: the page is clean; the errors left in `lib/farm-data.ts` are the borrowed Prisma client not knowing `farmTransfer`, `provenance` and `sharingConsent` (KI-09; the existing code hits the same); the transfer fields were checked against `prisma/schema.prisma`.
+**Next:** run both backtests on the server once this branch is there; owner picks the forecast methods (D-20). Then phase 13 regression and visual review.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, phase 12b)
 **Phase:** 12 Forecasting and exceptions, second slice (directive §26)
 **Task:** Backtest the feed forecast behind Feed buying; state how it was made; say when unrecorded days pull it down

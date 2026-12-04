@@ -9,10 +9,12 @@ import { DataTable, EmptyState, ErrorState } from "@/components/ds";
 import { formatNumber } from "@/lib/ds-format.mjs";
 import "./farm-data.css";
 
-type Issue = { area: string; severity: "CHECK" | "FIX"; title: string; detail: string; href?: string };
+type Issue = { area: string; severity: "CHECK" | "FIX"; title: string; detail: string; href?: string; impact?: string | null; records?: string[] };
+const AREA: Record<string, string> = { FLOCK: "Bird numbers", FEED: "Feed", DUPLICATE: "Possible double entry", MOVEMENT: "Transfers", WEIGHT: "Weighing", EGGS: "Egg collection", DAILY_CHECK: "Daily checks", SENSOR: "Thermometers" };
+type Limits = { duplicateWindowMinutes: number; maxBroilerLiveKg: number; weightDropShare: number; weightDropWithinDays: number; weighingGapDays: number; eggGapLookbackDays: number; sensorStaleHours: number; transferOpenDays: number };
 type Quality = {
   checkedAt: string; flocks: { active: number; balanced: number }; dailyChecks: { expectedDays: number; recordedDays: number; percent: number | null };
-  feedStoresCounted: number; issues: Issue[]; provenance: Array<{ records: string; provenance: string; count: number }>;
+  feedStoresCounted: number; issues: Issue[]; version?: string; limits?: Limits; provenance: Array<{ records: string; provenance: string; count: number }>;
   sharing: { activeConsents: number; explanation: string; rules: { minFarms: number; dominanceShare: number; publicationDelayDays: number; methodologyVersion: string } };
 };
 type Census = {
@@ -82,9 +84,22 @@ function QualityPanel() {
       <div className="section-head"><div><h3>What to look at</h3><p>From your own records. Fixing these makes every report, and anything you ever share, right.</p></div></div>
       {q.issues.length === 0 ? <p className="fd-ok">Everything adds up. Nothing to fix.</p> : <ul className="fd-issues">{[...fix, ...check].map((i, n) => <li key={n} className={"fd-issue " + (i.severity === "FIX" ? "is-fix" : "")}>
         <span className="fd-sev">{i.severity === "FIX" ? "Fix" : "Check"}</span>
-        <span className="fd-text"><strong>{i.title}</strong><small>{i.detail}</small></span>
-        {i.href && <a className="button" href={i.href}>Open</a>}
+        <span className="fd-text"><span className="fd-area">{AREA[i.area] ?? i.area}</span><strong>{i.title}</strong><small>{i.detail}</small>
+          {i.records?.length ? <small>Records: {i.records.join("; ")}</small> : null}
+          {i.impact && <small className="fd-impact">Affects: {i.impact}</small>}</span>
+        {i.href && <a className="button" href={i.href} aria-label={`Open: ${i.title}`}>Open</a>}
       </li>)}</ul>}
+      {q.limits && <details className="fd-method"><summary>How these checks work</summary>
+        <p>Nothing here changes a record. Put things right where they were entered; a cancelled record keeps the original, your reason and who cancelled it. These limits flag what is worth a look; they are not veterinary or legal thresholds.</p>
+        <ul>
+          <li>Possible double entry: the same flock, day, kind and amount saved again within {q.limits.duplicateWindowMinutes} minutes.</li>
+          <li>Weighing: a broiler average above {q.limits.maxBroilerLiveKg} kg, a drop of more than {Math.round(q.limits.weightDropShare * 100)}% within {q.limits.weightDropWithinDays} days, or no weighing for {q.limits.weighingGapDays} days after the first week.</li>
+          <li>Egg collection: laying flocks with no collection recorded on a day in the last {q.limits.eggGapLookbackDays} days.</li>
+          <li>Thermometers: no reading for {q.limits.sensorStaleHours} hours.</li>
+          <li>Transfers: sent and not received after {q.limits.transferOpenDays} days.</li>
+        </ul>
+        {q.version && <p className="muted">Checks version {q.version}.</p>}
+      </details>}
     </section>
     <div className="fd-grid">
       <section className="card fd-card">

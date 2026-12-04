@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 12c data-quality review, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/data-quality-rules.test.mjs` | local | 9 / 9 pass |
+| `npm test` | local | 660 / 660 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | page clean; `lib/farm-data.ts` errors only from the borrowed Prisma client (`farmTransfer`, `provenance`, `sharingConsent`; KI-09) |
+| Data quality tab on screen, phone and computer | flockence.com after deploy | not checked yet |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 12b feed forecast backtest, PR #174)
 
 | Check | Where | Result |
