@@ -12,7 +12,7 @@ export function BusinessOpsNav() {
 }
 
 const KIND_LABEL: Record<string, string> = {
-  FEED_PURCHASE: "Feed purchase", EXPENSE: "Expense", SALE_LIVE_BIRDS: "Live bird sale", SALE_PRODUCTS: "Product sale", SALE_MIXED: "Sale: live birds and products", HOUSEHOLD: "Household use",
+  FEED_PURCHASE: "Feed purchase", EXPENSE: "Expense", SALE_LIVE_BIRDS: "Live bird sale", SALE_PRODUCTS: "Product sale", SALE_MIXED: "Sale: live birds and products", ORDER_OPEN: "Open order", HOUSEHOLD: "Household use",
 };
 const fmtDay = (d: string) => new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))).toLocaleDateString();
 const getList = (url: string) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("Could not load " + url)))).then((d) => (Array.isArray(d) ? d : []));
@@ -36,7 +36,7 @@ export function TransactionHistory({ id, refreshKey, money }: { id: string; refr
       <tbody>{rows.map((row) => <tr key={row.id}>
         <td>{fmtDay(row.date)}</td>
         <th scope="row"><strong>{KIND_LABEL[row.kind]}</strong><span>{row.label}{row.detail ? " · " + row.detail : ""}</span></th>
-        <td className="num">{row.flow === "in" ? <>{money(row.amountMinor)}{row.paidMinor !== undefined && row.paidMinor < row.amountMinor && <span>{money(row.paidMinor)} paid</span>}</> : row.flow === "none" ? <span>{money(row.amountMinor)} est. value</span> : "—"}</td>
+        <td className="num">{row.flow === "in" ? <>{money(row.amountMinor)}{row.paidMinor !== undefined && row.paidMinor < row.amountMinor && <span>{money(row.paidMinor)} paid</span>}</> : row.flow === "none" ? <span>{money(row.amountMinor)} {row.kind === "ORDER_OPEN" ? "on order" : "est. value"}</span> : "—"}</td>
         <td className="num">{row.flow === "out" ? money(row.amountMinor) : "—"}</td>
       </tr>)}</tbody>
     </table></div>}

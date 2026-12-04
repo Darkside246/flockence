@@ -5,6 +5,7 @@ import { SupplierPicker } from "@/components/supplier-picker";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { BusinessOpsNav, TransactionHistory } from "@/components/business-operations";
+import { FinancialOverview } from "@/components/financial-overview";
 
 const initialDate = new Date().toISOString().slice(0, 10);
 const money = (n: number) => new Intl.NumberFormat("en-BB", { style: "currency", currency: "BBD" }).format(n / 100);
@@ -84,6 +85,7 @@ export default function Finances() {
     <Nav />
     <main id="main" tabIndex={-1} className="main">
       <BusinessOpsNav />
+      <FinancialOverview id="overview" refreshKey={expenses} money={money} />
       {status && <div className="section card notice-card" role="status"><strong>{status}</strong></div>}
       <section className="finance-forms">
         <article className="card" id="feed">

@@ -4,6 +4,28 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §46b)
+**Phase:** Business & finances workspace (§46), financial overview
+**Task:** A financial overview for a period from all the farm's records, without double counting or fabricated profit
+**Status:** Built; awaiting CI and review (PR stacked on #168)
+**What was changed:**
+- `lib/finance-overview.mjs` (pure, tested): periods (this month, last month, last 30 days, this year) as whole farm calendar days, and `summariseFinance` with the §46 money rules:
+  - revenue is completed sales only; open WhatsApp/AURA orders are shown apart and cancelled orders left out;
+  - sales split into live birds and products from the sale items; any part not itemised is shown, not guessed;
+  - costs, each from its own records and added once: feed bought (bags × cost per bag), chicks placed (birds × chick price), bedding bought, expenses (actual only, not estimates), slaughter charges, transport cash;
+  - household use is never revenue and stays out of the result;
+  - a missing chick, feed or bedding price, or a sale with no items, is listed and the result is labelled "incomplete".
+- `lib/finance-overview-data.ts` and `GET /api/finance-overview?period=`: every record in the period, farm-scoped, no row cap, only the fields needed. Read-only, any signed-in farm member (as the existing finance lists).
+- Finances: a **Financial overview** section at the top with a period picker. It is a cash view; the economic result per flock (feed used, stock value, allocations) stays on Reports, so the two are not mixed (§46).
+- Fix to §46a's transaction history: open orders are listed as "Open order" with no money in, and cancelled orders are left out (they were shown as sales).
+**Discovered:** the dashboard's sales total counts every ACTUAL sale including open and cancelled orders, while the flock cycle leaves cancelled ones out. Not changed here; recorded for a decision (candidate known issue).
+**Not changed:** no schema, data or transactions; no existing route changed.
+**Verified:** `tests/finance-overview.test.mjs` (7 tests); `tests/finance-overview.db.mjs` (2 tests, real database, in CI only: farm scoping, period edges, every rule end to end); `npm test` 402/402. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Still to check:** Finances on flockence.com after a deploy: the overview for this month against what the farm knows it sold and spent.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, §46a)
 **Phase:** Business & finances workspace (§46). Named by directive section, like §45a.
 **Task:** Group the Finances sections as the §46 operations, and add one transaction history

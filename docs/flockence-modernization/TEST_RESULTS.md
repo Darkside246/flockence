@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s46b-financial-overview` (on #168)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/finance-overview.test.mjs tests/business-operations.test.mjs` | local | 13 / 13 pass |
+| `npm test` | local | 402 / 402 pass |
+| `tests/finance-overview.db.mjs` | GitHub Actions CI (needs a disposable database) | see the PR |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s46a-business-workspace` (on #148)
 
 | Check | Where | Result |

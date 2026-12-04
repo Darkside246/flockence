@@ -578,3 +578,16 @@
 #expense, #orders, #history, #profitability { scroll-margin-top: var(--space-6, 24px); }
 #history { margin-top: var(--space-4); }
 .transaction-history th span, .transaction-history td span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
+
+/* Business & finances (§46): financial overview. */
+#overview { scroll-margin-top: var(--space-6, 24px); }
+.finance-period { display: grid; gap: 4px; font-size: var(--text-sm); }
+.finance-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.finance-overview-grid .metric { display: grid; gap: 4px; }
+.finance-overview-grid .metric strong { font-size: var(--text-lg, 1.25rem); font-variant-numeric: tabular-nums; }
+.finance-overview-grid .metric small { color: var(--ds-text-2); }
+.finance-overview-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
+.finance-lines { display: grid; gap: 6px; margin: 0; }
+.finance-lines > div { display: flex; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--ds-border); padding-bottom: 4px; }
+.finance-lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.finance-lines .finance-aside { color: var(--ds-text-2); border-bottom: 0; }
