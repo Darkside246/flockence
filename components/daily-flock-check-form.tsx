@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 import { FlockInsightsPanel, LiveBirdsPanel, useFlockLedger } from "@/components/flock-numbers";
 
-type Batch = { id: string; name: string; initialChicks: number; status: string; productionType?: string | null; species?: string; liveBirdCount?: number | null };
+type Batch = { id: string; name: string; initialChicks: number; status: string; productionType?: string | null; species?: string; liveBirdCount?: number | null; placementHouse?: string | null };
 
 type DailyCheckPayload = {
   batchId: string;
@@ -258,42 +258,82 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     </div>
     {queueCount > 0 && <p className="notice" role="status">{syncing ? "Syncing offline flock checks..." : queueCount + " flock check" + (queueCount === 1 ? "" : "s") + " waiting for a connection. They are kept by flock and date on this device."}</p>}
     {message && <p className="notice" role="status">{message}</p>}
-    <form className="form grid2" onSubmit={submit}>
-      <label>Batch<select value={batchId} onChange={event => setBatchId(event.target.value)} required><option value="">Select batch</option>{batches.filter(batch => batch.status === "ACTIVE").map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
-      <label>Date<input value={date} type="date" max={today()} onChange={event => setDate(event.target.value)} required/></label>
-      <div className="span-2"><LiveBirdsPanel ledger={ledger} date={date}/><DayRecordsNotice batchId={batchId} date={date} type="DAILY_CHECK" revision={revision}/></div>
-      {batchId && <div className="span-2"><FlockInsightsPanel batchId={batchId} revision={revision}/></div>}
-      <label>Birds that died (count these first)<input value={diedCount} onChange={event => setDiedCount(event.target.value)} type="number" min="0" step="1" placeholder="0" aria-describedby="died-birds-hint"/>
-        <small id="died-birds-hint" className="muted">Count the dead birds you found today. They are saved as deaths for this day and taken off the flock first. Leave blank if none.</small></label>
-      {diedCount.trim() !== "" && Number(diedCount) > 0 && <label>How the dead birds were disposed of<select value={disposal} onChange={e => setDisposal(e.target.value)}><option value="">Not recorded</option><option value="BURIED">Buried</option><option value="BURNED">Burned</option><option value="COMPOSTED">Composted</option><option value="RENDERED">Rendered</option><option value="COLLECTED">Collected by a contractor</option></select></label>}
-      <label>Cause, if known<select value={diedReason} onChange={event => setDiedReason(event.target.value)}><option value="">Not known</option><option>Found dead at the round</option><option>Sickness signs</option><option>Heat stress</option><option>Crushed or smothered</option><option>Culled (weak or injured)</option><option>Predator</option></select></label>
-      <label>Birds culled (optional)<input value={culledCount} onChange={event => setCulledCount(event.target.value)} type="number" min="0" step="1" placeholder="0"/></label>
-      <label>Live birds (only if you counted them)<input value={liveCount} onChange={event => setLiveCount(event.target.value)} type="number" min="0" max={selectedBatch?.initialChicks ?? undefined} step="1" placeholder={selectedBatch?.liveBirdCount != null ? String(selectedBatch.liveBirdCount) : "Worked out for you"} aria-describedby="live-birds-hint"/>
-        <small id="live-birds-hint" className="muted">{selectedBatch?.liveBirdCount != null ? `Worked out from your records: ${selectedBatch.liveBirdCount} (starting birds minus deaths and birds sent). ` : "Worked out from your records. "}Leave blank unless you did a head count. If you do count, count after the dead birds are removed; the deaths above are taken off first.</small></label>
-      <label>Feed put in the feeders<span className="inline-pair"><input value={feedKg} onChange={event => setFeedKg(event.target.value)} type="number" min="0" step="any" aria-label="Amount of feed"/><select value={feedUnit} onChange={event => { setFeedUnit(event.target.value); try { localStorage.setItem("flockence-feed-unit", event.target.value); } catch { /* storage blocked */ } }} aria-label="Counted in"><option value="KG">kg</option><option value="BAG">bags</option><option value="LB">lb</option><option value="G">g</option>{measures.length > 0 && <option value="MEASURE">my measure</option>}</select></span></label>
-      {feedUnit === "MEASURE" && <label>Which measure<select value={feedMeasureId} onChange={event => setFeedMeasureId(event.target.value)} required><option value="">Choose</option>{measures.map(m => <option key={m.id} value={m.id}>{m.name}{m.kgPerUnit ? ` (${m.kgPerUnit} kg)` : " (weight not set)"}</option>)}</select></label>}
-      {feedKg !== "" && <>
-        <label>Left in the feeders kg (if weighed)<input value={leftoverKg} onChange={event => setLeftoverKg(event.target.value)} type="number" min="0" step="0.001" placeholder="Not weighed"/></label>
-        <label>Spilt or spoiled kg<input value={spillageKg} onChange={event => setSpillageKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></label>
-        <label>Taken back to the store kg<input value={returnedKg} onChange={event => setReturnedKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></label>
-        <small className="muted span-2">How much was eaten is worked out from these. Weigh what is left in the feeders to get it; if you do not, it shows as "put out", not "eaten".</small>
-      </>}
-      <label>Water meter or tank<input value={waterSource} onChange={event => setWaterSource(event.target.value)} placeholder="For example: House 1 meter" maxLength={80}/></label>
-      <label>Reading litres<span className="inline-pair"><select value={waterKind} onChange={event => setWaterKind(event.target.value as "METER" | "TANK")} aria-label="Meter or tank"><option value="METER">Meter dial</option><option value="TANK">Tank level</option></select><input value={waterReadingL} onChange={event => setWaterReadingL(event.target.value)} type="number" min="0" step="0.1" aria-label="Reading in litres"/></span></label>
-      {waterKind === "TANK" && waterReadingL !== "" && <label>Refilled since the last reading litres<input value={waterAddedL} onChange={event => setWaterAddedL(event.target.value)} type="number" min="0" step="0.1" placeholder="0"/></label>}
-      <label>Water used litres{waterReadingL !== "" ? " (worked out from the reading)" : ""}<input value={waterLiters} onChange={event => setWaterLiters(event.target.value)} type="number" min="0" step="0.1" placeholder={waterReadingL !== "" ? "Leave blank" : ""}/></label>
-      <label>Average weight kg<input value={avgWeightKg} onChange={event => setAvgWeightKg(event.target.value)} type="number" min="0" step="0.001"/></label>
-      <label>Birds weighed<input value={weightSampleQuantity} onChange={event => setWeightSampleQuantity(event.target.value)} type="number" min="1" step="1"/></label>
-      <label>House temperature °C<input value={temperatureC} onChange={event => setTemperatureC(event.target.value)} type="number" step="0.1"/></label>
-      <label>House humidity %<input value={humidityPercent} onChange={event => setHumidityPercent(event.target.value)} type="number" min="0" max="100" step="0.1"/></label>
-      <label>Ammonia ppm<input value={ammoniaPpm} onChange={event => setAmmoniaPpm(event.target.value)} type="number" min="0" step="0.1"/></label>
-      <label>Litter condition<select value={litterCondition} onChange={event => setLitterCondition(event.target.value)}><option value="">Not recorded</option><option>DRY</option><option>ACCEPTABLE</option><option>WET</option><option>VERY_WET</option></select></label>
-      <fieldset className="check-pair"><legend>Heat signs seen</legend>
-        <label><input checked={pantingObserved} onChange={event => setPantingObserved(event.target.checked)} type="checkbox"/> Panting observed</label>
-        <label><input checked={wingSpreadingObserved} onChange={event => setWingSpreadingObserved(event.target.checked)} type="checkbox"/> Wing spreading observed</label>
+    <form className="form check-form" onSubmit={submit}>
+      <fieldset className="check-section">
+        <legend>Flock and date</legend>
+        <p className="muted check-section-hint">Live birds, the house and what is already recorded today are filled in for you.</p>
+        <div className="grid2">
+          <label>Batch<select value={batchId} onChange={event => setBatchId(event.target.value)} required><option value="">Select batch</option>{batches.filter(batch => batch.status === "ACTIVE").map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
+          <label>Date<input value={date} type="date" max={today()} onChange={event => setDate(event.target.value)} required/></label>
+          {selectedBatch && <p className="muted span-2 check-context" role="status">House: <strong>{selectedBatch.placementHouse || "not set on the flock"}</strong> · filled in from the flock record.</p>}
+          <div className="span-2"><LiveBirdsPanel ledger={ledger} date={date}/><DayRecordsNotice batchId={batchId} date={date} type="DAILY_CHECK" revision={revision}/></div>
+          {batchId && <div className="span-2"><FlockInsightsPanel batchId={batchId} revision={revision}/></div>}
+        </div>
       </fieldset>
-      <label style={{ gridColumn: "1/-1" }}>Notes<textarea value={notes} onChange={event => setNotes(event.target.value)} placeholder="Anything unusual in the house today"/></label>
-      <button className="button button-primary" type="submit">Save today's flock check</button>
+      <fieldset className="check-section">
+        <legend>Mortality</legend>
+        <div className="grid2">
+          <label>Birds that died (count these first)<input value={diedCount} onChange={event => setDiedCount(event.target.value)} type="number" min="0" step="1" placeholder="0" aria-describedby="died-birds-hint"/>
+            <small id="died-birds-hint" className="muted">Count the dead birds you found today. They are saved as deaths for this day and taken off the flock first. Leave blank if none.</small></label>
+          {diedCount.trim() !== "" && Number(diedCount) > 0 && <label>How the dead birds were disposed of<select value={disposal} onChange={e => setDisposal(e.target.value)}><option value="">Not recorded</option><option value="BURIED">Buried</option><option value="BURNED">Burned</option><option value="COMPOSTED">Composted</option><option value="RENDERED">Rendered</option><option value="COLLECTED">Collected by a contractor</option></select></label>}
+          <label>Cause, if known<select value={diedReason} onChange={event => setDiedReason(event.target.value)}><option value="">Not known</option><option>Found dead at the round</option><option>Sickness signs</option><option>Heat stress</option><option>Crushed or smothered</option><option>Culled (weak or injured)</option><option>Predator</option></select></label>
+          <label>Birds culled (optional)<input value={culledCount} onChange={event => setCulledCount(event.target.value)} type="number" min="0" step="1" placeholder="0"/></label>
+          <label>Live birds (only if you counted them)<input value={liveCount} onChange={event => setLiveCount(event.target.value)} type="number" min="0" max={selectedBatch?.initialChicks ?? undefined} step="1" placeholder={selectedBatch?.liveBirdCount != null ? String(selectedBatch.liveBirdCount) : "Worked out for you"} aria-describedby="live-birds-hint"/>
+            <small id="live-birds-hint" className="muted">{selectedBatch?.liveBirdCount != null ? `Worked out from your records: ${selectedBatch.liveBirdCount} (starting birds minus deaths and birds sent). ` : "Worked out from your records. "}Leave blank unless you did a head count. If you do count, count after the dead birds are removed; the deaths above are taken off first.</small></label>
+        </div>
+      </fieldset>
+      <fieldset className="check-section">
+        <legend>Feed and water</legend>
+        <div className="grid2">
+          <label>Feed put in the feeders<span className="inline-pair"><input value={feedKg} onChange={event => setFeedKg(event.target.value)} type="number" min="0" step="any" aria-label="Amount of feed"/><select value={feedUnit} onChange={event => { setFeedUnit(event.target.value); try { localStorage.setItem("flockence-feed-unit", event.target.value); } catch { /* storage blocked */ } }} aria-label="Counted in"><option value="KG">kg</option><option value="BAG">bags</option><option value="LB">lb</option><option value="G">g</option>{measures.length > 0 && <option value="MEASURE">my measure</option>}</select></span></label>
+          {feedUnit === "MEASURE" && <label>Which measure<select value={feedMeasureId} onChange={event => setFeedMeasureId(event.target.value)} required><option value="">Choose</option>{measures.map(m => <option key={m.id} value={m.id}>{m.name}{m.kgPerUnit ? ` (${m.kgPerUnit} kg)` : " (weight not set)"}</option>)}</select></label>}
+          {feedKg !== "" && <>
+            <label>Left in the feeders kg (if weighed)<input value={leftoverKg} onChange={event => setLeftoverKg(event.target.value)} type="number" min="0" step="0.001" placeholder="Not weighed"/></label>
+            <label>Spilt or spoiled kg<input value={spillageKg} onChange={event => setSpillageKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></label>
+            <label>Taken back to the store kg<input value={returnedKg} onChange={event => setReturnedKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></label>
+            <small className="muted span-2">How much was eaten is worked out from these. Weigh what is left in the feeders to get it; if you do not, it shows as "put out", not "eaten".</small>
+          </>}
+          <label>Water meter or tank<input value={waterSource} onChange={event => setWaterSource(event.target.value)} placeholder="For example: House 1 meter" maxLength={80}/></label>
+          <label>Reading litres<span className="inline-pair"><select value={waterKind} onChange={event => setWaterKind(event.target.value as "METER" | "TANK")} aria-label="Meter or tank"><option value="METER">Meter dial</option><option value="TANK">Tank level</option></select><input value={waterReadingL} onChange={event => setWaterReadingL(event.target.value)} type="number" min="0" step="0.1" aria-label="Reading in litres"/></span></label>
+          {waterKind === "TANK" && waterReadingL !== "" && <label>Refilled since the last reading litres<input value={waterAddedL} onChange={event => setWaterAddedL(event.target.value)} type="number" min="0" step="0.1" placeholder="0"/></label>}
+          <label>Water used litres{waterReadingL !== "" ? " (worked out from the reading)" : ""}<input value={waterLiters} onChange={event => setWaterLiters(event.target.value)} type="number" min="0" step="0.1" placeholder={waterReadingL !== "" ? "Leave blank" : ""}/></label>
+        </div>
+      </fieldset>
+      <fieldset className="check-section">
+        <legend>Weight</legend>
+        <div className="grid2">
+          <label>Average weight kg<input value={avgWeightKg} onChange={event => setAvgWeightKg(event.target.value)} type="number" min="0" step="0.001"/></label>
+          <label>Birds weighed<input value={weightSampleQuantity} onChange={event => setWeightSampleQuantity(event.target.value)} type="number" min="1" step="1"/></label>
+        </div>
+      </fieldset>
+      <fieldset className="check-section">
+        <legend>Environment</legend>
+        <div className="grid2">
+          <label>House temperature °C<input value={temperatureC} onChange={event => setTemperatureC(event.target.value)} type="number" step="0.1"/></label>
+          <label>House humidity %<input value={humidityPercent} onChange={event => setHumidityPercent(event.target.value)} type="number" min="0" max="100" step="0.1"/></label>
+          <label>Ammonia ppm<input value={ammoniaPpm} onChange={event => setAmmoniaPpm(event.target.value)} type="number" min="0" step="0.1"/></label>
+          <label>Litter condition<select value={litterCondition} onChange={event => setLitterCondition(event.target.value)}><option value="">Not recorded</option><option>DRY</option><option>ACCEPTABLE</option><option>WET</option><option>VERY_WET</option></select></label>
+        </div>
+      </fieldset>
+      <fieldset className="check-section">
+        <legend>Welfare observations</legend>
+        <div className="grid2">
+          <fieldset className="check-pair span-2"><legend>Heat signs seen</legend>
+            <label><input checked={pantingObserved} onChange={event => setPantingObserved(event.target.checked)} type="checkbox"/> Panting observed</label>
+            <label><input checked={wingSpreadingObserved} onChange={event => setWingSpreadingObserved(event.target.checked)} type="checkbox"/> Wing spreading observed</label>
+          </fieldset>
+        </div>
+      </fieldset>
+      <fieldset className="check-section">
+        <legend>Notes</legend>
+        <div className="grid2">
+          <label className="span-2">Notes for today<textarea value={notes} onChange={event => setNotes(event.target.value)} placeholder="Anything unusual in the house today"/></label>
+        </div>
+      </fieldset>
+      <div className="check-submit">
+        <p className="muted">Fill in only what you checked. A blank field is saved as not recorded, never as 0, and live birds are worked out from your records.</p>
+        <button className="button button-primary" type="submit">Save today's flock check</button>
+      </div>
     </form>
     <p className="muted" style={{ marginTop: 10, fontSize: 12 }}>Offline mode is a capture aid. A queued record is not authoritative until Flockence accepts it and the server returns success.</p>
   </div>;

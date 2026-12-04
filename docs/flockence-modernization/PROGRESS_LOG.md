@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 9a)
+**Phase:** 9 (Daily operations, §41)
+**Task:** Group the daily flock check into the §41 sections
+**Status:** Built; awaiting CI and review (PR stacked on #154)
+**What was changed:**
+- `components/daily-flock-check-form.tsx`: the one long form is now seven labelled sections and a save row: Flock and date, Mortality, Feed and water, Weight, Environment, Welfare observations, Notes, then Submission.
+- Flock and date shows the flock's house from the flock record, next to the calculated live birds and the "already recorded today" notice. Nothing is typed twice.
+- The save row says that a blank field is saved as not recorded, never as 0.
+- `app/farm-records.css`: section and save-row styles; full-width save button on phones.
+**Not changed:** every field, handler, payload, the offline queue and sync, the route, cancellation and the records it writes.
+**Verified:** `tests/daily-check-sections.test.mjs` (4 tests: section order, every field kept, known context, offline wording); `npm test` 421/421; `npx tsc --noEmit` clean.
+**Still to check:** the Operations → Daily check tab on flockence.com after a deploy, on a phone.
+**Next in Phase 9:** Flocks & housing (§42), Production (§43), Health & biosecurity (§44).
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 3, Phase 7b)
 **Phase:** 7b
 **Task:** Field-by-field form audit and duplicate-entry report (§13, KI-10)

@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/9a-daily-check-sections` (on #154)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/daily-check-sections.test.mjs` | local | 4 / 4 pass |
+| `npm test`, `npx tsc --noEmit` | local | 421 / 421 pass; typecheck clean |
+| Build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/7b-form-audit` (on #147)
 
 | Check | Where | Result |
