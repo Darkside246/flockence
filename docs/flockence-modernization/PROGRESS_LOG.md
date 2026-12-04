@@ -5,6 +5,22 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, laying page per flock)
+**Phase:** Layers and planning (§44) with charts (§54)
+**Task:** A full laying page, one per layer flock (owner: "One per flock")
+**Status:** Built; in PR #174, awaiting CI and review
+**What was changed:**
+- `/layers/<flock>`: the flock's age (marked when estimated from the age when bought), stage, house and breed; four key figures (live hens with losses in 12 weeks, laying rate in the latest recorded week against the flock's own best week, eggs and saleable eggs, feed per dozen saleable eggs); the plan's notices (drop from best, no recent collection, past end of lay, time to order); a 12-week laying-rate chart with the best week marked and a table view (rate, eggs, saleable, feed, feed per dozen, losses); the plan (stage by age, planned end of lay, order chicks by, order pullets by, eggs since placed and per hen housed, last collection). Actions: Record eggs, Pack eggs, All layer flocks.
+- `lib/laying-flock.mjs` (pure, tested): week-by-week rows. A week with no collection is "not recorded", never 0; feed per dozen only when feed and saleable eggs are both recorded (feed put out ÷ dozens of saleable eggs, as Layer performance); losses with no record count as none recorded.
+- `GET /api/layers/[id]`: read-only, signed in, this farm's layer flocks only (404 otherwise); live hens from the flock ledger (shown as "Not known" with a reason when the records do not add up); the same plan and planning ages as Planning.
+- Flock names on Planning's layer plans and on Layer performance's flock comparison link to the flock's page.
+**Not changed:** no schema, data or existing route.
+**Verified:** `tests/laying-flock.test.mjs` (7 tests); `npm test` 597/597. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** a layer flock's page on flockence.com after a deploy, on a phone and a computer, against Planning and Layer performance for the same flock.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, overview trend lines)
 **Phase:** Overview (§40) and charts (§54)
 **Task:** A small 12-week trend line under each overview key figure that has a history (owner agreed)
