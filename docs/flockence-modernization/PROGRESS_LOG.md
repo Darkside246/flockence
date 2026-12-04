@@ -98,6 +98,32 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Status:** Built; runs in CI against a disposable database (not runnable locally)
 **What was changed:** `tests/harvest-processing.db.mjs` calls the real slaughter route as a signed-in owner: 500 placed, 200 sent (198 slaughtered, 2 condemned), stocked in a chiller, sent twice with the same submission id. Checks: live birds 300 by the flock ledger; one slaughter, one stock lot of 198 birds / 360 kg, one processing output, one production movement; lot, output, slaughter and flock linked. No application code changed.
 **Approval required:** merging the PR.
+**Date and time:** 2026-12-03 (session 3)
+**Phase:** 4e (acceptance §70, §72, §73, §75)
+**Task:** The remaining mandatory acceptance scenarios that can run without a browser
+**Status:** Implemented, pending verification (CI)
+**What was changed:**
+- `tests/offline-security-concurrency.db.mjs` (in CI):
+  - §70: an offline loss syncs once, a replay is answered with the saved entry, the flock ledger drops once, changed details are refused (409), and a forged device or foreign origin is refused (403).
+  - §72: through the routes themselves, another farm's owner gets 404 on farm A's flock ledger, loss correction, feed and loss entries, and sees none of A's expenses. A worker cannot add expenses or correct losses, a read-only member cannot record, and no session gets 401.
+  - §75: two losses at the same moment cannot take a 10-bird flock below zero; two sales at the same moment cannot oversell the last 5 in stock.
+- `tests/feature-parity.test.mjs` (§73, unit): every page and API route in ROUTE_MAPPING.md still has its file; /house and /pens redirect to /housing; each workspace row says where its routes went.
+**Not covered here:** §70's "shown as pending" is the browser's offline queue (client side) and needs the browser check on flockence.com after deployment.
+**Tests performed:** `npm test` locally; DB tests in CI.
+**Approval required:** Yes, for merging this PR (stacked on #146).
+
+**Date and time:** 2026-12-03 (session 2)
+**Phase:** 4d (acceptance tests)
+**Task:** Directive §68 duplicate submission and §69 historical correction, against a real database
+**Status:** Implemented, pending verification (CI)
+**What was discovered:** retry protection already exists on every route the test covers: losses and feed use (`submissionId`), sales (`externalId`), offline expenses (`offline` id, app origin only). Corrections of losses (`PATCH /api/mortality`) already need an owner or manager, a reason, set `correctedAt` and write an audit entry with the before and after figures. Online expenses entered without an offline id have no retry key (noted in KNOWN_ISSUES as KI-12).
+**What was changed:** `tests/duplicate-submission.db.mjs` (§68) and `tests/historical-correction.db.mjs` (§69), both calling the app's route handlers with a real session; both added to the CI "Farm isolation and transaction checks" steps. No application code changed.
+**Files affected:** the two tests, `.github/workflows/ci.yml`, this log, TEST_RESULTS, KNOWN_ISSUES.
+**Existing functionality preserved:** yes; tests only.
+**Duplicate entry eliminated:** none (verification).
+**Mathematical or data-integrity impact:** proves one effect per retried loss, feed entry, sale and offline expense, and that a past correction moves today's and the earlier period's live birds together while the original stays in the audit trail.
+**Tests performed:** syntax check locally; DB tests run in CI only.
+**Approval required:** Yes, for merging this PR.
 
 ---
 
