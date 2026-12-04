@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
 import { InventoryOpsNav } from "@/components/inventory-operations";
 import { useSession } from "@/components/auth-gate";
 import { useAsk } from "@/components/ask-dialog";
@@ -54,7 +55,7 @@ export default function MovementsPage() {
   const canManage = session?.role === "OWNER" || session?.role === "MANAGER";
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Bird and feed movements</h1><p>Split or merge flocks, send birds or feed to another farm, and count the feed in the store. Every bird and kilogram stays accounted for.</p></div><span className="badge">AGRIDATA</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Bird and feed movements</h1><p>Split or merge flocks, send birds or feed to another farm, and count the feed in the store. Every bird and kilogram stays accounted for.</p></div><PageActions path="/movements" /></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
       <InventoryOpsNav />

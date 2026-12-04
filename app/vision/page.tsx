@@ -249,7 +249,7 @@ export default function VisionPage() {
   }
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Farm Vision</h1><p>See the flock. Find what needs checking. Photograph the pen, birds, feed, water or equipment for visible conditions and practical checks; it does not confirm disease.</p></div><span className="badge">AI VISION</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Farm Vision</h1><p>See the flock. Find what needs checking. Photograph the pen, birds, feed, water or equipment for visible conditions and practical checks; it does not confirm disease.</p></div></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main"><HealthOpsNav/>
       <form className="card vision-check" onSubmit={analyze}>

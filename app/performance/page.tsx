@@ -76,7 +76,7 @@ export default function PerformancePage() {
   ], [data]);
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Performance</h1><p>Actual flock performance from the records already entered in Flockence. Broilers and layers use different performance logic. Missing measurements stay visible instead of becoming invented estimates.</p></div><div className="ds-actions"><a className="button" href="/operations">Daily round</a><a className="button button-primary" href="/reports">Reports</a></div></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Performance</h1><p>Actual flock performance from the records already entered in Flockence. Broilers and layers use different performance logic. Missing measurements stay visible instead of becoming invented estimates.</p></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
       <IntelligenceNav />

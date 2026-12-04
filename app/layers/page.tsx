@@ -3,6 +3,7 @@ import { compareToBaseline } from "@/lib/farm-engine.mjs";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
 import { LayerOpsNav } from "@/components/layer-ops-nav";
 import { calculateHenDayProduction, calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 
@@ -364,7 +365,7 @@ export default function LayersPage() {
   }
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Egg production</h1><p>Daily collection, grading and traceable egg stock. Record each flock once; reconciled grades become traceable inventory automatically.</p></div><div className="ds-actions"><a className="button" href="/batches">Manage flocks</a><a className="button button-primary" href="/inventory">View egg inventory</a></div></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Egg production</h1><p>Daily collection, grading and traceable egg stock. Record each flock once; reconciled grades become traceable inventory automatically.</p></div><PageActions path="/layers" /></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
       <LayerOpsNav/>

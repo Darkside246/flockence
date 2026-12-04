@@ -5,6 +5,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §50d)
+**Phase:** Standardized page layouts (§50), fourth slice
+**Task:** One header structure on the remaining workspace pages
+**Status:** Built; in PR #174, awaiting CI and review
+**What was changed:**
+- Every workspace page's header is now the same: title, one-line description, then the page's actions. Decorative badges and kickers are gone from Account, Cameras, Farm data, Housing, Movements, Operations, Team, Farm Vision and the two health record pages. On Account the person's role moved into the description line ("email · Owner"), so it is still shown.
+- New header actions in `lib/page-actions.mjs`, each leading to a section or tab already on its page (tested): Flocks: Start a new flock, Record mortality (were hand-made buttons, same targets); Egg production: Record eggs; Farm operations: Record the daily check; Movements: Send birds or feed, Count the feed; Cameras: Set up a camera.
+- Header links to other views that the menu already lists were removed: Egg production (Manage flocks, View egg inventory), Pack eggs (Daily egg round, Egg inventory), Performance (Daily round, Reports). Layer performance keeps its links back to the egg pages, as decided earlier.
+- `tests/page-actions.test.mjs`: 26 workspace pages checked for the header structure (a title, a description, no badge or kicker); pages with registered actions show them only through `PageActions`.
+**Not changed:** no form, record, route or permission; the sections still decide who may save.
+**Verified:** `npm test` 599/599. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** the headers on flockence.com after a deploy, on a phone and a computer.
+**Next in §50:** the body order under the header (key figures, filters, records, supporting detail) on the pages that still differ.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, laying page per flock)
 **Phase:** Layers and planning (§44) with charts (§54)
 **Task:** A full laying page, one per layer flock (owner: "One per flock")

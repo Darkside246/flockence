@@ -72,7 +72,6 @@ export default function TreatmentsPage() {
             <h1>Record treatment</h1>
             <p>Keep flock care and food-safety timing traceable.</p>
           </div>
-          <span className="badge">HEALTH</span>
         </div>
       </header>
       <Nav />

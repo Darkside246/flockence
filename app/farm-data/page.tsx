@@ -52,7 +52,7 @@ export default function FarmDataPage() {
   const allowed = session?.role === "OWNER" || session?.role === "MANAGER";
 
   return <div className="shell">
-    <header className="topbar no-print"><div className="brand"><div><h1>Farm data</h1><p>How complete your records are, a summary ready for the census, and what your farm shares. Nothing leaves the farm unless you choose.</p></div><span className="badge">YOUR DATA</span></div></header>
+    <header className="topbar no-print"><div className="brand"><div><h1>Farm data</h1><p>How complete your records are, a summary ready for the census, and what your farm shares. Nothing leaves the farm unless you choose.</p></div></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
       <IntelligenceNav />

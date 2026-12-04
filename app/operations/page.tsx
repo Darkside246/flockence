@@ -4,6 +4,7 @@ import { SlaughterForm } from "@/components/slaughter-form";
 import { FeedUsed } from "@/components/feed-used";
 import { ChangeBirdNumbers, FeedAndWater, WasteSummary } from "@/components/flock-numbers";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
 import { ProcessingPack } from "@/components/processing-pack";
 import { ManurePanel } from "@/components/manure-panel";
 import { FoodSafetyChecklist } from "@/components/food-safety-checklist";
@@ -39,7 +40,7 @@ export default function Operations(){
  const choose=(id:OpsTab)=>{setTab(id);history.replaceState(null,"","#"+id)};
  async function refreshTransportHistory(){const response=await fetch("/api/transport-events?limit=30");if(!response.ok)throw new Error("Could not refresh transport history.");setTransportEvents(await response.json())}
  async function submit(e:FormEvent<HTMLFormElement>,path:string,build:(f:FormData)=>unknown){e.preventDefault();const form=e.currentTarget;try{await post(path,build(new FormData(form)));form.reset();setMsg("Saved. The record is now part of the farm's operational history.");if(path==="/api/slaughter"){try{const response=await fetch("/api/slaughter");if(!response.ok)throw new Error("Refresh failed");setSlaughterEvents(await response.json())}catch{setMsg("Saved, but the slaughter list could not refresh. Reload to confirm the latest dispatch.")}}if(path==="/api/transport-events"){try{await refreshTransportHistory()}catch{setMsg("Transport saved, but history could not refresh. Reload to confirm the saved record.")}}}catch(e){setMsg(e instanceof Error?e.message:"Could not save")}}
- return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Farm operations</h1><p>Record slaughter, processing, transport and growth without duplicating information.</p></div><span className="badge">ACTUAL DATA</span></div></header><Nav/><main id="main" tabIndex={-1} className="main">
+ return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Farm operations</h1><p>Record slaughter, processing, transport and growth without duplicating information.</p></div><PageActions path="/operations" /></div></header><Nav/><main id="main" tabIndex={-1} className="main">
  {msg&&<p className="ops-message" role="status"><strong>{msg}</strong></p>}
  <div className="ds-tabs" role="tablist" aria-label="Farm operations">{opsTabs.map(([id,label])=><button key={id} type="button" role="tab" id={"tab-"+id} aria-controls={"panel-"+id} aria-selected={tab===id} className="ds-tab" onClick={()=>choose(id)}>{label}</button>)}</div>
  {(tab==="harvest"||tab==="byproducts"||tab==="transport")&&<BroilerOpsNav tab={tab}/>}

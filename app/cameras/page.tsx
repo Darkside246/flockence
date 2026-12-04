@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
 import "../camera-recordings.css";
 import { VisionIntelligence } from "@/components/vision-intelligence";
 import { BlinkSettings } from "@/components/blink-settings";
@@ -354,7 +355,7 @@ export default function CamerasPage() {
     } catch (e) { setStatus(null); setCameras([]); setError(e instanceof Error ? e.message : "Unable to reach the camera service."); }
   }, []);
   useEffect(() => { load(); }, [load]);
-  return <div className="shell"><header className="topbar"><div className="brand"><div><div className="hero-kicker">Site security</div><h1>Cameras</h1><p>Live view, latest pictures and recordings from Blink and local network cameras.</p></div></div></header><Nav /><main id="main" tabIndex={-1} className="main">
+  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Cameras</h1><p>Live view, latest pictures and recordings from Blink and local network cameras.</p></div><PageActions path="/cameras" /></div></header><Nav /><main id="main" tabIndex={-1} className="main">
     <MonitoringNav />
     {status && <p className="muted" role="status">{status.available ? `Camera service running · Blink ${status.pending2fa ? "waiting for its sign-in code" : status.connected ? "connected" : "not connected"} · ${cameras.length} camera${cameras.length === 1 ? "" : "s"} listed` : "Camera service not running for this farm"}. Checked {new Date(checkedAt).toLocaleTimeString()}.</p>}
     {error && <div className="card" role="alert"><p>{error}</p>
