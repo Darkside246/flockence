@@ -5,6 +5,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, layer planning and cameras menu)
+**Phase:** Planning (§47) for layer farms; Farm monitoring (§48) navigation (owner decisions)
+**Task:** A layer planning view on Planning; Farm Vision in the monitoring menu instead of a second tab row on Cameras
+**Status:** Built; awaiting CI and review
+**Why:** Planning only covered broilers (42-day age target, weight target, harvest), and its API returns broiler flocks only, so a layer-only farm saw "No batches recorded yet" although it had a flock. Owner: layers stay about two years, broilers every six weeks.
+**What was changed:**
+- `lib/layer-planning.mjs` (pure, tested): age from the hatch date ("recorded") or from the age typed at Farm setup (placement notes, "estimated"), else not known; expected stage by age (chick, growing pullet, coming into lay, peak lay, laying, past planned end of lay) beside the recorded stage; weekly hen-day % for 12 weeks from egg collections through the registered `henDayProduction` (a week without a collection is "not recorded", never 0); best week and a flag at 10 points below it; flags for missing collections, replacement order time and past end of lay; planned end of lay, "order replacement chicks by" (end of lay − point of lay − lead time) and "ready-to-lay pullets by" (end of lay − lead time), labelled Forecast.
+- Planning ages are the farm's own settings (`LAYER_PLANNING_V1`): end of lay 100 weeks (owner: about two years), point of lay 18 weeks, 4 weeks to get chicks; owner or supervisor can change them (40–160, 14–26 and 0–26 weeks). They are not a breed standard (none is held, KI-17), and the rate is compared with the flock's own best week only.
+- `GET/PUT /api/planning/layers`: read for anyone on the farm; save for OWNER and MANAGER. Reads planned and active layer flocks and their last 12 weeks of collections; changes no flock or record.
+- `/planning`: Layer flocks for farms with layers; the existing broiler sections for farms with broilers (headed "Broiler flocks" when a farm has both).
+- Cameras: "Farm Vision" added to the monitoring menu; the page's own tab row (Live, Pictures, Recordings, Vision) removed, each view headed by its menu name, and the menu marks Live streams when no view is named. Header badge removed.
+**Verified:** `tests/layer-planning.test.mjs` (8 tests), monitoring test; `npm test` 569/569; `next build` succeeds; layer demo farm: 65 weeks, rate 89.5% → 74.7% flagged, end of lay 2 Aug 2027, chicks by 1 Mar 2027, pullets by 5 Jul 2027.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §39a)
 **Phase:** Context-aware farm experience (§39), owner's request
 **Task:** Each farm sees its own operation type; cameras with the house conditions; new owners choose at sign-up

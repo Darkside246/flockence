@@ -695,3 +695,17 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 .ds-field > label { display: block; }
 /* Cameras: the open view's name, matching the monitoring menu entry that opened it. */
 .camera-view-title { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-lg); scroll-margin-top: var(--space-6); }
+/* Layer flock planning (app/planning). */
+.layer-planning { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
+.layer-planning .ds-page-header { margin-bottom: 0; }
+.layer-plan .ds-card-head { flex-wrap: wrap; align-items: flex-start; }
+.layer-plan .ds-card-head h3 { font-size: var(--text-md); }
+.layer-plan-flags { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.layer-plan-flags .ds-chip { white-space: normal; line-height: 1.4; padding: 6px 10px; border-radius: var(--ds-control-radius); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.layer-weeks { margin: 0; }
+.layer-weeks figcaption { color: var(--ds-text-2); font-size: var(--text-xs); margin-bottom: var(--space-2); }
+.layer-weeks ol { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 72px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--ds-border); }
+.layer-weeks li { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.layer-week-bar { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--ds-accent); }
+.layer-week-bar[data-empty] { background: repeating-linear-gradient(135deg, var(--ds-surface-2) 0 4px, transparent 4px 8px); border: 1px dashed var(--ds-border-strong); border-bottom: 0; }
+.planning-kind-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-xl, 1.5rem); }
