@@ -87,6 +87,11 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **What was changed:** new pure `feederStock` (`lib/farm-engine.mjs`, registry `feed.house_stock`); `feedStore` now also returns each active flock's feed in the feeders, `inHousesKg` and `farmTotalKg`; the Feed and water card lists feed in the feeders per flock and the farm total; the farm briefing mentions it. No schema change: house stock comes from the existing put-out, leftover, spilt and taken-back records.
 **Verified:** `npm test` 390/390 locally (new unit test walks §63); new DB test `tests/feed-house-stock.db.mjs` runs §63 through `feedStore` in CI.
 **Not changed:** the store figure and the low-feed warning (what can still be put out); procurement keeps using the store until #139 merges, then it can switch to the farm total in a follow-up.
+**Date and time:** 2026-12-03 (session 1, Phase 4b)
+**Phase:** 4b
+**Task:** Directive §66 egg lifecycle as an acceptance test
+**Status:** Built; the test runs in CI against a disposable database (cannot run locally: no database here)
+**What was changed:** `tests/egg-lifecycle.db.mjs` calls the real egg collection, egg packing and sales routes as a signed-in owner: 950 collected with 30 rejected → 920 saleable; pack 900 → 20 loose + 900 packed; sell 300 packed (sent twice with the same external id) → 600 packed + 20 loose = 620; one sale, revenue counted once, one stock movement out. Added to CI. No application code changed: the data map already showed one stock ledger; this proves it.
 **Approval required:** merging the PR.
 
 ---
