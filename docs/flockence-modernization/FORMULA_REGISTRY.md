@@ -34,6 +34,7 @@ Rules (directive §20, §25): one implementation per metric; integer birds and e
 | `broiler.growth_forecast` | 1 | Weight forecast | `lib/farm-engine.mjs` `growthForecast` | kg | BROILER | MISSING with fewer than 3 weighing days. |  |
 | `housing.stocking_density` | 1 | Stocking density | `lib/housing-metrics.mjs` `stockingDensity` | kg/m² | BROILER | null without area, birds or weight (never 0). |  |
 | `environment.broiler_target_temperature` | 1 | Broiler house target temperature by age | `lib/farm-engine.mjs` `broilerTargetTemp` | °C | BROILER | null without a valid age. |  |
+| `environment.heat_extra_water` | 1 | Extra water needed in heat | `lib/heat-stress.mjs` `extraWaterPercent` | % | BROILER | null when the house temperature is not known. |  |
 | `stats.baseline_comparison` | 1 | Change against the flock's own baseline | `lib/farm-engine.mjs` `compareToBaseline` | percentage points | BROILER, LAYER | MISSING with fewer than 5 recorded days. |  |
 
 ## Sources and editions
