@@ -92,6 +92,11 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Task:** Directive §66 egg lifecycle as an acceptance test
 **Status:** Built; the test runs in CI against a disposable database (cannot run locally: no database here)
 **What was changed:** `tests/egg-lifecycle.db.mjs` calls the real egg collection, egg packing and sales routes as a signed-in owner: 950 collected with 30 rejected → 920 saleable; pack 900 → 20 loose + 900 packed; sell 300 packed (sent twice with the same external id) → 600 packed + 20 loose = 620; one sale, revenue counted once, one stock movement out. Added to CI. No application code changed: the data map already showed one stock ledger; this proves it.
+**Date and time:** 2026-12-03 (session 1, Phase 4c)
+**Phase:** 4c
+**Task:** Directive §67 harvest and processing as an acceptance test
+**Status:** Built; runs in CI against a disposable database (not runnable locally)
+**What was changed:** `tests/harvest-processing.db.mjs` calls the real slaughter route as a signed-in owner: 500 placed, 200 sent (198 slaughtered, 2 condemned), stocked in a chiller, sent twice with the same submission id. Checks: live birds 300 by the flock ledger; one slaughter, one stock lot of 198 birds / 360 kg, one processing output, one production movement; lot, output, slaughter and flock linked. No application code changed.
 **Approval required:** merging the PR.
 
 ---
