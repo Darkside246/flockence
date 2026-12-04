@@ -19,9 +19,17 @@ const { financeOverview } = await import("../lib/finance-overview-data.ts");
 const A = "finance-farm-a", B = "finance-farm-b";
 const d = (day) => new Date(day + "T00:00:00.000Z");
 
+// Feed and bedding purchases keep a plain farmId with no relation to Farm, so deleting the farm does not remove them;
+// CI runs this file twice against one database, so clear them by hand or the second run counts them twice.
+async function clear() {
+  await prisma.feedPurchase.deleteMany({ where: { farmId: { in: [A, B] } } });
+  await prisma.beddingPurchase.deleteMany({ where: { OR: [{ farmId: { in: [A, B] } }, { batch: { farmId: { in: [A, B] } } }] } });
+  await prisma.farm.deleteMany({ where: { id: { in: [A, B] } } });
+}
+
 async function reset() {
   await runUnscoped(async () => {
-    await prisma.farm.deleteMany({ where: { id: { in: [A, B] } } });
+    await clear();
     await prisma.farm.create({ data: { id: A, name: "Finance farm A" } });
     await prisma.farm.create({ data: { id: B, name: "Finance farm B" } });
   });
@@ -52,7 +60,7 @@ test.before(async () => {
   });
   await runAsFarm(B, () => sale(B, "2026-11-10", "COMPLETED", [{ description: "Other farm", totalMinor: 123456, liveBirds: true }]));
 });
-test.after(async () => { await runUnscoped(() => prisma.farm.deleteMany({ where: { id: { in: [A, B] } } })); await prisma.$disconnect(); });
+test.after(async () => { await runUnscoped(clear); await prisma.$disconnect(); });
 
 test("November for farm A: completed sales only, each cost once, household apart, nothing from farm B", async () => {
   const r = await runAsFarm(A, () => financeOverview("2026-11-01", "2026-11-30"));
