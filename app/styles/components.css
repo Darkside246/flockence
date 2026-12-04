@@ -281,6 +281,24 @@
 .house-issues li::before { content: ""; position: absolute; left: 6px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-warning); }
 .house-standards .grid2 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .house-standards p { margin: 2px 0 0; }
+/* Pen setup grouped by equipment (directive §42). */
+.pen-group { display: grid; gap: var(--space-2); }
+.pen-group > legend { padding: 0 var(--space-1); font-weight: 700; font-size: var(--text-sm, 13px); }
+.pen-group-hint { margin: 0; font-size: var(--text-xs, 12px); }
+.pen-group > .grid2 { margin: 0; }
+/* Flock list and detail (directive §42). */
+.flock-open { all: unset; cursor: pointer; display: inline; color: inherit; }
+.flock-open:hover strong { text-decoration: underline; }
+.flock-open:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-accent)); outline-offset: 2px; border-radius: 2px; }
+dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
+.flock-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.flock-detail section { display: grid; gap: var(--space-2); }
+.flock-detail h4 { margin: 0; font-size: var(--text-sm, 14px); }
+.flock-detail-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; }
+.flock-detail-list > div { display: grid; gap: 1px; }
+.flock-detail-list dt { font-size: var(--text-xs, 12px); color: var(--text-secondary, inherit); }
+.flock-detail-list dd { margin: 0; font-weight: 600; }
+.flock-detail-list dd.muted { font-weight: 400; }
 /* Occupancy from the flock records (directive §42). */
 .occupancy { margin-bottom: var(--space-4); }
 .occupancy td > span, .occupancy th > span { display: block; }

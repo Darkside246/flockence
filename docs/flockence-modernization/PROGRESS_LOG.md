@@ -4,6 +4,24 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 9c)
+**Phase:** 9 (Flocks & housing, §42)
+**Task:** Active and past flock lists, a flock detail view, and pen equipment grouped
+**Status:** Built; awaiting CI and review (PR stacked on #161)
+**What was changed:**
+- Flocks: **Active** and **Past** lists (tabs with counts) replace the "include completed flocks" tick box. Past flocks keep all their history.
+- `components/flock-detail.tsx`: click a flock's name for its details.
+  - Shown: live birds, birds placed, reserved birds and where it is (from the flock records); breed, strain, sex, hatchery, lot, placement quality, dates and chick price; the harvest plan, or the layer stage.
+  - A missing value shows "Not recorded"; unknown live birds show the reason, never 0.
+  - It is read-only. Its buttons hand over to the existing edit dialog, the mortality form (with the flock filled in) and the flock records.
+- Houses & pens: pen setup is grouped as House and size, Feeders, Drinkers, Ventilation, Heating (brooding only), and Water storage. Every field is kept.
+**Not changed:** no data, routes or schema. Deleting still needs the typed confirmation, and close and edit rules are unchanged.
+**Verified:** `tests/flocks-housing-views.test.mjs` (4 tests); `npm test` 400/400; `npx tsc --noEmit` clean.
+**Still to check:** Flocks and Houses & pens on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 3, Phase 9b)
 **Phase:** 9 (Flocks & housing, §42)
 **Task:** Occupancy from the flock records; the capacity check stops asking for the bird count
