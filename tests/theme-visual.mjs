@@ -25,6 +25,30 @@ function problem(where, message) {
   if (!collect) assert.fail(message);
   report.push({ ...where, finding: message });
 }
+// Waits until the page has finished loading its data: no network for a moment and no loading message left.
+async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !/^(Loading|Checking your records)/m.test(document.querySelector("main")?.innerText ?? ""), null, { timeout: 15000 }).catch(() => {});
+}
+
+// What a floating button (Record activity) sits on top of, at the top of the page: text or controls under its box.
+async function coveredByFloatingButton(page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  return page.evaluate(() => {
+    const fab = [...document.querySelectorAll("button, a")].find((el) => getComputedStyle(el).position === "fixed" && /Record activity/.test(el.textContent + (el.getAttribute("aria-label") ?? "")));
+    if (!fab || !fab.getClientRects().length) return [];
+    const box = fab.getBoundingClientRect(), found = new Set();
+    for (const [fx, fy] of [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]]) {
+      for (const el of document.elementsFromPoint(box.left + box.width * fx, box.top + box.height * fy)) {
+        if (el === fab || fab.contains(el) || !el.closest("main")) continue;
+        const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (ownText || el.matches("button, a, input, select, textarea, img, svg, canvas")) { found.add(el.tagName.toLowerCase() + ": " + (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)); break; }
+      }
+    }
+    return [...found];
+  });
+}
+
 const devices = { desktop: { width: 1440, height: 1000 }, tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } };
 const report = [];
 
@@ -116,8 +140,12 @@ try {
         // A hash route (/operations#records) on the same page is an in-page change with no response.
         assert.ok(route.includes("#") || response?.ok(), route + " returned " + response?.status());
         await page.locator("main").filter({ hasNotText: "Checking your session" }).first().waitFor({ state: "visible" });
+        if (collect) await settle(page);
         await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme);
         if (route === "/" && process.env.VISUAL_SEED_DASHBOARD === "true") {
+          // The redesigned overview folds groups away; open them all so the recorded figures are on the page.
+          const openAll = page.getByRole("button", { name: "Open all" });
+          if (await openAll.isVisible()) { await openAll.click(); await settle(page); }
           try {
             await page.locator(".pipe-col").filter({ hasText: "Live birds" }).getByText("38", { exact: true }).waitFor();
             await page.locator(".pipe-col").filter({ hasText: "Losses" }).getByText("2", { exact: true }).waitFor();
@@ -139,7 +167,8 @@ try {
             width: Math.round(photo.getBoundingClientRect().width),
           })),
         }));
-        if (process.env.VISUAL_REVISION === "after" && (route === "/" || route === "/farm-setup")) {
+        // Farm setup moved onto the design system's page header in §49c and no longer has a photograph.
+        if (process.env.VISUAL_REVISION === "after" && (route === "/" || (route === "/farm-setup" && !collect))) {
           const expectedAsset = route === "/farm-setup" ? "poultry-housing.webp" : theme === "crystal" ? "chick-eggs.jpg" : "hen-chicks.jpg";
           const photo = metrics.photography[0];
           if (metrics.photography.length !== 1) problem({ device, theme, route }, "Missing theme photograph on " + route);
@@ -150,6 +179,10 @@ try {
           if (!asset.ok()) problem({ device, theme, route }, "Missing image asset: " + expectedAsset);
         }
         const overflow = metrics.documentWidth > metrics.viewportWidth + 2;
+        if (collect) {
+          const covered = await coveredByFloatingButton(page);
+          if (covered.length) problem({ device, theme, route }, "Floating button covers content on the first screen: " + covered.join(" | "));
+        }
         report.push({ device, theme, route, ...metrics, overflow });
         await snapshot(page, device + "-" + theme + "-" + name);
         if (process.env.VISUAL_REVISION === "after" && process.env.VISUAL_SEED_DASHBOARD === "true") {
