@@ -1,4 +1,5 @@
 "use client";
+import { PageActions } from "@/components/page-actions";
 import {FeedTypePicker} from "@/components/feed-type-picker";
 import { SupplierPicker } from "@/components/supplier-picker";
 
@@ -81,7 +82,7 @@ export default function Finances() {
   }, [sale.quantity, sale.unitPrice]);
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Finances</h1><p>Record costs and revenue without double counting.</p></div><span className="badge">BBD · OPERATIONS</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Finances</h1><p>Record costs and revenue without double counting.</p></div><PageActions path="/finances" /></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
       <BusinessOpsNav />

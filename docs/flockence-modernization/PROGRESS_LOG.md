@@ -5,6 +5,18 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §50c)
+**Phase:** Standardized page layouts (§50), third slice
+**Task:** Header actions instead of decorative badges; one navigation per page
+**Status:** Built; awaiting CI and review
+**What was changed:**
+- `lib/page-actions.mjs` + `components/page-actions.tsx`: a header action is something to do (Record a sale, Add an expense, Report a health problem, Export records, Look up a lot), never a view the workspace menu already lists. Finances, Health, Reports and Trace show them where a badge ("BBD · OPERATIONS", "HEALTH", "ACTUAL DATA", "FARMER TRACE") was; Inventory and Planning lose their badges and have no header action (their work is views, which the menu covers). Every action is tested to lead to a section or tab that exists on its page.
+- Health and Farm data showed the workspace menu and an older tab bar with the same choices (from #166 and #170, as on Layer performance). The menus already open those tabs by hash, so the repeated tab bars are removed; Farm data's panels keep an accessible name (`role="region"`).
+- Checked and kept: Performance's Broilers/Layers switch (a view switch, not a repeat), Farm operations' tabs (the broiler menu is a finer level inside three of them). Cameras keeps its tabs for now: they include Vision, which the monitoring menu does not.
+**Verified:** `tests/page-actions.test.mjs` (3 tests), updated health and intelligence tests; `npm test` 554/554; `next build` succeeds; screenshots of Health, Finances and Inventory headers. "Report a health problem" opens the New problem tab.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §50b)
 **Phase:** Standardized page layouts (§50), second slice: sections that open and close (owner's request)
 **Task:** Accordion sections on the overview, without hiding what needs attention

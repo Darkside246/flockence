@@ -71,3 +71,10 @@ test("what §47 must preserve is still there: selectors, window, trace lookup an
   const lib = read("lib/intelligence-operations.mjs");
   assert.doesNotMatch(lib, /fetch\(|prisma/, "the nav reads nothing and calculates nothing");
 });
+
+test("Farm data shows one navigation: the §47 menu opens its panels, the repeated tab bar is gone (owner, 4 Dec 2026)", () => {
+  const farm = readFileSync(new URL("../app/farm-data/page.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(farm, /role="tablist"/);
+  for (const t of ["quality", "census", "sharing"]) assert.match(farm, new RegExp(`<div role="region" id="panel-${t}" aria-label=\\{label\\("${t}"\\)\\}`));
+  assert.match(farm, /window\.addEventListener\("hashchange", pick\)/, "menu links still open the right panel");
+});

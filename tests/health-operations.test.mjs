@@ -18,7 +18,7 @@ test("the §44 operations are all there, each on a page or tab that already exis
     const hash = op.href.split("#")[1];
     if (hash) assert.ok(healthTabForHash(hash), op.href);
   }
-  for (const tab of ["overview", "new", "treatments", "tests"]) assert.match(health, new RegExp(`\\["${tab}",`), tab);
+  for (const tab of ["overview", "new", "treatments", "tests"]) assert.match(health, new RegExp(`tab==="${tab}"`), tab + " has its content");
   assert.match(health, /<WithdrawalChecks id="withdrawal"/);
 });
 
@@ -78,4 +78,11 @@ test("every health and Farm Vision page shows the sub-navigation", () => {
   for (const page of ["app/health/page.tsx", "app/health/treatments/page.tsx", "app/health/tests/page.tsx", "app/vision/page.tsx", "app/vision/reports/page.tsx"]) {
     assert.match(read(page), /<HealthOpsNav( tab=\{tab\})?\/>/, page);
   }
+});
+
+test("Health shows one navigation: the §44 menu switches the tabs, the older tab bar is gone (owner, 4 Dec 2026)", () => {
+  const page = read("app/health/page.tsx");
+  assert.match(page, /<HealthOpsNav tab=\{tab\}\/>/);
+  assert.doesNotMatch(page, /role="tablist" aria-label="Flock health"/);
+  for (const t of ["overview", "new", "treatments", "tests"]) assert.equal(healthTabForHash(t), t, "the menu link #" + t + " opens its tab");
 });

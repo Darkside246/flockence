@@ -47,8 +47,8 @@ export default function FarmDataPage() {
     window.addEventListener("hashchange", pick);
     return () => window.removeEventListener("hashchange", pick);
   }, []);
-  const choose = (id: Tab) => { setTab(id); history.replaceState(null, "", "#" + id); };
-  const visible = tabs.filter(([id]) => id !== "sharing" || session?.agridata);
+  // Owner, 4 Dec 2026: the §47 menu above is the one navigation here; its links open these panels by hash.
+  const label = (id: Tab) => tabs.find(([t]) => t === id)?.[1];
   const allowed = session?.role === "OWNER" || session?.role === "MANAGER";
 
   return <div className="shell">
@@ -57,10 +57,9 @@ export default function FarmDataPage() {
     <main id="main" tabIndex={-1} className="main">
       <IntelligenceNav />
       {!allowed ? <RestrictedAccess title="Owners and supervisors only">Data quality, the census summary and data sharing are for the farm owner and supervisors.</RestrictedAccess> : <>
-        <div className="ds-tabs no-print" role="tablist" aria-label="Farm data">{visible.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
-        <div role="tabpanel" id="panel-quality" aria-labelledby="tab-quality" hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
-        <div role="tabpanel" id="panel-census" aria-labelledby="tab-census" hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>
-        {session?.agridata && <div role="tabpanel" id="panel-sharing" aria-labelledby="tab-sharing" hidden={tab !== "sharing"}>{tab === "sharing" && <SharingPanel owner={session.role === "OWNER"} />}</div>}
+        <div role="region" id="panel-quality" aria-label={label("quality")} hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
+        <div role="region" id="panel-census" aria-label={label("census")} hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>
+        {session?.agridata && <div role="region" id="panel-sharing" aria-label={label("sharing")} hidden={tab !== "sharing"}>{tab === "sharing" && <SharingPanel owner={session.role === "OWNER"} />}</div>}
       </>}
     </main>
   </div>;

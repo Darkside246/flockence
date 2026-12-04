@@ -11,7 +11,7 @@ export default function Planning(){
   const [error,setError]=useState("");
   const load=async()=>{try{const r=await fetch("/api/lifecycle",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load lifecycle.");setRows(Array.isArray(d)?d:[]);setError("")}catch(e){setError(e instanceof Error?e.message:"Unable to load lifecycle.")}};
   useEffect(()=>{void load()},[]);
-  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Production planning</h1><p>Daily flock age, weight targets and harvest readiness flow from the batch records already in Flockence.</p></div><span className="badge">LIVE PLANNING</span></div></header><Nav/><main id="main" tabIndex={-1} className="main">
+  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Production planning</h1><p>Daily flock age, weight targets and harvest readiness flow from the batch records already in Flockence.</p></div></div></header><Nav/><main id="main" tabIndex={-1} className="main">
     <IntelligenceNav />
     <section className="ops-note planning-intro" id="lifecycle"><h2>Flock lifecycle</h2><p>Enter a hatch date when known. Purchase date can be used as a temporary lifecycle anchor, but the app labels it as an estimate. Six weeks is a planning target, not an automatic slaughter command.</p></section>
     {error&&<section className="section card"><strong>{error}</strong></section>}
