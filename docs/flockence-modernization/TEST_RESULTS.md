@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s49c-farm-setup` (on §49b)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/farm-setup-page.test.mjs` | local | 4 / 4 pass |
+| `npm test` | local | 428 / 428 pass |
+| `npx tsc --noEmit` | local, full `npm ci` install | no errors |
+| `npx next build` | local | succeeds |
+
 ## 2026-12-04 — branch `modernization/s49b-auth-and-admin-pages` (on #172)
 
 | Check | Where | Result |

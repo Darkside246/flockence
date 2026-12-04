@@ -4,6 +4,24 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 5, §49c)
+**Phase:** Settings and remaining pages (§49), third slice
+**Task:** First-run farm setup wizard on the design system, with the way back to Settings
+**Status:** Built; awaiting CI and review (branch stacked on §49b)
+**What was changed:**
+- `app/farm-setup/page.tsx`: the wizard is a `ds-card`. The numbered step list sits in the card head (current step in the accent colour, finished steps ticked off), fields are `ds-field` in `ds-form-grid`, and Back / Save and continue later / Continue are in the card foot. The review step is a `ds-data` list.
+- Header like the other administration pages (`topbar`), and `SettingsBackLink` ("Settings › Farm profile") in place of the bare "Back to Settings" link. `/farm-setup` added to `SETTINGS_PAGES`.
+- Loading shows skeleton lines with `aria-busy`. A failed load uses `ds-error` for the owner and `ds-empty` for anyone else, and keeps Try again.
+- `app/farm-setup/setup.css` uses only `--ds-*` tokens. The decorative housing photo banner is gone; `.theme-photo-housing` in `app/theme-photography.css` is now unused and left for the theme owner to remove.
+**Not changed:** no step, field, limit (30 pens, 30 flocks), validation message, save mode or API. `/api/farm-setup` still admits OWNER and MANAGER only.
+**Verified:** `tests/farm-setup-page.test.mjs` (4 tests); `npm test` 428/428; `npx tsc --noEmit` clean; `next build` succeeds. A full `npm ci` worked in this session, so KI-09 did not apply. Screenshots of a production build with an invented demo farm (sign-in, dashboard, workspaces, Settings, farm setup; computer and phone) were taken for the owner.
+**Seen while taking screenshots, not changed:** on Settings › Account & security, "Farm data exports" (`className="action"`) is drawn as a full-width empty box. The dashboard scrolls about twelve screens on a computer, mostly the flock cycle list.
+**Still to check:** on flockence.com after a deploy: farm setup as the owner (all five steps, save and continue later), and as a manager and a farm hand.
+**Remaining §49 scope:** AgriData Studio (`/studio/*`, its own scoped design system; Studio-styled not-found/error pages and the gate's inline styles are the gaps found so far) and the internal `/design-system` page.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, §49b)
 **Phase:** Settings and remaining pages (§49), second slice
 **Task:** Sign-in, sign-up and partner pages on one layout with announced messages; platform console on the design system; discovery of the remaining routes
