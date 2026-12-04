@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
+import { LayerOpsNav } from "@/components/layer-ops-nav";
+import { eggStockSummary } from "@/lib/layer-operations.mjs";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 
 type EggGrade = "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE" | "JUMBO" | "UNGRADED";
@@ -17,6 +19,7 @@ type EggLot = {
   collectionDate: string;
   availableEggs: number;
 };
+type PackedLot = { id: string; packCode: string; grade: EggGrade; packSize: number; cartons: number; date: string; bestBeforeDate?: string | null; batchName: string | null; location: string | null };
 type PackInput = { quantityEggs: number; inventoryItem: { lotCode?: string | null; product: { name: string }; batch?: { name: string } | null } };
 type PackRun = {
   id: string;
@@ -50,6 +53,7 @@ export default function EggPackingPage() {
   const [locations, setLocations] = useState<StorageLocation[]>([]);
   const [lots, setLots] = useState<EggLot[]>([]);
   const [packRuns, setPackRuns] = useState<PackRun[]>([]);
+  const [packedLots, setPackedLots] = useState<PackedLot[]>([]);
   const [batchId, setBatchId] = useState("");
   const [grade, setGrade] = useState<EggGrade>("LARGE");
   const [date, setDate] = useState(localToday());
@@ -76,6 +80,7 @@ export default function EggPackingPage() {
     && whole(packCount) && selectedPackCount >= 1 && selectedPackCount <= 10000;
   const priceMinor = sellingPrice === "" ? null : Math.round(Number(sellingPrice) * 100);
   const validPrice = priceMinor === null || (Number.isSafeInteger(priceMinor) && priceMinor >= 0);
+  const stock = useMemo(() => eggStockSummary(lots, packedLots), [lots, packedLots]);
   const canPack = !loading && !saving && validQuantity && validPrice && requiredEggs <= availableEggs && requiredEggs > 0;
 
   async function load() {
@@ -90,6 +95,7 @@ export default function EggPackingPage() {
       ]);
       setLots(Array.isArray(stock.lots) ? stock.lots : []);
       setPackRuns(Array.isArray(stock.packRuns) ? stock.packRuns : []);
+      setPackedLots(Array.isArray(stock.packedLots) ? stock.packedLots : []);
       setBatches(Array.isArray(batchRows) ? batchRows : []);
       setLocations(Array.isArray(locationRows) ? locationRows.filter((row: StorageLocation) => row.active) : []);
       setError("");
@@ -152,6 +158,7 @@ export default function EggPackingPage() {
     <header className="topbar"><div className="brand"><div><h1>Pack eggs</h1><p>Turn graded eggs into traceable carton inventory. Flockence consumes the oldest available graded egg lots first and keeps the source lots attached to each carton batch.</p></div><div className="ds-actions"><a className="button" href="/layers">Daily egg round</a><a className="button button-primary" href="/inventory">Egg inventory</a></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
+      <LayerOpsNav/>
 
       {error && <section className="section card" role="alert"><strong>Could not complete packing</strong><p>{error}</p></section>}
       {message && <section className="section card" role="status"><strong>{message}</strong><p>Carton stock is now available in inventory. Egg input stock and the carton output both have ledger movements.</p></section>}
@@ -161,6 +168,24 @@ export default function EggPackingPage() {
         <div className="card metric-card"><div className="metric-label">Eggs available</div><div className="metric-value">{availableEggs.toLocaleString()}</div><div className="metric-foot">{batchId ? "selected flock only" : "all layer flocks"}</div></div>
         <div className="card metric-card"><div className="metric-label">Eggs needed</div><div className="metric-value">{validQuantity ? requiredEggs.toLocaleString() : "—"}</div><div className="metric-foot">{whole(packCount) ? packCount + " carton(s)" : "enter a valid carton count"}</div></div>
         <div className="card metric-card"><div className="metric-label">Cartons after packing</div><div className="metric-value">{validQuantity ? selectedPackCount.toLocaleString() : "—"}</div><div className="metric-foot">of {whole(packSize) ? selectedPackSize + " eggs each" : "valid pack size required"}</div></div>
+      </section>
+
+      <section className="section card" id="egg-stock" aria-labelledby="egg-stock-title">
+        <div className="section-head"><div><div className="hero-kicker">Egg stock</div><h3 id="egg-stock-title">Loose and packed stock</h3><p>Loose eggs are graded lots not yet packed; packed stock is carton lots still on hand. Both come from inventory{batchId ? " for the selected flock" : ""}. Sales and stock changes stay in the inventory ledger.</p></div></div>
+        {loading ? <div className="empty">Loading egg stock…</div> : <div className="egg-stock-grid">
+          <div>
+            <h4>Loose eggs · {stock.looseEggs.toLocaleString()}</h4>
+            {stock.loose.length === 0 ? <p className="muted">No graded eggs waiting to be packed.</p> : <div className="ds-table-wrap"><table className="ds-table"><thead><tr><th scope="col">Grade</th><th scope="col" className="num">Eggs</th><th scope="col" className="num">Lots</th></tr></thead><tbody>
+              {stock.loose.map((row) => <tr key={row.grade}><th scope="row">{gradeLabels[row.grade as EggGrade]}</th><td className="num">{row.eggs.toLocaleString()}</td><td className="num">{row.lots}</td></tr>)}
+            </tbody></table></div>}
+          </div>
+          <div>
+            <h4>Packed cartons · {stock.packedCartons.toLocaleString()} ({stock.packedEggs.toLocaleString()} eggs)</h4>
+            {stock.packed.length === 0 ? <p className="muted">No packed cartons on hand.</p> : <div className="ds-table-wrap"><table className="ds-table"><thead><tr><th scope="col">Grade</th><th scope="col" className="num">Carton size</th><th scope="col" className="num">Cartons</th><th scope="col" className="num">Eggs</th><th scope="col" className="num">Lots</th></tr></thead><tbody>
+              {stock.packed.map((row) => <tr key={row.grade + row.packSize}><th scope="row">{gradeLabels[row.grade as EggGrade]}</th><td className="num">{row.packSize}</td><td className="num">{row.cartons.toLocaleString()}</td><td className="num">{row.eggs.toLocaleString()}</td><td className="num">{row.lots}</td></tr>)}
+            </tbody></table></div>}
+          </div>
+        </div>}
       </section>
 
       <section className="section card">

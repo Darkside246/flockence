@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 4, Phase 10a)
+**Phase:** 10 (Production workspace, §43), layer operations
+**Task:** Group the existing egg pages as the §43 layer operations, and show loose and packed egg stock
+**Status:** Built; awaiting CI and review (PR stacked on #156)
+**What was changed:**
+- `lib/layer-operations.mjs`: the five §43 layer operations (egg collection & grading, egg packing, loose & packed stock, collection history, production indicators), each pointing at the page that already does it; `eggStockSummary` totals loose eggs by grade and packed cartons by grade and carton size.
+- `components/layer-ops-nav.tsx`: one sub-navigation on Egg production, Pack eggs and Layer performance, with the current page marked.
+- Pack eggs: a new **Loose and packed stock** section. Loose eggs are graded lots not yet packed; packed stock is carton lots still on hand.
+- `/api/egg-packs` GET also returns `packedLots`: every carton lot on hand for the farm, not only the 100 most recent pack runs. Read-only and farm-scoped like the rest of the route.
+- Egg production: the form's sub-headings now read **Egg collection** and **Egg grading**, and "Recent egg collections" is **Collection history**, with anchors the sub-navigation links to.
+**Not changed:** no schema, data or transactions; collecting, grading and packing work exactly as before. Broiler operations (§43's other half) are the next slice.
+**Verified:** `tests/layer-operations.test.mjs` (5 tests); `npm test` 398/398. `npx tsc --noEmit` shows no errors in the changed files; the only errors are packages missing from the borrowed local install (leaflet, @anthropic-ai/sdk, a font), as in KI-09. CI runs the full typecheck and build.
+**Still to check:** the three egg pages on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 3, Phase 4f)
 **Phase:** 4f
 **Task:** Live hens on egg collections read-only from the flock records (owner decision D-17, KI-15)

@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/10a-production-layer-ops` (on #156)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/layer-operations.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 398 / 398 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; missing-package errors only (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/4f-egg-live-hens` (on #136)
 
 | Check | Where | Result |

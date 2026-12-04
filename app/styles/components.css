@@ -574,3 +574,12 @@
 .egg-live-hens { display: grid; gap: 4px; align-content: start; }
 .egg-live-hens-label { font-weight: var(--weight-semibold, 600); font-size: var(--text-sm, .875rem); }
 .egg-live-hens output { font-size: var(--text-lg, 1.25rem); font-weight: var(--weight-heavy, 700); font-variant-numeric: tabular-nums; }
+
+/* Production workspace (§43): one sub-navigation across the egg pages, and loose/packed egg stock. */
+.layer-ops-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.layer-ops-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
+.layer-ops-nav a:hover { border-color: var(--ds-border-strong); }
+.layer-ops-nav a[aria-current="page"] { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-text); }
+#collection, #history, #egg-stock { scroll-margin-top: var(--space-6, 24px); }
+.egg-stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
+.egg-stock-grid h4 { margin: 0 0 var(--space-2); }
