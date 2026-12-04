@@ -29,9 +29,11 @@ test("a new farm sees both until it chooses; with no choice, its current flocks 
 
 test("the API passes it with the sign-in check, counting planned and active flocks only", () => {
   const me = read("app/api/auth/me/route.ts");
-  assert.match(me, /status: \{ in: \["PLANNED", "ACTIVE"\] \}/);
-  assert.match(me, /farmProduction\(operationFromProfile\(profileRow\?\.value\), currentFlocks\)/);
+  assert.match(me, /loadFarmProduction\(user\.farmId\)/);
   assert.match(me, /dashboardCamerasHidden, production, agridata/);
+  const data = read("lib/farm-production-data.ts");
+  assert.match(data, /status: \{ in: \["PLANNED", "ACTIVE"\] \}/);
+  assert.match(data, /farmProduction\(operationFromProfile\(profileRow\?\.value\), currentFlocks\)/);
 });
 
 test("menus follow it: no egg pages for a broiler-only farm, no broiler performance for a layer-only farm", () => {

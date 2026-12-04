@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { useSession } from "@/components/auth-gate";
+import { PerformanceCharts } from "@/components/performance-charts";
 import { IntelligenceNav } from "@/components/intelligence-operations";
 import { performanceViewForHash } from "@/lib/intelligence-operations.mjs";
 import { FarmPerformanceIntel } from "@/components/farm-performance-intel";
@@ -63,6 +64,11 @@ export default function PerformancePage() {
   const session = useSession();
   const only = session?.production && session.production.broilers !== session.production.layers ? (session.production.layers ? "layers" : "broilers") : null;
   useEffect(() => { if (only) setView(only); }, [only]);
+  // Owner, 4 Dec 2026: flip the same figures into charts here instead of adding pages. Remembered per person, this device.
+  const modeKey = `flockence.performance.mode.${session?.id ?? "me"}`;
+  const [mode, setMode] = useState<"numbers" | "charts">("numbers");
+  useEffect(() => { try { if (window.localStorage.getItem(modeKey) === "charts") setMode("charts"); } catch { /* not remembered */ } }, [modeKey]);
+  const chooseMode = (m: "numbers" | "charts") => { setMode(m); try { window.localStorage.setItem(modeKey, m); } catch { /* not remembered */ } };
 
   const alerts = useMemo(() => [
     ...(data?.broilers.flatMap((row) => row.signals.map((signal) => ({ flock: row.name, signal, type: "Broiler" }))) ?? []),
@@ -74,6 +80,13 @@ export default function PerformancePage() {
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
       <IntelligenceNav />
+      <div className="ds-actions performance-mode">
+        <div className="segmented" role="group" aria-label="Show performance as">
+          <button type="button" aria-pressed={mode === "numbers"} className={mode === "numbers" ? "selected" : ""} onClick={() => chooseMode("numbers")}>Numbers</button>
+          <button type="button" aria-pressed={mode === "charts"} className={mode === "charts" ? "selected" : ""} onClick={() => chooseMode("charts")}>Charts</button>
+        </div>
+      </div>
+      {mode === "charts" ? <PerformanceCharts /> : <>
 
       {error && <section className="section card" role="alert"><strong>Performance data unavailable</strong><p>{error}</p></section>}
 
@@ -138,6 +151,7 @@ export default function PerformancePage() {
       </section>
 
       <section className="section ops-note"><h3>Data quality rule</h3><p>{data?.dataQuality.note ?? "Performance uses recorded data only."}</p></section>
+      </>}
     </main>
   </div>;
 }

@@ -5,6 +5,18 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §54a)
+**Phase:** Charts (§54), owner-approved design
+**Task:** A Numbers / Charts switch on Performance, with our own chart parts
+**Status:** Built; awaiting CI and review
+**What was changed:**
+- `components/charts.tsx`: LineChart, ColumnChart, Legend, ChartCard. Hand-drawn SVG (no library, D-06; nothing from Vuexy/Metronic, D-04). 2px lines, columns ≤ 24px with a 4px rounded top, solid hairline grid, one y-axis, a legend for two or more series, labels only on the latest value and marked points, a crosshair/hover readout listing every series (also with the arrow keys), "Show as a table" under every chart, forecasts as a separate dashed series. Series colours `--chart-1`/`--chart-2` validated as a pair with the data-visualisation palette validator (lightness, chroma, colour-blind separation, normal-vision floor, contrast): `#3d7a26`/`#2f6fc0` on light themes, `#5aa83c`/`#5b93e0` on dark themes.
+- `lib/performance-charts.mjs` (pure, tested) and `GET /api/performance/charts` (read-only): last 12 weeks of laying rate (with the best week), eggs collected and saleable, recorded losses, feed used (a week without a feed record is "not recorded"); each active broiler flock's weights by age with the projection to target weight (dashed, "Forecast"); sales and costs for the last 6 months by the Finances overview rules. Layer and broiler charts only for farms that keep them (`lib/farm-production-data.ts`, now shared with the sign-in check).
+- Performance: Numbers / Charts switch under the menu, remembered per person; Numbers is the page as before. With an odd number of charts the last spans the full row.
+**Verified:** `tests/performance-charts.test.mjs` (6 tests); `npm test` 583/583; `next build` succeeds; screenshots for the mixed and the layer-only demo farms, computer and phone.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, layout rule)
 **Phase:** Standardized layouts (§50) — owner standing rule
 **Task:** "Keep things inline, uniform and symmetrical, always"
