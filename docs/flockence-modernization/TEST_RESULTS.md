@@ -2,6 +2,21 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 13 regression and visual review, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| Routes, methods, permission checks against `main` | local script | none removed, none changed, none dropped; 9 added, all user- and farm-checked |
+| `npm test` | local, 8d7a511 | 669 / 669 pass |
+| Unit, database, gateway and browser suites | CI run 47429995716 (d4a2960) | 940 pass, 0 fail |
+| `tsc --noEmit`, `next build` | CI | pass |
+| Lint | — | no linter configured in the project |
+| Screenshot review, before (`main`) | CI run 47429995716 | pass |
+| Screenshot review, after (branch), 1440 / 820 / 390 px | CI run 47429995716 | pass: 0 problems, 0 overflow, overview totals right at all widths |
+| Screenshot review after the alignment fixes | CI run 47432040598 (8d7a511) | pass: 0 problems, 0 overflow, totals right; 942 CI tests pass |
+| Screenshot review after the sidebar button fix | CI, final commit of phase 13 | see the PR's checks |
+| Same review on https://flockence.com with real records | live, after deploy | not done (needs approval) |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 12c data-quality review, PR #174)
 
 | Check | Where | Result |

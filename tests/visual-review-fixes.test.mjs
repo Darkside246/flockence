@@ -48,3 +48,7 @@ test("the supplier picker lines up with the field beside it", () => {
 test("the sidebar Record activity button is filled, not styled as the Search box", () => {
   assert.match(read("app/styles/quick-log.css"), /\.nav-command-trigger \.record-activity-sidebar, \.record-activity-sidebar \{[^}]*background: var\(--ds-accent\)/);
 });
+
+test("the poultry theme's search-box style leaves the Record activity button alone", () => {
+  assert.match(read("app/poultry-refinement.css"), /:is\(\.nav-command-trigger button:not\(\.record-activity-trigger\),/);
+});

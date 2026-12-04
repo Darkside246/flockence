@@ -5,6 +5,25 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, phase 13)
+**Phase:** 13 Full regression and visual quality review (directive §76–77)
+**Task:** Compare the branch with `main`: routes, contracts, permissions, acceptance scenarios, build; before-and-after screenshots of every main page at three widths; fix what the review finds
+**Status:** Done for what can be checked before deployment; in PR #174. The review on https://flockence.com with real records needs the owner's merge and deploy approval. Full record: REGRESSION_2026-12-04.md.
+**What was checked:**
+- Routes: none removed (209 on `main`, 218 on the branch), no method changed, no permission or farm-scope check dropped; the 9 new routes check the user and the farm.
+- §62–75: every scenario has a test; CI ran them all, 940 tests, no failures; type check and production build pass. The project has no linter (noted, not added).
+- Screenshots: the existing CI visual review now runs on `modernization/*` PRs: `main` and the branch built against a disposable seeded database, 33 pages plus sign-in, menu and search at 1440, 820 and 390 px, about 100 screenshots each side. It now waits for data, opens the overview's groups, records every problem (overflow, recorded totals, theme photo, anything a floating button covers) and fails the "after" job if any were found.
+**What was fixed (15 findings, table in REGRESSION_2026-12-04.md):**
+- The floating Record activity button covered content on about 50 screens. It is now part of the navigation: under Search in the sidebar, and **Record** in the middle of the phone's bottom bar. No floating button is left.
+- Flocks table widened the page on a tablet (a hidden column heading escaped the scroll box). Trace printed "null" for unrecorded details (from `main`). Data quality counted 15 days as the last 14 and missed the first day's checks (from `main`).
+- Layout, per the owner's rule: Finances cards two by two with matching heights; buttons beside fields line up with the box (Receive stock, Save location, Record temperature); the supplier picker lines up with its neighbour; empty form wrappers leave no gap; the bar's Record icon matches the others.
+- `/api/day-records` now sends `Cache-Control: private, no-store`.
+**Verified:** `npm test` 669/669; CI run 47429995716: before and after screenshot jobs pass with no problems and no overflow, 940 tests pass. Confirming run for the last fixes in TEST_RESULTS.md.
+**Not covered yet:** the live site; roles other than owner in pictures; 320 and 1920 px; every page pair by eye (about ten looked at; the automatic checks cover all).
+**Approval required:** merging and deploying PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, phase 12c)
 **Phase:** 12 Forecasting and exceptions, third slice (directive §31)
 **Task:** Data-quality review: find more kinds of bad or missing records, say what each throws off, show the records behind it and where to put it right
