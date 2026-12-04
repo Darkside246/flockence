@@ -5,6 +5,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, phase 12a)
+**Phase:** 12 Forecasting and exceptions, first slice (directive §26)
+**Task:** Backtest the growth forecast against a simple baseline; state how every forecast was made
+**Status:** Built; in PR #174, awaiting CI and review. **Owner decision pending** on the method shown (below).
+**Survey:** two forecasts exist and are labelled FORECAST: feed days left (`feedCoverage`, store ÷ recent daily use) and the broiler weight forecast (`growthForecast`: a straight line through all weighings with 3–4 weighing days, a quadratic with 5 or more, with a 95% prediction range), shown on a flock's numbers. Neither had been backtested, and the weight forecast did not state its method version, inputs, sufficiency, assumptions or limits.
+**What was changed:**
+- `lib/forecast-backtest.mjs` (pure, `growth-backtest-1`): replays each flock's weighings; from every point with 3+ weighing days it forecasts each later weighing up to 21 days ahead three ways: the fitted forecast shown today, the baseline "last weight + daily gain between the last two weighing days", and a candidate "gain trend" (last weight + the daily gain at the last weighing, from how the gain changed over the last three weighing days). Reports average error (kg and %), error by 1–7, 8–14 and 15–21 days ahead, how often the 95% range held the recorded weight, and a verdict; fewer than 20 comparisons says "not enough history".
+- `scripts/backtest-growth.mjs`: read-only, for the server: the same backtest on real live weighings, each farm on its own and all together, printing error figures only (no names).
+- `growthForecast` now returns `method` (version `growth-fit-1`, inputs, sufficiency, assumptions, limitations); the insights endpoint adds `generatedAt`. A flock's numbers show the forecast with a "Forecast" label and "Not a recorded weight", and "How this forecast was made" (made, forecast for, from which weighings, method, data, range, assumptions, limits).
+**Backtest result (synthetic, seeded; gate evidence until real data is run):** Gompertz broiler growth (about 3 kg at day 42), 30 flocks, 10 birds per weighing.
+- Weighed weekly (days 7–42), 180 comparisons: fitted forecast 0.565 kg average error (23.4%); baseline 0.342 kg (14.0%); gain trend 0.242 kg (9.7%). **The forecast shown today is 65% worse than the baseline**; gain trend is 29% better than the baseline. The fitted forecast's 95% range held the weight 92.8% of the time.
+- Weighed twice a week, 1,170 comparisons: fitted 0.278 kg (18.1%), baseline 0.325 kg (19.0%), gain trend 0.305 kg (17.0%): the fitted curve is 14% better than the baseline, but its 95% range held the weight only 61.4% of the time (too narrow).
+**Owner decision needed:** per §26 a method that does not beat the baseline should not be shown as the better estimate. Options: (a) switch the shown forecast to gain trend now on this synthetic evidence; (b) first run `node scripts/backtest-growth.mjs` on the server and decide on the farms' own weighings; (c) keep it as it is. Until then the forecast states the straight-line limitation in "How this forecast was made".
+**Not changed:** the forecast's numbers, any record, endpoint or permission. Forecasts never create records.
+**Verified:** `tests/forecast-backtest.test.mjs` (9 tests, including both synthetic backtests); `npm test` 643/643. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Next in phase 12:** the decision above; a backtest of feed days left; then the data-quality presentation (§31).
+**Approval required:** merging PR #174; the forecast method.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §56a)
 **Phase:** Accessibility (§56), first slice
 **Task:** WCAG 2.2 AA from the source: contrast, focus, labels, headings, tabs, status messages, focus not obscured

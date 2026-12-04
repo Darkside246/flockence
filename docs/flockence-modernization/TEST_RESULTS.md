@@ -2,6 +2,17 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 12a growth forecast backtest, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/forecast-backtest.test.mjs` | local | 9 / 9 pass |
+| Backtest, synthetic weekly weighing (30 flocks, 180 comparisons) | local, seeded | fitted 0.565 kg (23.4%), baseline 0.342 kg (14.0%), gain trend 0.242 kg (9.7%); range coverage 92.8% |
+| Backtest, synthetic twice-weekly (30 flocks, 1,170 comparisons) | local, seeded | fitted 0.278 kg (18.1%), baseline 0.325 kg (19.0%), gain trend 0.305 kg (17.0%); range coverage 61.4% |
+| Backtest on the farms' real weighings | server, `node scripts/backtest-growth.mjs` | not run yet |
+| `npm test` | local | 643 / 643 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§56a accessibility, PR #174)
 
 | Check | Where | Result |

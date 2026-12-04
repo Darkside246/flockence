@@ -103,7 +103,9 @@ export async function flockInsights(tx: Tx, farmId: string, batchId: string, tod
     return { sensor, ...stress, hoursAboveTarget: vsTarget?.hoursAbove ?? null, hoursBelowTarget: vsTarget?.hoursBelow ?? null };
   });
 
-  const growth = isBroiler ? await flockGrowth(tx, batchId, batch?.targetSlaughterAgeDays ?? undefined) : null;
+  const forecast = isBroiler ? await flockGrowth(tx, batchId, batch?.targetSlaughterAgeDays ?? undefined) : null;
+  // §26: a forecast says when it was made.
+  const growth = forecast ? { ...forecast, generatedAt: new Date().toISOString() } : null;
 
   let heatGuidance = null;
   if (heatMode) {

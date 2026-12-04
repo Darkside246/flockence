@@ -46,7 +46,9 @@ export function feederConsumption(days: { date: string; issuedKg?: number | null
 export function tankUsage(readings: { at: string | Date; levelL: number; addedL?: number | null; otherUseL?: number | null }[]): { from: string | Date; to: string | Date; litres: number | null; status: ValueStatus; note?: string }[];
 export const BROILER_TARGET_C: ReadonlyArray<readonly [number, number]>;
 export function broilerTargetTemp(ageDays: number): { targetC: number; source: string } | null;
-export type GrowthForecast = { ok: boolean; status: ValueStatus; note?: string | null; model?: string; weighings?: number; weighingDays?: number; lastWeighedAgeDays?: number; residualSdKg?: number | null; atAge?: { ageDays: number; kg: number; rangeKg: [number, number] | null } | null; reachesTargetAtAge?: number | null; basis?: string };
+export type GrowthForecast = { ok: boolean; status: ValueStatus; note?: string | null; model?: string; weighings?: number; weighingDays?: number; lastWeighedAgeDays?: number; residualSdKg?: number | null; atAge?: { ageDays: number; kg: number; rangeKg: [number, number] | null } | null; reachesTargetAtAge?: number | null; basis?: string; method?: ForecastMethod };
+export type ForecastMethod = { version: string; inputs: { weighings: number; weighingDays: number; firstAgeDays: number; lastAgeDays: number }; sufficiency: "ENOUGH" | "LIMITED"; assumptions: string[]; limitations: string[] };
+export const GROWTH_FORECAST_VERSION: string;
 export function growthForecast(samples: { ageDays: number; kg: number }[], opts?: { atAgeDays?: number | null; targetKg?: number | null; maxAheadDays?: number }): GrowthForecast;
 export const OUTPUT_KIND: Readonly<Record<string, "EDIBLE" | "BYPRODUCT" | "WASTE">>;
 export const POUND_KG: number;
