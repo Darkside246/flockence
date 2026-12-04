@@ -29,6 +29,13 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | `npm test` | local | 392 / 392 pass |
 | Typecheck, build, DB tests | GitHub Actions CI on the PR | see the PR |
 | Visual check of the rail and mobile menu | flockence.com after deploy | not done yet (needs merge and deploy) |
+## 2026-12-03 — branch `modernization/5c-shared-components` (on #136)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/ds-components.test.mjs` | local | 6 / 6 pass |
+| `npm test`, `npx tsc --noEmit` | local | 395 / 395 pass; typecheck clean |
+| Build, visual themes | GitHub Actions CI | see the PR |
 
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 

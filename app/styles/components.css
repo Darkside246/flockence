@@ -569,3 +569,22 @@
 .live-wake-spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: live-wake-spin 0.9s linear infinite; flex: none; }
 @keyframes live-wake-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .live-wake-spinner { animation: none; } }
+
+/* Phase 5c shared parts (components/ds). Only what the existing ds-* classes did not cover yet. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ds-field > label { color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.ds-field [aria-invalid="true"] { border-color: var(--ds-danger); }
+/* The unit sits right next to its control (directive §52). */
+.ds-field-control { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ds-field-control > :is(input, select, textarea) { flex: 1; min-width: 0; }
+.ds-field-unit { flex: none; color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.ds-table-caption { caption-side: top; padding: 10px 12px 4px; text-align: left; color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.ds-table tfoot :is(th, td) { padding: 9px 12px; border-top: 1px solid var(--ds-border-strong); color: var(--ds-text); font-weight: var(--weight-bold); }
+.ds-table-wrap:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+/* Drawer: the app's native dialog, docked to the side. Full width on small screens. */
+dialog.ui-dialog.ui-drawer { margin: 0 0 0 auto; width: min(460px, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 0; border-width: 0 0 0 1px; display: none; }
+dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr auto; }
+.ui-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 16px 22px 0; }
+.ui-drawer-head h3 { margin: 0; }
+.ui-drawer-foot { padding: 12px 22px 18px; border-top: 1px solid var(--border-default); }
+@media (max-width: 560px) { dialog.ui-dialog.ui-drawer { width: 100vw; border-width: 0; } }
