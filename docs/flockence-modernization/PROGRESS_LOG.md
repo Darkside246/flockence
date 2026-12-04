@@ -80,6 +80,13 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **What was changed:** `/api/procurement` reads `feedStore`; new pure `feedOnHand` in `lib/farm-engine.mjs` (registered as `feed.on_hand_for_buying`, unit-tested); on-hand and the reorder suggestion are null with a reason when the store is below zero; dashboard Procurement card shows "Not known" and the reason, badge CHECK; usage rate is net of returns.
 **Verified:** `npm test` 390/390 locally.
 **Not changed:** no schema, no data.
+**Date and time:** 2026-12-03 (session 1, Phase 4a)
+**Phase:** 4a
+**Task:** KI-03: house-level feed stock (owner decision D-14, "count until eaten")
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:** new pure `feederStock` (`lib/farm-engine.mjs`, registry `feed.house_stock`); `feedStore` now also returns each active flock's feed in the feeders, `inHousesKg` and `farmTotalKg`; the Feed and water card lists feed in the feeders per flock and the farm total; the farm briefing mentions it. No schema change: house stock comes from the existing put-out, leftover, spilt and taken-back records.
+**Verified:** `npm test` 390/390 locally (new unit test walks §63); new DB test `tests/feed-house-stock.db.mjs` runs §63 through `feedStore` in CI.
+**Not changed:** the store figure and the low-feed warning (what can still be put out); procurement keeps using the store until #139 merges, then it can switch to the farm total in a follow-up.
 **Approval required:** merging the PR.
 
 ---

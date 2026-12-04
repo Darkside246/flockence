@@ -90,7 +90,7 @@ export async function farmBriefing(tx: Tx, farmId: string, today: Date, operatio
       id: "feed-store", tone: low ? "urgent" : "info",
       text: `${kgText(store.inStoreKg)} kg of feed in the store${bags != null ? ` (about ${Math.round(bags)} bags)` : ""}${days != null ? `: about ${days} day${days === 1 ? "" : "s"} at this week's rate${low ? `, below your ${lowDays}-day warning level` : ""}` : ""}.`,
       action: low ? { label: "Record a feed purchase", href: "/finances#feed" } : undefined,
-      basis: "Bought − put out + taken back, from your records. Change the warning level in Settings.",
+      basis: `Bought − put out + taken back, from your records.${store.inHousesKg > 0 ? ` A further ${kgText(store.inHousesKg)} kg is still in the feeders (${kgText(store.farmTotalKg)} kg on the farm in all).` : ""} Change the warning level in Settings.`,
     });
   }
 
