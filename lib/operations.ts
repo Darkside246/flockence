@@ -2,7 +2,8 @@ import { prisma } from "./prisma";
 import { ledgerBalance, ledgerLive } from "@/lib/flock-ledger";
 import { DEFAULT_FARM_ID, currentFarmId, currentFarmIdOrNull } from "./farm-scope";
 import { alerts, farmScore } from "./insights";
-import { calculateIntervalFcr, hasCompleteDailyFeedCoverage, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
+import { calculateIntervalFcr, calendarDateInTimeZone, hasCompleteDailyFeedCoverage, selectDailyRepresentativeWeights } from "./poultry-metrics.mjs";
+import { feedStore } from "./feed-ledger";
 
 export function money(minor: number) { return new Intl.NumberFormat("en-BB", { style: "currency", currency: "BBD" }).format(minor / 100); }
 export function daysBetween(start: Date, end = new Date()) {
@@ -29,7 +30,10 @@ export async function dashboardData() {
   const farmId = currentFarmId();
   // Totals are summed by the database instead of loading every feed entry, death and purchase of every flock ever kept
   // (that grew with each year of records). Same figures as before.
-  const [batches, mortalityByBatch, feedUseByBatch, feedBought, bedding, slaughterByBatch, batchExpenseByBatch, farmExpenses, salesSum, transport, inventory, household] = await Promise.all([
+  // Farm calendar date for "eggs collected today" (same rule as the daily round); collections are stored at UTC midnight.
+  const todayText = calendarDateInTimeZone(new Date());
+  const today = todayText ? new Date(todayText + "T00:00:00.000Z") : null;
+  const [batches, mortalityByBatch, feedUseByBatch, feedBought, bedding, slaughterByBatch, batchExpenseByBatch, farmExpenses, salesSum, transport, inventory, household, store, eggsTodaySum] = await Promise.all([
     prisma.batch.findMany({ where: { farmId }, select: { id: true, name: true, status: true, productionType: true, species: true, initialChicks: true, chickCostMinor: true, expectedSlaughter: true, placementHouse: true } }),
     prisma.mortalityEvent.groupBy({ by: ["batchId"], where: { batch: { farmId } }, _sum: { quantity: true } }),
     prisma.feedUsage.groupBy({ by: ["batchId"], where: { batch: { farmId } }, _sum: { costMinor: true }, _count: { _all: true } }),
@@ -42,6 +46,9 @@ export async function dashboardData() {
     prisma.transportationExpense.findMany({ where: { farmId }, select: { actualCashMinor: true, economicMinor: true } }),
     prisma.inventoryItem.findMany({ where: { product: { farmId }, status: { in: ["AVAILABLE", "RESERVED"] } }, select: { sellingPriceMinor: true, quantity: true, costBasisMinor: true } }),
     prisma.householdConsumption.aggregate({ where: { batch: { farmId } }, _sum: { estimatedValueMinor: true } }),
+    // Feed in store from the feed ledger (one formula, lib/feed-ledger.ts); unavailable is shown as not known, never 0.
+    feedStore(prisma as unknown as Parameters<typeof feedStore>[0], farmId).catch(() => null),
+    today ? prisma.eggCollection.aggregate({ where: { farmId, date: today }, _sum: { totalEggs: true, saleableEggs: true }, _count: { _all: true } }) : Promise.resolve(null),
   ]);
   const by = <T extends { batchId: string | null }>(rows: T[], pick: (r: T) => number) => {
     const m = new Map<string, number>();
@@ -106,7 +113,9 @@ export async function dashboardData() {
   const mortalityRate = initial ? totalMortality / initial : 0;
   const score = farmScore({ mortalityRate, margin, inventoryTurnover: salesTotal ? Math.min(1, salesTotal / Math.max(1, inventoryValue + salesTotal)) : 0, expenseControl: economicCosts ? Math.max(0, Math.min(1, salesTotal / economicCosts)) : 0, consistency: batches.length ? Math.min(1, batches.filter(b => b.status !== "PLANNED").length / batches.length) : 0 });
   const alertRows = batches.map(b => ({ name: b.name, status: b.status, expectedSlaughter: b.expectedSlaughter, initialChicks: b.initialChicks, mortality: deaths.get(b.id) ?? 0 }));
-  return { liveBirds, liveBirdsUnavailable, liveBroilerBirds, liveLayerBirds, activeBroilerFlocks, activeLayerFlocks, activeBatches: active.length, mortalityCount: totalMortality, mortalityRate: initial ? mortalityRate : null, salesTotal, cashCollected, expenseTotal: economicCosts, inventoryValue, householdValue, economicProfit, farmScore: score, alerts: alerts(alertRows) };
+  return { liveBirds, liveBirdsUnavailable, liveBroilerBirds, liveLayerBirds, activeBroilerFlocks, activeLayerFlocks, activeBatches: active.length, mortalityCount: totalMortality, mortalityRate: initial ? mortalityRate : null, salesTotal, cashCollected, expenseTotal: economicCosts, inventoryValue, householdValue, economicProfit, farmScore: score, alerts: alerts(alertRows),
+    feedInStoreKg: store ? store.inStoreKg : null,
+    eggsToday: eggsTodaySum && eggsTodaySum._count._all > 0 ? { total: eggsTodaySum._sum.totalEggs ?? 0, saleable: eggsTodaySum._sum.saleableEggs ?? 0, collections: eggsTodaySum._count._all } : null };
 }
 
 export async function batchSummary(id: string) {

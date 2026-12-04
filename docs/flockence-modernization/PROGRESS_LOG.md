@@ -4,6 +4,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 8a)
+**Phase:** 8
+**Task:** Farm overview in the §40 order (directive §40, Phase 8)
+**Status:** Built; awaiting CI and review (PR stacked on #149)
+**What was changed:**
+- `lib/overview-layout.mjs` sets the §40 order: the heading and quick actions, then the key figures, then **Needs attention** (alerts, action queue, today on your farm, daily round), **Production** (broilers and layers apart), **Active flocks** (flock lifecycle), and **Farm details** in groups: house and weather, feed and money, farm work, cameras and sensors, records at a glance.
+- Every section the owner can show or hide is still on the page; a test checks this. Owner dashboard choices are unchanged.
+- Key figures are 4–6 cards chosen by what the farm keeps. Layer cards appear only with layer flocks.
+  - New: **eggs collected today** (from today's egg collections) and **feed in store** (from the feed ledger, `feedStore`).
+  - A figure that is not known shows "—", never 0. Flocks whose records do not add up are named as not counted.
+  - The composite "Operations score" and "Active flocks" are no longer headline cards. The score moves to "Recorded figures in detail"; the flock counts sit under the live-bird cards.
+- Each tier has an `h2` heading, and each card links to the page behind it.
+**Not changed:** no schema, routes or formulas. Withdrawal-hold and welfare warnings are untouched.
+**Verified:** `tests/overview-layout.test.mjs` (7 tests); `npm test` 396/396; `npx tsc --noEmit` clean.
+**Still to check:** the overview on flockence.com after a deploy, on a phone and on a desktop (the §40 completion gate).
+**Merge note:** #143 changes `feedStore` to add the feed still in the houses. After both merge, the card can show the farm total (`farmTotalKg`).
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 3)
 **Phase:** 2a-2 (live birds everywhere through the ledger)
 **Task:** Close KI-01: the last five places that worked out live birds from the latest bird count row
