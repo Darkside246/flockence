@@ -5,6 +5,27 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, integration)
+**Phase:** All open modernization work combined for review
+**Task:** Combine the 38 open PRs (#136–#173) and the §49c branch into one branch
+**Status:** Built and tested locally; awaiting CI and the owner's review
+**What was changed:**
+- `integration/modernization-2026-12-04`, from `main` (#135): the 18 stack tips merged in order, which brings in all 38 PRs and §49c.
+- Code conflicts, resolved by hand:
+  - `lib/farm-engine.d.mts`, `tests/farm-engine.test.mjs`: 2b's `feedOnHand` and 4a's `feederStock` both kept.
+  - `app/page.tsx`: 8a's overview structure, with 2b's feed-on-hand card (unknown stock shows "Not known" and the reason) applied to its procurement block.
+  - `app/reports/page.tsx`: §47a's sub-navigation and anchors together with 2a-2's "survivors not known" wording.
+  - `app/layers/performance/page.tsx`: both sub-navigations kept (Production's egg pages from 10a, Intelligence & reports from §47a); see below.
+  - `app/styles/components.css`, `.github/workflows/ci.yml`: every side's additions kept.
+- Docs: table rows merged by id (the fixed or closed version wins), log entries kept once each. The progress log is #163's combined file plus the eleven later entries, each with its branch and PR.
+- `tests/inventory-operations.test.mjs`: the Movements rule is now checked against `lib/nav-config.mjs` (where Phase 6a moved the main menu's rule) by behaviour, not by matching the old line in `components/nav.tsx`. Same rule: owners and supervisors with AgriData on.
+**Not changed:** no schema (no branch touches `prisma/`), no access rule, no stored value. Nothing merged to `main` or deployed.
+**Verified:** `npm test` 537/537; `npx tsc --noEmit` clean; `next build` succeeds; every CI database test (23 files) passes against PostgreSQL 16, both as the owner and through the restricted RLS roles (the CI gateway job's SQL files and tests); `tests/feed-catalogue.db.mjs` (not in CI) passes. Not run: the camera gateway HTTP checks, which need the camera services.
+**Decision for the owner:** Layer performance now shows two sub-navigations (Production and Intelligence & reports), because §43 and §47 both list it. Keep both, or choose one.
+**Approval required:** reviewing and merging the combined branch.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §49c)
 **Phase:** Settings and remaining pages (§49), third slice
 **Task:** First-run farm setup wizard on the design system, with the way back to Settings

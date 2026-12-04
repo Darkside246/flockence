@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { INVENTORY_OPERATIONS, visibleInventoryOperations, currentInventoryOperation, stockByProduct } from "../lib/inventory-operations.mjs";
+import { visibleWorkspaces } from "../lib/nav-config.mjs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -29,7 +30,12 @@ test("Movements links follow the main menu's rule: owners and supervisors, with 
   assert.deepEqual(keys({ agridata: true, role: "WORKER" }), ["stock", "by-product", "cold-chain", "suppliers"]);
   assert.deepEqual(keys({ agridata: false, role: "OWNER" }), ["stock", "by-product", "cold-chain", "suppliers"]);
   assert.deepEqual(keys(), ["stock", "by-product", "cold-chain", "suppliers"]);
-  assert.match(read("components/nav.tsx"), /const movements = Boolean\(session\?\.agridata\) && canManage;/, "same rule as the main menu");
+  // Same rule as the main menu, which since Phase 6a lives in lib/nav-config.mjs: the sub-navigation shows Movements
+  // exactly when the main menu does.
+  const menuHasMovements = (p) => visibleWorkspaces(p).some((w) => w.items.some(([, href]) => href === "/movements"));
+  for (const p of [{ agridata: true, role: "OWNER" }, { agridata: true, role: "MANAGER" }, { agridata: true, role: "WORKER" }, { agridata: true, role: "READ_ONLY" }, { agridata: false, role: "OWNER" }, {}]) {
+    assert.equal(keys(p).includes("transfers"), menuHasMovements(p), "same rule as the main menu: " + JSON.stringify(p));
+  }
 });
 
 const lot = (name, unit, quantity, status = "AVAILABLE", extra = {}) => ({ product: { name, unit }, quantity: String(quantity), status, ...extra });
