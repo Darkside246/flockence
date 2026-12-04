@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/11a-health-workspace` (on #160)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/health-operations.test.mjs` | local | 6 / 6 pass |
+| `npm test` | local | 427 / 427 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/9a-daily-check-sections` (on #154)
 
 | Check | Where | Result |

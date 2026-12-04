@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { HealthOpsNav } from "@/components/health/health-operations";
 
 export default function TreatmentsPage() {
   const [batches, setBatches] = useState<any[]>([]);
@@ -75,7 +76,7 @@ export default function TreatmentsPage() {
         </div>
       </header>
       <Nav />
-      <main id="main" tabIndex={-1} className="main">
+      <main id="main" tabIndex={-1} className="main"><HealthOpsNav/>
         <section className="hero">
           <div className="hero-kicker">Flock care</div>
           <h2>New treatment record.</h2>

@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, Phase 11a)
+**Phase:** 11 (Health & biosecurity workspace, §44)
+**Task:** Group the existing health and Farm Vision pages as the §44 operations, and add withdrawal checks per flock
+**Status:** Built; awaiting CI and review (PR stacked on #160)
+**What was changed:**
+- `lib/health-operations.mjs`: the seven §44 operations (health overview & cases, new health problem, treatments, tests, withdrawal checks, Farm Vision, vision reports), each pointing at the page or tab that already does it; `withdrawalChecks` groups the day's withdrawal blockers by flock.
+- `components/health/health-operations.tsx`: one sub-navigation on Health, the treatment and test forms, Farm Vision and Vision reports. On Health, a link now switches tabs without reloading.
+- Health overview: a new read-only **Withdrawal checks** section listing flocks held for food safety today, each treatment and the day it clears. A treatment with no clearance date shows "held until reviewed", first.
+- `lib/withdrawal.ts`: the withdrawal rule is now one function (`withdrawalWhere`) used for one flock (unchanged behaviour for harvest and egg routes) and for the whole farm (`getFarmWithdrawalBlockers`). `/api/health/treatments?withdrawal=current` returns the farm's blockers for today; the plain GET is unchanged.
+- "Clears on" is the first day the rule stops blocking (a clearance later than midnight clears the next day); tested against `isCollectionDateWithinWithdrawal`.
+**Not changed:** no schema or data; the case board already separates open/monitoring, resolved and closed (§44), so it is untouched. No Farm Vision model provider, prompt or automatic record behaviour changed.
+**Verified:** `tests/health-operations.test.mjs` (6 tests); `npm test` 427/427. `npx tsc --noEmit`: no errors in changed files; the rest come from the borrowed local install (older Prisma client, missing packages; KI-09). CI runs the full typecheck and build.
+**Still to check:** Health and Farm Vision on flockence.com after a deploy, on a phone; a flock under withdrawal shows in Withdrawal checks with the right clear date.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 3, Phase 9a)
 **Phase:** 9 (Daily operations, §41)
 **Task:** Group the daily flock check into the §41 sections
