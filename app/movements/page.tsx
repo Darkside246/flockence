@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { InventoryOpsNav } from "@/components/inventory-operations";
 import { useSession } from "@/components/auth-gate";
 import { useAsk } from "@/components/ask-dialog";
 import "./movements.css";
@@ -42,8 +43,11 @@ export default function MovementsPage() {
   useEffect(() => {
     void loadBatches();
     fetch("/api/farm-transfers", { cache: "no-store" }).then((r) => setEnabled(r.status !== 404)).catch(() => setEnabled(false));
-    const h = window.location.hash.slice(1);
-    if (tabs.some(([id]) => id === h)) setTab(h as Tab);
+    // The §45 sub-navigation links here (#feed, #transfers); follow the hash when it changes too.
+    const pick = () => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
   }, [loadBatches]);
   const choose = (id: Tab) => { setTab(id); history.replaceState(null, "", "#" + id); };
   const active = batches.filter((b) => !b.status || b.status === "ACTIVE");
@@ -53,6 +57,7 @@ export default function MovementsPage() {
     <header className="topbar"><div className="brand"><div><h1>Bird and feed movements</h1><p>Split or merge flocks, send birds or feed to another farm, and count the feed in the store. Every bird and kilogram stays accounted for.</p></div><span className="badge">AGRIDATA</span></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
+      <InventoryOpsNav />
       {enabled === false && <section className="card"><h3>Not switched on</h3><p className="muted">Bird and feed movements are not switched on for this server yet.</p></section>}
       {enabled && !canManage && <section className="card"><h3>Owners and supervisors only</h3><p className="muted">Ask the farm owner or a supervisor to record movements.</p></section>}
       {enabled && canManage && <>

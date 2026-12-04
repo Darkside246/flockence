@@ -81,6 +81,47 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | `node --test tests/egg-live-hens.test.mjs` | local | 4 / 4 pass |
 | `npm test`, `npx tsc --noEmit` | local | 393 / 393 pass; typecheck clean |
 | `tests/egg-live-hens.db.mjs` | GitHub Actions CI | see the PR |
+## 2026-12-04 — branch `modernization/s45a-inventory-workspace` (on #166)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/inventory-operations.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 432 / 432 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-04 — branch `modernization/11a-health-workspace` (on #160)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/health-operations.test.mjs` | local | 6 / 6 pass |
+| `npm test` | local | 427 / 427 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/9a-daily-check-sections` (on #154)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/daily-check-sections.test.mjs` | local | 4 / 4 pass |
+| `npm test`, `npx tsc --noEmit` | local | 421 / 421 pass; typecheck clean |
+| Build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/7b-form-audit` (on #147)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/day-records.test.mjs` | local | 6 / 6 pass |
+| `npm test`, `npx tsc --noEmit` | local | 417 / 417 pass; typecheck clean |
+| `tests/day-records.db.mjs` (per-day counts, another farm 404, bad input 400, no session 401) | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/7a-record-activity` (base `feature/quick-log-voice` 6b3e52b)
+
+| Check | Where | Result |
+|---|---|---|
+| `npm test` (includes `tests/record-activity.test.mjs`, 9 tests) | local (Windows, Node 22) | 411 / 411 pass |
+| `tsc --noEmit` | local | clean |
+| Browser check of the panel | https://flockence.com after deployment | not done (not deployed) |
 
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 

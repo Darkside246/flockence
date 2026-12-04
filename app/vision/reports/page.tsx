@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { HealthOpsNav } from "@/components/health/health-operations";
 import { VisionReport } from "@/components/vision-report";
 import { VisionGlance, birdsOf, sourceLabel, type SavedInspection } from "@/components/vision-glance";
 
@@ -43,7 +44,7 @@ export default function VisionReportsPage() {
   return <div className="shell">
     <header className="topbar"><div className="brand"><div><h1>Vision reports</h1><p>Every check, quick to scan; open one for the full report.</p></div></div></header>
     <Nav />
-    <main id="main" tabIndex={-1} className="main">
+    <main id="main" tabIndex={-1} className="main"><HealthOpsNav/>
       <p><a href="/vision">← Back to Farm Vision</a></p>
       {error && <p role="alert" className="notice">{error}</p>}
       {!items && !error && <p>Loading reports…</p>}

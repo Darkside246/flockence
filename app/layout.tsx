@@ -16,6 +16,7 @@ import "./poultry-refinement.css";
 import "./farm-records.css";
 import "./styles/dashboard.css";
 import "./styles/vision-layout.css";
+import "./styles/quick-log.css";
 import { PwaRegister } from "@/components/pwa-register";
 import { AuthGate } from "@/components/auth-gate";
 import { BannerPhoto } from "@/components/banner-photo";

@@ -634,3 +634,16 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 #records-growth, #harvest-history { scroll-margin-top: var(--space-6, 24px); }
 .broiler-history tbody th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
 .broiler-history .broiler-history-warn { color: var(--ds-danger); }
+/* Health & biosecurity (§44): sub-navigation across the health and Farm Vision pages, and withdrawal checks. */
+.workspace-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.workspace-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
+.workspace-nav a:hover { border-color: var(--ds-border-strong); }
+.workspace-nav a[aria-current="page"] { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-text); }
+#withdrawal { scroll-margin-top: var(--space-6, 24px); }
+.withdrawal-checks td span, .withdrawal-checks th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); }
+
+/* Inventory & supplies (§45): stock by product. The sub-navigation reuses .workspace-nav. */
+#stock, #by-product, #temperature { scroll-margin-top: var(--space-6, 24px); }
+.stock-by-product td span, .stock-by-product th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); }
+.stock-by-product td.num span { display: inline; }
+.stock-by-product .stock-past-use-by { display: block; color: var(--ds-danger); }
