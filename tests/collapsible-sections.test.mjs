@@ -19,8 +19,14 @@ test("Needs attention and the key figures can never be collapsed", () => {
 
 test("supporting groups start closed and each says what is inside; every section is still placed once", () => {
   const groups = OVERVIEW_TIERS.flatMap((t) => t.groups ?? []);
-  assert.ok(groups.length >= 5);
-  for (const g of groups) { assert.equal(g.collapse, "closed", g.id); assert.ok(g.hint && g.hint.length > 8, g.id + " has a hint"); }
+  assert.ok(groups.length >= 4);
+  for (const g of groups) {
+    assert.ok(g.hint && g.hint.length > 8, g.id + " has a hint");
+    assert.equal(g.collapse, g.id === "conditions" ? "open" : "closed", g.id);
+  }
+  // Owner, 4 Dec 2026: cameras follow the house temperature in one group, open to start.
+  const conditions = groups.find((g) => g.id === "conditions");
+  assert.deepEqual(conditions.sections, ["environment", "cameras", "money:weather"]);
   const blocks = overviewBlocks();
   assert.equal(new Set(blocks).size, blocks.length, "no block placed twice");
 });

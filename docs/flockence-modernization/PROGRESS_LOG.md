@@ -5,6 +5,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §39a)
+**Phase:** Context-aware farm experience (§39), owner's request
+**Task:** Each farm sees its own operation type; cameras with the house conditions; new owners choose at sign-up
+**Status:** Built; awaiting CI and review
+**Rule (`lib/farm-production.mjs`, tested):** the Farm setup choice (Broilers, Layers, Both) plus any kind that has a planned or active flock now, so a running flock is never hidden. Finished flocks do not count. A farm that has chosen nothing (or "Other poultry") and has no flocks sees both until it chooses. `/api/auth/me` returns it as `production` (one extra settings read and one small flock query, with the existing sign-in check).
+**Applied:**
+- Menu: Egg production, Pack eggs and Layer performance only for farms with layers (`lib/nav-config.mjs` `when: "layers"`). Intelligence menu: Broiler performance only with broilers, Layer performance only with layers.
+- Overview: Record eggs and Pack eggs only with layers (four quick actions get a 2 × 2 / one-row-of-four grid); production panels only for the kinds kept, one panel full width; the Production hint follows the kind; the broiler lifecycle tracks only for farms with broilers (the API is broilers only). Layer figures are not fetched for a farm without layers.
+- Performance: no Broilers/Layers switch for a one-kind farm; it opens on that kind.
+- Overview grouping (owner): "House conditions and cameras", open to start: house readings, then cameras and sensors, then outside weather, so conditions and pictures are seen at one glance.
+- Sign-up: a new farm owner who signs up with a setup code now goes to Farm setup (free sign-up already did), whose first question is what the farm raises. Team members join a farm that has already chosen.
+**Not changed:** no record, route or permission; pages stay reachable by address. Livestock other than poultry is not supported by Flockence yet, so there is nothing to hide for it; the rule extends to it when a type is added.
+**Verified:** `tests/farm-production.test.mjs` (6 tests), updated overview and quick-action tests; `npm test` 560/560; `next build` succeeds. A layer-only demo farm (`farm-layers`) shows one layer panel and no broiler tracks; the mixed demo farm is unchanged.
+**Open:** Planning's lifecycle is broiler-oriented; for a layer-only farm it may need its own layer view (to decide).
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §50c)
 **Phase:** Standardized page layouts (§50), third slice
 **Task:** Header actions instead of decorative badges; one navigation per page

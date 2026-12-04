@@ -76,7 +76,8 @@ export function Nav() {
   const session = useSession();
   const role = session?.role;
   const agridata = Boolean(session?.agridata);
-  const visibleGroups = useMemo(() => visibleWorkspaces({ role, agridata }), [role, agridata]);
+  const production = session?.production;
+  const visibleGroups = useMemo(() => visibleWorkspaces({ role, agridata, production }), [role, agridata, production]);
   const visibleItems = useMemo(() => visibleGroups.flatMap(group => group.items), [visibleGroups]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");

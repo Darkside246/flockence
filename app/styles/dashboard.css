@@ -184,3 +184,8 @@ h3.collapsible-title { font-size: var(--text-md); }
 .dash-tier.collapsible .cx-section-head > div:first-child { display: none; }
 .dash-tier.collapsible .cx-section-head { justify-content: flex-end; border: 0; padding-top: 0; margin-top: calc(-1 * var(--space-2)); }
 .dash-tier.collapsible .cx-section-head:not(:has(> :nth-child(2))) { display: none; }
+
+/* A farm with one kind of production sees one production panel, full width. */
+.dash .cx-prod[data-kinds="1"] { grid-template-columns: minmax(0, 1fr); }
+/* Four quick actions (a farm without layers): 2 x 2 on a phone, one row of four when the banner is wide enough. */
+@container hero-body (min-width: 500px) { html[data-theme] .shell .dash .cx-hero-actions[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

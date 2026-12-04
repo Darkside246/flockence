@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { useSession } from "@/components/auth-gate";
 import { IntelligenceNav } from "@/components/intelligence-operations";
 import { performanceViewForHash } from "@/lib/intelligence-operations.mjs";
 import { FarmPerformanceIntel } from "@/components/farm-performance-intel";
@@ -58,6 +59,10 @@ export default function PerformancePage() {
     return () => window.removeEventListener("hashchange", pick);
   }, []);
   const choose = (next: "broilers" | "layers") => { setView(next); history.replaceState(null, "", "#" + next); };
+  // A farm with one kind of production sees only that view, with no switch (owner, 4 Dec 2026). Unknown shows both.
+  const session = useSession();
+  const only = session?.production && session.production.broilers !== session.production.layers ? (session.production.layers ? "layers" : "broilers") : null;
+  useEffect(() => { if (only) setView(only); }, [only]);
 
   const alerts = useMemo(() => [
     ...(data?.broilers.flatMap((row) => row.signals.map((signal) => ({ flock: row.name, signal, type: "Broiler" }))) ?? []),
@@ -84,10 +89,10 @@ export default function PerformancePage() {
       <section className="section card" id="production">
         <div className="section-head">
           <div><div className="hero-kicker">Production selector</div><h3>Choose the production system</h3><p>The metrics below change with the production model. No broiler harvest assumptions are applied to layers.</p></div>
-          <div className="segmented" role="tablist" aria-label="Production system">
+          {!only && <div className="segmented" role="tablist" aria-label="Production system">
             <button type="button" role="tab" aria-selected={view === "broilers"} className={view === "broilers" ? "selected" : ""} onClick={() => choose("broilers")}>Broilers</button>
             <button type="button" role="tab" aria-selected={view === "layers"} className={view === "layers" ? "selected" : ""} onClick={() => choose("layers")}>Layers</button>
-          </div>
+          </div>}
         </div>
 
         {view === "broilers" ? <div className="list">

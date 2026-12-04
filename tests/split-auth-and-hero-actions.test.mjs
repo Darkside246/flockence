@@ -15,7 +15,9 @@ test("quick actions are one even grid: equal columns that divide six evenly, lab
   assert.match(css, /\.cx-action \{[^}]*width: 100%; min-width: 0; min-height: 44px;/);
   assert.match(css, /\.cx-action > span:not\(\.cx-action-icon\) \{ min-width: 0; overflow-wrap: anywhere;/);
   const quick = read("app/page.tsx").match(/const quick=\[([^]*?)\] as const;/)[1];
-  assert.equal((quick.match(/^\s*\["/gm) || []).length % 6, 0, "six actions, so 2, 3 or 6 columns leave no half-empty row");
+  assert.equal((quick.match(/^\s*\["/gm) || []).length, 6, "six actions, so 2, 3 or 6 columns leave no half-empty row");
+  // Without layers, two layer actions drop out: four buttons get 2 x 2 or one row of four, still even.
+  assert.match(css, /\.cx-hero-actions\[data-count="4"\] \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
 });
 
 test("sign-in is a split screen: licensed farm photo with brand and copy, the form on its own panel", () => {

@@ -32,11 +32,16 @@ const quick=[
   ["eggs","Record eggs","Enter and grade today’s layer collection","/layers"],
   ["package","Pack eggs","Turn graded stock into carton lots","/layers/packing"]
 ] as const;
+/** Quick actions that only a farm with layers needs. */
+const LAYER_ACTIONS = new Set<string>(["Record eggs", "Pack eggs"]);
 
 export default function Home(){
   const session = useSession();
   const hidden = new Set(session?.dashboardHidden ?? []);
   const show = (id: string) => !hidden.has(id);
+  // Each farm sees its own operation type (owner, 4 Dec 2026; lib/farm-production.mjs). Unknown shows both.
+  const production = { broilers: session?.production?.broilers !== false, layers: session?.production?.layers !== false };
+  const quickShown = quick.filter(([, title]) => production.layers || !LAYER_ACTIONS.has(title));
   const[data,setData]=useState<Dashboard|null>(null); const[weather,setWeather]=useState<WeatherState|null>(null); const[lifecycle,setLifecycle]=useState<LifecycleRow[]>([]); const[procurement,setProcurement]=useState<Procurement|null>(null); const[actionQueue,setActionQueue]=useState<ActionQueue|null>(null); const[dailyRound,setDailyRound]=useState<DailyRound|null>(null);
   useEffect(()=>{
     const need=(...ids:string[])=>ids.some(show);
@@ -121,8 +126,8 @@ export default function Home(){
           <EnvWidgets temperatureC={envTemp} humidityPercent={envHum} ammoniaPpm={envAmmonia} feedKg={dailyRound&&dailyRound.coverage.recordedFlocks>0?dailyRound.totals.feedKg:null} waterLiters={dailyRound&&dailyRound.coverage.recordedFlocks>0?dailyRound.totals.waterLiters:null} waterToFeedRatio={dailyRound?.totals.waterToFeedRatio??null} flocksReporting={dailyRound?.coverage.recordedFlocks??0} flocksActive={dailyRound?.coverage.activeFlocks??0} />
         </section>),
     "production": (<section className="cx-section dash-wide">
-          <div className="cx-section-head"><div><div className="hero-kicker">Production</div><h3>Broilers and layers</h3><p>Current flock totals and recorded production.</p></div></div>
-          <ProductionPanels data={data} flocks={dailyRound?.flocks??[]} lifecycle={lifecycle as never} />
+          <div className="cx-section-head"><div><div className="hero-kicker">Production</div><h3>{production.broilers && production.layers ? "Broilers and layers" : production.layers ? "Layers" : "Broilers"}</h3><p>Current flock totals and recorded production.</p></div></div>
+          <ProductionPanels data={data} flocks={dailyRound?.flocks??[]} lifecycle={lifecycle as never} broilers={production.broilers} layers={production.layers} />
         </section>),
     "flow:data": <div className="card chart-card dash-cell" data-min="standard"><div className="section-head"><div><div className="hero-kicker">Recorded operations</div><h3>Farm data flow</h3><p>Only measures already recorded in Flockence are shown.</p></div><select className="select-pill" defaultValue="current" aria-label="Farm"><option value="current">Current farm</option></select></div>{data ? <div className="pipeline">{[["Live birds",livePct],["Losses",lossPct],["Inventory",stockPct],["Sales",salesPct]].map(([label,height])=><div className="pipe-col" key={String(label)}><strong>{label==="Live birds"?data.liveBirds:label==="Losses"?data.mortalityCount:label==="Inventory"?money(inventory):money(sales)}</strong><div className={`pipe-bar${Number(height)===0?" muted":""}`} style={{height:`${Math.max(10,Number(height))}%`}}/><span>{label}</span></div>)}</div> : <div className="empty-chart"><div><strong>Waiting for recorded farm data</strong><span>Once batches, losses, inventory or sales exist, this view becomes graphical automatically.</span></div></div>}</div>,
     "flow:mortality": <div className="card chart-card dash-cell" data-min="standard"><div className="section-head"><div><div className="hero-kicker">Flock health</div><h3>Mortality monitor</h3><p>Actual recorded mortality only.</p></div><span className="badge">{mortality==null?"NO DATA":"RECORDED"}</span></div><div className="donut-wrap"><div className="donut" style={{background:`conic-gradient(var(--ds-accent) 0deg ${donutDeg}deg, var(--donut-track,#e9eee7) ${donutDeg}deg 360deg)`}}><div className="donut-label"><strong>{mortality==null?"—":mortality.toFixed(1)+"%"}</strong><span>mortality</span></div></div><div className="legend"><div className="legend-row"><span className="legend-left"><i className="legend-dot"/>Live birds</span><strong>{data?.liveBirds?.toLocaleString()??"—"}</strong></div><div className="legend-row"><span className="legend-left"><i className="legend-dot warn"/>Recorded losses</span><strong>{data?.mortalityCount??"—"}</strong></div><div className="legend-row"><span className="legend-left"><i className="legend-dot danger"/>Data basis</span><strong>Actual only</strong></div></div></div></div>,
@@ -131,14 +136,15 @@ export default function Home(){
     "procurement": (<section className="card dash-cell" data-min="standard"><div className="section-head"><div><div className="hero-kicker">Procurement</div><h3>Know when to buy feed</h3><p>Estimate from recorded feed purchases, recent usage and active flock demand.</p></div><span className="badge">{procurement?.feed.reorderRecommended==null?(procurement?"CHECK":"OK"):procurement.feed.reorderRecommended?"REORDER":"OK"}</span></div>{procurement?<div className="stats"><div><span>Estimated feed on hand</span><strong>{procurement.feed.onHandEstimateKg==null?"Not known":procurement.feed.onHandEstimateKg.toFixed(1)+" kg"}</strong></div><div><span>7-day average use</span><strong>{procurement.feed.averageDailyUsageKg.toFixed(1)} kg/day</strong></div><div><span>Projected need</span><strong>{procurement.feed.projectedNeedToAgeTargetKg.toFixed(1)} kg</strong></div><div><span>Suggested reorder</span><strong>{procurement.feed.reorderRecommendationKg==null?"Not known":procurement.feed.reorderRecommendationKg.toFixed(1)+" kg"}</strong></div>{procurement.feed.onHandProblem&&<p className="muted" role="note" style={{gridColumn:"1 / -1"}}>{procurement.feed.onHandProblem}</p>}</div>:<div className="empty"><strong>Procurement data not ready.</strong><span>Record feed purchases and usage to activate the recommendation.</span></div>}</section>),
     "tasks": <div className="dash-cell dash-tasks"><TaskPanel batches={lifecycle.map(row=>({id:row.batch.id,name:row.batch.name}))}/></div>,
     "cameras": (<section className="cx-section dash-wide"><CameraWall onStatus={setCamStatus} hiddenCameras={session?.dashboardCamerasHidden}/><SensorBoard /></section>),
-    "timeline": <section className="cx-section dash-wide"><FlockTimeline rows={lifecycle as never}/></section>,
-    "quickhub": (<section className="card dash-wide"><div className="section-head"><div><div className="hero-kicker">Quick action hub</div><h3>Do the next farm task in a few taps</h3><p>Large targets for fast use in the yard, shed or office.</p></div><a className="button" href="/operations">Open operations →</a></div><div className="quick-hub">{quick.map(([icon,title,desc,href])=><a className="quick-action" href={href} key={title}><span className="quick-icon"><Icon name={icon}/></span><span><strong>{title}</strong><span>{desc}</span></span></a>)}</div></section>),
+    // The lifecycle tracks are for broiler flocks (the API returns broilers only), so a layer-only farm does not see them.
+    "timeline": production.broilers ? <section className="cx-section dash-wide"><FlockTimeline rows={lifecycle as never}/></section> : null,
+    "quickhub": (<section className="card dash-wide"><div className="section-head"><div><div className="hero-kicker">Quick action hub</div><h3>Do the next farm task in a few taps</h3><p>Large targets for fast use in the yard, shed or office.</p></div><a className="button" href="/operations">Open operations →</a></div><div className="quick-hub">{quickShown.map(([icon,title,desc,href])=><a className="quick-action" href={href} key={title}><span className="quick-icon"><Icon name={icon}/></span><span><strong>{title}</strong><span>{desc}</span></span></a>)}</div></section>),
     "loop": <section className="card dash-wide" data-min="standard"><div className="section-head"><div><div className="hero-kicker">Operating loop</div><h3>Two production paths, one farm record</h3><p>Broiler and layer workflows share flock, feed, health, stock and financial records without sharing the wrong production milestones.</p></div></div><div className="loop-paths"><div className="loop-path"><strong>Broilers</strong><div className="flow"><span>CHICKS</span><b>→</b><span>GROWTH</span><b>→</b><span>HARVEST</span><b>→</b><span>PROCESSING</span><b>→</b><span>MEAT STOCK</span><b>→</b><span>SALES</span></div></div><span className="loop-divider" aria-hidden="true"/><div className="loop-path"><strong>Layers</strong><div className="flow"><span>CHICKS</span><b>→</b><span>PULLETS</span><b>→</b><span>LAYING</span><b>→</b><span>COLLECTION</span><b>→</b><span>GRADING</span><b>→</b><span>PACKING</span><b>→</b><span>CARTON LOTS</span><b>→</b><span>SALES</span></div></div></div></section>,
   };
   return <div className="shell">
     <Nav/>
     <main id="main" tabIndex={-1} className="main dash">
-      {show("hero") && <DashboardHero chips={heroChips} actions={quick} />}
+      {show("hero") && <DashboardHero chips={heroChips} actions={quickShown} />}
       <p className="guide-note" data-guide-only>Guided view: the essentials and what needs your attention today. Change your view level any time under Appearance.</p>
 
       {show("kpis") && kpiCards.length > 0 && (<section className="cx-kpis dash-kpis" aria-label="Key farm figures">
@@ -158,7 +164,7 @@ export default function Home(){
         const firstCollapsible = tier.id === OVERVIEW_TIERS.find(t => t.collapse && t.collapse !== "never")?.id;
         if (tier.collapse && tier.collapse !== "never" && own.length > 0 && !groups.length) return <Fragment key={tier.id}>
           {firstCollapsible && <CollapseAllControls />}
-          <CollapsibleSection className="dash-tier" storageKey={remember(tier.id)} defaultOpen={tier.collapse === "open"} heading={tier.heading} hint={tier.hint}>{grid(own)}</CollapsibleSection>
+          <CollapsibleSection className="dash-tier" storageKey={remember(tier.id)} defaultOpen={tier.collapse === "open"} heading={tier.heading} hint={tier.id === "production" ? (production.broilers && production.layers ? tier.hint : production.layers ? "Your egg flocks." : "Your meat flocks.") : tier.hint}>{grid(own)}</CollapsibleSection>
         </Fragment>;
         return <section className="dash-tier" key={tier.id} aria-labelledby={"tier-" + tier.id}>
           <div className="dash-tier-head"><h2 id={"tier-" + tier.id}>{tier.heading}</h2>{tier.hint && <p>{tier.hint}</p>}</div>
