@@ -4,6 +4,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, Phase 10b)
+**Phase:** 10 (Production workspace, §43), broiler operations
+**Task:** Name the existing broiler work in the §43 groups on Farm operations, and add each flock's harvest history
+**Status:** Built; awaiting CI and review (PR stacked on #164)
+**What was changed:**
+- `lib/broiler-operations.mjs`: the seven §43 broiler operations (growth, harvesting & slaughter records, processing & outputs, food safety, production history, by-products, transport), each pointing at the Farm operations tab and section that already does it; `broilerHarvestHistory` totals each flock's harvests from the slaughter records.
+- Farm operations: a broiler sub-navigation on the Harvest and processing, By-products and Transport tabs. A link to a section (for example `#harvest-history` or `#records-growth`) opens its tab and scrolls to it; plain tab links work as before.
+- Harvest and processing: a new read-only **Harvests by flock** table: birds sent, slaughtered, condemned, dead on arrival and rejected, with recorded live and dressed weights. A harvest without a weight is counted as "not recorded", never estimated, and a harvest whose birds do not add up is flagged.
+**Not changed:** no schema, API, data or transactions; the slaughter, processing, food-safety, by-product and transport forms are unchanged. No new formula: counts and recorded weights only.
+**Verified:** `tests/broiler-operations.test.mjs` (5 tests); `npm test` 403/403. `npx tsc --noEmit` shows no errors in the changed files; the rest come from the borrowed local install (its Prisma client is from an older schema, and three packages are missing; KI-09). CI runs the full typecheck and build.
+**Still to check:** Farm operations on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 4, Phase 10a)
 **Phase:** 10 (Production workspace, §43), layer operations
 **Task:** Group the existing egg pages as the §43 layer operations, and show loose and packed egg stock

@@ -583,3 +583,10 @@
 #collection, #history, #egg-stock { scroll-margin-top: var(--space-6, 24px); }
 .egg-stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
 .egg-stock-grid h4 { margin: 0 0 var(--space-2); }
+
+/* Production workspace (§43): broiler operations on Farm operations. */
+.ops-anchor { display: grid; scroll-margin-top: var(--space-6, 24px); }
+.ops-anchor > .card { height: 100%; }
+#records-growth, #harvest-history { scroll-margin-top: var(--space-6, 24px); }
+.broiler-history tbody th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
+.broiler-history .broiler-history-warn { color: var(--ds-danger); }

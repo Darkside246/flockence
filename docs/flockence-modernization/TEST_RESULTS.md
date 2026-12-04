@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/10b-production-broiler-ops` (on #164)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/broiler-operations.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 403 / 403 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (older Prisma client, missing packages; KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/10a-production-layer-ops` (on #156)
 
 | Check | Where | Result |
