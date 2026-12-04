@@ -130,8 +130,8 @@ a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2);
 /* A wrapper with nothing in it yet (a panel that shows only once a flock is chosen) takes no rows, so it leaves no gap. */
 :is(.grid2, .ds-form-grid) > :is(div, p, span, section):empty { display: none; }
 /* A lone button beside a field sits level with the field's box, not its label (Inventory: Receive stock). */
-:is(.grid2, .ds-form-grid) > div:not(.span-2):has(> :is(button, .button):only-child) { display: grid; grid-template-rows: subgrid; }
-:is(.grid2, .ds-form-grid) > div:not(.span-2):has(> :is(button, .button):only-child) > :is(button, .button) { grid-row: 2; align-self: center; justify-self: start; }
+:is(.grid2, .ds-form-grid) > div:not(.span-2):has(> :is(button, .button, .ds-actions):only-child) { display: grid; grid-template-rows: subgrid; }
+:is(.grid2, .ds-form-grid) > div:not(.span-2):has(> :is(button, .button, .ds-actions):only-child) > :is(button, .button, .ds-actions) { grid-row: 2; align-self: center; justify-self: start; }
 :is(.grid2, .ds-form-grid) > label:not(:has(> input[type="checkbox"], > input[type="radio"])) { grid-template-rows: subgrid; row-gap: 6px; align-content: stretch; }
 :is(.grid2, .ds-form-grid) > label > :is(input, select, textarea, .auth-password, .ds-field-control) { align-self: start; }
 .span-2 { grid-column: 1 / -1; }

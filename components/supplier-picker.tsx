@@ -61,7 +61,9 @@ export function SupplierPicker({ value, onChange, category, label = "Supplier (o
       {q && !exact && !matches.length && !canAdd && <li className="muted">Not on the list. Ask the farm owner to add it.</li>}
       {!q && !matches.length && <li className="muted">{canAdd ? "No suppliers yet. Type a name to add one." : "No suppliers yet. The farm owner adds them."}</li>}
     </ul>}
-    {value && <button type="button" className="button" onClick={() => { onChange(""); setText(""); }}>Clear</button>}
-    {msg && <small className="muted" role="status">{msg}</small>}
+    {(value || msg) && <div className="supplier-picker-extra">
+      {value && <button type="button" className="button" onClick={() => { onChange(""); setText(""); }}>Clear</button>}
+      {msg && <small className="muted" role="status">{msg}</small>}
+    </div>}
   </div>;
 }

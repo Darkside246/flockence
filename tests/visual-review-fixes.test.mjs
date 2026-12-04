@@ -37,5 +37,14 @@ test("Finances: entry cards two by two on wide screens, the same height in a row
 });
 
 test("a lone button beside a field lines up with the field's box", () => {
-  assert.match(read("app/styles/base.css"), /> div:not\(\.span-2\):has\(> :is\(button, \.button\):only-child\) > :is\(button, \.button\) \{ grid-row: 2; align-self: center;/);
+  assert.match(read("app/styles/base.css"), /> div:not\(\.span-2\):has\(> :is\(button, \.button, \.ds-actions\):only-child\) > :is\(button, \.button, \.ds-actions\) \{ grid-row: 2; align-self: center;/);
+});
+
+test("the supplier picker lines up with the field beside it", () => {
+  assert.match(read("app/farm-records.css"), /:is\(\.grid2, \.ds-form-grid\) > \.supplier-picker \{ grid-template-rows: subgrid;/);
+  assert.match(read("components/supplier-picker.tsx"), /<div className="supplier-picker-extra">/, "Clear and the message share the hint row");
+});
+
+test("the sidebar Record activity button is filled, not styled as the Search box", () => {
+  assert.match(read("app/styles/quick-log.css"), /\.nav-command-trigger \.record-activity-sidebar, \.record-activity-sidebar \{[^}]*background: var\(--ds-accent\)/);
 });

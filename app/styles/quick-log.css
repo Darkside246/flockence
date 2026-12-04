@@ -2,15 +2,17 @@
 /* The Record activity button is part of the navigation (components/nav.tsx), never floating over a page. */
 .record-activity-trigger { font: inherit; cursor: pointer; }
 .record-activity-trigger:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
-.record-activity-sidebar {
+/* .nav-command-trigger button (the Search box style) is more specific; the second class wins it back. */
+.nav-command-trigger .record-activity-sidebar, .record-activity-sidebar {
   width: 100%; margin-top: var(--space-2); display: flex; align-items: center; justify-content: center; gap: var(--space-2);
   height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--ds-accent); border-radius: var(--ds-control-radius);
   background: var(--ds-accent); color: var(--ds-on-accent); font-size: var(--text-sm); font-weight: var(--weight-semibold);
 }
-.record-activity-sidebar:hover { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); }
+.nav-command-trigger .record-activity-sidebar:hover, .record-activity-sidebar:hover { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); }
 .record-activity-sidebar svg { width: 16px; height: 16px; }
 /* In the phone's bottom bar it is one item among the others, with its icon in a filled circle. */
-.bottom-nav .record-activity-bar svg { box-sizing: content-box; width: 16px; height: 16px; padding: 4px; border-radius: var(--radius-pill); background: var(--ds-accent); color: var(--ds-on-accent); }
+/* 12px + 4px padding each side = the 20px of the other icons, so every label sits on one line. */
+.bottom-nav .record-activity-bar svg { box-sizing: content-box; width: 12px; height: 12px; padding: 4px; border-radius: var(--radius-pill); background: var(--ds-accent); color: var(--ds-on-accent); }
 .bottom-nav .record-activity-bar { color: var(--ds-text); }
 
 .quicklog-panel {

@@ -770,3 +770,6 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .forecast-method dt { color: var(--ds-text-2); }
 .forecast-method dd { margin: 0; color: var(--ds-text); }
 .forecast-note ul { margin: 2px 0 var(--space-2); padding-left: 1.2em; }
+
+/* Inventory: the temperature history starts a new part of the card, below the check form (phase 13 review). */
+.temperature-history-head { margin-top: var(--space-5); }
