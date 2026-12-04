@@ -150,6 +150,13 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 - An offline entry no longer conflicts with other feed that day, only with a daily check already saved for that date.
 **Not changed:** the check's own row (one per flock and day), losses, water, weights and the form.
 **Verified:** `tests/daily-check-feed.db.mjs` runs in CI. It covers: 30 kg recorded in the morning plus 20 kg at the check makes two records and 50 kg, with the morning record unchanged; a resend still leaves two records; a second check the same day makes three records and 60 kg.
+**Date and time:** 2026-12-03 (session 1, Phase 6a)
+**Phase:** 6a
+**Task:** One navigation configuration for nine workspaces + Settings & administration
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:** `lib/nav-config.mjs` holds the workspaces, the bottom bar and the visibility rules (Team for owners and supervisors; Movements also needs the AgriData switch). `components/nav.tsx` (sidebar, drawer, bottom bar, search) reads it and no longer has its own lists. Grouping recorded as D-13. All 22 earlier destinations are kept; no page moved, so no redirects.
+**Verified:** `npm test` 392/392, including new `tests/nav-config.test.mjs` (order, no duplicates, a page exists for every link, role rules) and the updated design-system test.
+**Not changed:** no page, route, role rule or server check.
 **Approval required:** merging the PR.
 
 ---
