@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (overview trend lines, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/overview-trends.test.mjs` | local | 7 / 7 pass |
+| `npm test` | local | 590 / 590 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s49c-farm-setup` (on §49b)
 
 | Check | Where | Result |

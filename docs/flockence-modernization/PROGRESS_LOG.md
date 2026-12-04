@@ -5,6 +5,27 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, overview trend lines)
+**Phase:** Overview (§40) and charts (§54)
+**Task:** A small 12-week trend line under each overview key figure that has a history (owner agreed)
+**Status:** Built; in PR #174 (the one combined PR the owner asked for), awaiting CI and review
+**What was changed:**
+- `lib/overview-trends.mjs` (pure, tested): per week for the last 12 weeks:
+  - live birds at the week's end, from each flock's own ledger count (`ledgerLive`, the same calculation as the dashboard), for all flocks, broilers and layers; a flock not yet placed counts 0;
+  - eggs collected per week;
+  - feed in store at the week's end, by the dashboard's rule (bought − put out + taken back, up to that day);
+  - recorded losses per week.
+- Gaps, not invented values: a week where any flock's records do not add up is a gap in the live-bird line (a partial total would look like a drop); a week with no egg collection is a gap; no feed records at all means no line, not 0 kg. Losses: a week with no record is 0, labelled "recorded losses".
+- `GET /api/overview/trends`: read-only, farm-scoped, one query per table (not per flock or week). The overview loads it after the main figures and only when the key figures are shown.
+- `Sparkline` in `components/charts.tsx`: no axes, stretched to the card, latest week as a dot, gaps break the line; fewer than two recorded weeks draw nothing. Screen readers hear the first and latest recorded weeks and the change ("Last 12 recorded weeks: 1,200 eggs a week in the week to 20 Nov, 1,450 in the week to 4 Dec (up 250).").
+- Economic profit has no trend line (no weekly history that would be honest without the finance overview's period rules).
+**Not changed:** no schema, data, existing route or key figure value.
+**Verified:** `tests/overview-trends.test.mjs` (7 tests); `npm test` 590/590. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Still to check:** the overview on flockence.com after a deploy, on a phone and a computer: the lines against Performance's charts for the same weeks.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §54a)
 **Phase:** Charts (§54), owner-approved design
 **Task:** A Numbers / Charts switch on Performance, with our own chart parts

@@ -46,6 +46,8 @@ html[data-theme] .shell .dash .cx-kpi .cx-kpi-icon svg { width: 15px; height: 15
 html[data-theme] .shell .dash .cx-kpi .metric-label { font-size: var(--text-xs); }
 html[data-theme] .shell .dash .cx-kpi .metric-value { font-size: var(--text-xl); margin: 0; line-height: 1.15; }
 html[data-theme] .shell .dash .cx-kpi .cx-foot { grid-column: 1 / -1; font-size: 11px; margin-top: 2px; }
+/* Trend line under a key figure (12 recorded weeks, lib/overview-trends.mjs): full card width, no axes, never taller than the figure. */
+html[data-theme] .shell .dash .cx-kpi .sparkline { grid-column: 1 / -1; display: block; width: 100%; height: 24px; margin-top: var(--space-1, 4px); overflow: visible; }
 
 /* ---------- two-column grid of sections ---------- */
 /* §40 tiers: needs attention, production, active flocks, farm details (grouped). */

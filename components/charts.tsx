@@ -174,3 +174,28 @@ export function ColumnChart({ categories, series, yFormat, height = 220, label }
     </div>}
   </div>;
 }
+
+/**
+ * A small trend line under a key figure: the last weeks, recorded data only, gaps where a week was not recorded. No axes;
+ * the line stretches to its box (its own low to high, so the shape shows), with the latest week as a dot. Screen readers
+ * hear the first and latest recorded weeks and the change. Fewer than two recorded weeks draw nothing (not a trend).
+ */
+export function Sparkline({ points, summary, color: c = 1 }: { points: { value: number | null }[]; summary: string | null; color?: ChartColor }) {
+  const values = points.map((p) => p.value).filter((v): v is number => v != null);
+  if (!summary || values.length < 2) return null;
+  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const W = 100, H = 24, n = points.length;
+  const x = (i: number) => (n === 1 ? W : (i / (n - 1)) * W);
+  const y = (v: number) => (hi === lo ? H / 2 : H - 2 - ((v - lo) / span) * (H - 4));
+  let d = "", pen = false, last: [number, number] | null = null;
+  points.forEach((p, i) => {
+    if (p.value == null) { pen = false; return; }
+    d += (pen ? "L" : "M") + x(i).toFixed(2) + "," + y(p.value).toFixed(2);
+    pen = true; last = [x(i), y(p.value)];
+  });
+  const end = last as [number, number] | null;
+  return <svg className="sparkline" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={summary}>
+    <path d={d} fill="none" stroke={color(c)} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    {end && <path d={`M${end[0].toFixed(2)},${end[1].toFixed(2)}h0`} stroke={color(c)} strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+  </svg>;
+}

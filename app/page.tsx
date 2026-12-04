@@ -14,6 +14,8 @@ import { FlockTimeline } from "@/components/flock-timeline";
 import { DashboardHero, type HeroChip } from "@/components/dashboard-hero";
 import { CxIcon } from "@/components/cx-icons";
 import { CollapsibleSection, CollapseAllControls } from "@/components/collapsible-section";
+import { Sparkline } from "@/components/charts";
+import { TREND_FOR_CARD, trendLabel, type TrendPoint } from "@/lib/overview-trends.mjs";
 
 type Dashboard={feedInStoreKg?:number|null;eggsToday?:{total:number;saleable:number;collections:number}|null;liveBirds:number;liveBirdsUnavailable?:string[];liveBroilerBirds:number;liveLayerBirds:number;activeBroilerFlocks:number;activeLayerFlocks:number;activeBatches:number;mortalityCount:number;mortalityRate:number|null;salesTotal:number;cashCollected:number;expenseTotal:number;inventoryValue:number;householdValue:number;economicProfit:number;farmScore:number;alerts:string[]};
 type WeatherState={configured:boolean;reason?:string;weather?:{location:{name:string};current:{tempC:number;feelsLikeC:number;humidityPercent:number;windKph:number;condition:string;heatRisk:"LOW"|"WATCH"|"HIGH"};heatAdvice:string;forecast:{time:string;tempC:number;humidityPercent:number;rainChancePercent:number;heatRisk:"LOW"|"WATCH"|"HIGH"}[]}};
@@ -43,6 +45,8 @@ export default function Home(){
   const production = { broilers: session?.production?.broilers !== false, layers: session?.production?.layers !== false };
   const quickShown = quick.filter(([, title]) => production.layers || !LAYER_ACTIONS.has(title));
   const[data,setData]=useState<Dashboard|null>(null); const[weather,setWeather]=useState<WeatherState|null>(null); const[lifecycle,setLifecycle]=useState<LifecycleRow[]>([]); const[procurement,setProcurement]=useState<Procurement|null>(null); const[actionQueue,setActionQueue]=useState<ActionQueue|null>(null); const[dailyRound,setDailyRound]=useState<DailyRound|null>(null);
+  // Trend lines under the key figures: loaded after the main figures, only when the key figures are shown.
+  const[trends,setTrends]=useState<Record<string,TrendPoint[]>|null>(null);
   useEffect(()=>{
     const need=(...ids:string[])=>ids.some(show);
     // Main figures first; the browser only runs a few requests at once, so the rest wait until these are back.
@@ -53,6 +57,7 @@ export default function Home(){
       if(need("money","hero")) fetch("/api/weather").then(r=>r.json()).then(setWeather).catch(()=>setWeather({configured:false,reason:"Weather unavailable"}));
       if(need("production","timeline","tasks")) fetch("/api/lifecycle").then(r=>r.json()).then(setLifecycle).catch(()=>setLifecycle([]));
       if(need("procurement","tasks")) fetch("/api/procurement").then(r=>r.json()).then(setProcurement).catch(()=>setProcurement(null));
+      if(need("kpis")) fetch("/api/overview/trends",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(setTrends).catch(()=>setTrends(null));
       if(need("actions")) fetch("/api/action-queue").then(r=>r.json()).then(setActionQueue).catch(()=>setActionQueue(null));
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,7 +153,7 @@ export default function Home(){
       <p className="guide-note" data-guide-only>Guided view: the essentials and what needs your attention today. Change your view level any time under Appearance.</p>
 
       {show("kpis") && kpiCards.length > 0 && (<section className="cx-kpis dash-kpis" aria-label="Key farm figures">
-        {kpiCards.map(card => <a className="card cx-kpi" href={card.href} key={card.id}><span className="cx-kpi-icon"><CxIcon name={card.icon as never} size={17}/></span><div className="metric-label">{card.label}</div><div className="metric-value">{card.value}</div><div className="cx-foot">{card.foot}</div></a>)}
+        {kpiCards.map(card => <a className="card cx-kpi" href={card.href} key={card.id}><span className="cx-kpi-icon"><CxIcon name={card.icon as never} size={17}/></span><div className="metric-label">{card.label}</div><div className="metric-value">{card.value}</div><div className="cx-foot">{card.foot}</div>{(()=>{const key=TREND_FOR_CARD[card.id];const pts=key?trends?.[key]:undefined;return pts?<Sparkline points={pts} summary={trendLabel(key,pts)}/>:null;})()}</a>)}
       </section>)}
 
       {OVERVIEW_TIERS.filter(tier => tier.heading).map(tier => {
