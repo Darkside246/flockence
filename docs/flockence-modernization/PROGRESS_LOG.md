@@ -158,6 +158,24 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Verified:** `npm test` 392/392, including new `tests/nav-config.test.mjs` (order, no duplicates, a page exists for every link, role rules) and the updated design-system test.
 **Not changed:** no page, route, role rule or server check.
 **Approval required:** merging the PR.
+**Date and time:** 2026-12-03 (session 3, Phase 5b)
+**Phase:** 5b
+**Task:** Forest sidebar for the Flockence Field theme (directive §51–§52)
+**Status:** Built; awaiting CI and review (PR stacked on #141)
+**What was changed:** in `app/theme-system.css`, the Field palette gains `--sidebar-*` tokens (rail #153D2D, light text, lighter hover and current-page rows, a gold current-page bar, a light focus ring and a light red for Sign out). Inside `.nav` and `.mobile-drawer`, and only under `data-theme="field"`, the colour tokens (`--text-*`, `--bg-surface*`, `--border-*`, `--ds-*`) are remapped to them, so every link, group label, search button, border and the Sign out button follow the dark rail without changing their own rules. The theme picker preview shows the forest rail.
+**Not changed:** the default theme (Poultry Farm) and the other six themes; the official logo and its mark; any data. Shared components (page header, data table, form field, drawer, empty state, §53–§54) are a separate slice (5c).
+**Verified:** `tests/theme-contrast.test.mjs` checks every sidebar text colour against the rail, its hover row and its search field (4.5:1), white on the current-page row (4.5:1), the gold bar and focus ring (3:1), and that no other theme defines or receives sidebar colours. `npm test` 392/392 locally.
+**Still to check:** a look on flockence.com after a deploy (desktop rail and the mobile menu), which needs the owner to merge and deploy.
+**Approval required:** merging the PR.
+
+**Date and time:** 2026-12-03 (session 1, Phase 5a)
+**Phase:** 5a
+**Task:** Flockence Field as an opt-in theme
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:** new theme `field` in `lib/theme-registry.ts` (free, not premium) with the directive's tokens in `app/theme-system.css`; listed on the design-system page and in the visual theme test. Every text, accent, status and border pair meets the same WCAG AA thresholds as the other seven themes (`tests/theme-contrast.test.mjs`). The default theme stays Poultry Farm, and the official logo is unchanged. Anyone can pick it under Settings, Appearance.
+**Not changed:** no default, no logo, no data. The forest sidebar (#153D2D) from the directive is not applied yet: a dark sidebar needs its own nav text colours and a visual check on flockence.com, so it is planned as a separate slice (5b).
+**Verified:** `npm test` 390/390 locally.
+**Approval required:** merging the PR. Making Field the default theme is a brand decision for the owner.
 
 ---
 

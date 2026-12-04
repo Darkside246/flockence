@@ -25,8 +25,8 @@ const pairs = [
   ...["border-strong", "border-focus"].flatMap((fg) => ["bg-surface", "bg-surface-elevated"].map((bg) => [fg, bg, 3])),
 ];
 
-test("all seven themes provide individually validated palettes", () => {
-  assert.deepEqual(palettes.map(([, id]) => id), ["poultry", "crystal", "aero", "heritage", "workhorse", "sol", "terra"]);
+test("all eight themes provide individually validated palettes", () => {
+  assert.deepEqual(palettes.map(([, id]) => id), ["poultry", "crystal", "aero", "heritage", "workhorse", "sol", "terra", "field"]);
 });
 for (const [, id, rules] of palettes) {
   test(id + " contrast meets the semantic palette's AA thresholds", () => {
@@ -37,3 +37,31 @@ for (const [, id, rules] of palettes) {
     }
   });
 }
+
+// Phase 5b: Flockence Field's forest sidebar. Text, the current-page marker and focus ring are checked against the
+// rail, its hover row and its current-page row; only the Field theme remaps the rail's colours.
+test("field's forest sidebar meets AA for text, the current-page marker and focus", () => {
+  const colors = readColors(palettes.find(([, id]) => id === "field")[2]);
+  const rows = ["sidebar-bg", "sidebar-hover", "sidebar-surface"];
+  const sidebarPairs = [
+    ...["sidebar-text", "sidebar-text-secondary", "sidebar-text-muted", "sidebar-danger"].flatMap((fg) => rows.map((bg) => [fg, bg, 4.5])),
+    ["sidebar-active-text", "sidebar-active", 4.5],
+    ["sidebar-indicator", "sidebar-active", 3],
+    ["sidebar-indicator", "sidebar-bg", 3],
+    ["sidebar-focus", "sidebar-bg", 3],
+    ["sidebar-focus", "sidebar-active", 3],
+    ["sidebar-border-strong", "sidebar-bg", 3],
+  ];
+  for (const [fg, bg, minimum] of sidebarPairs) {
+    assert.ok(colors[fg] && colors[bg], `${fg} and ${bg} are defined`);
+    const contrast = ratio(colors[fg], colors[bg]);
+    assert.ok(contrast >= minimum, `${fg} on ${bg}: ${contrast.toFixed(2)} (minimum ${minimum})`);
+  }
+});
+
+test("only Flockence Field remaps the sidebar; the default and other themes keep theirs", () => {
+  for (const [, id, rules] of palettes) if (id !== "field") assert.doesNotMatch(rules, /--sidebar-/, id);
+  const scoped = [...css.matchAll(/^([^{}\n]*)\{[^}]*--sidebar-[\w-]+\)/gm)].map(([, selector]) => selector);
+  assert.ok(scoped.length > 0);
+  for (const selector of scoped) assert.match(selector, /data-theme="field"/, selector.trim());
+});

@@ -7,7 +7,7 @@ const require = createRequire(process.env.VISUAL_DEPS + "/package.json");
 const { chromium } = require("playwright");
 const origin = process.env.VISUAL_ORIGIN || "http://localhost:3000";
 const output = process.env.VISUAL_OUTPUT;
-const themes = (process.env.VISUAL_THEMES ? process.env.VISUAL_THEMES.split(",") : null) || ["poultry", "crystal", "aero", "heritage", "workhorse", "sol", "terra"];
+const themes = (process.env.VISUAL_THEMES ? process.env.VISUAL_THEMES.split(",") : null) || ["poultry", "crystal", "aero", "heritage", "workhorse", "sol", "terra", "field"];
 const pages = [
   ["/", "dashboard"], ["/pens", "housing"], ["/batches", "flocks"],
   ["/layers", "eggs"], ["/layers/performance", "layer-performance"], ["/inventory", "inventory-feed"], ["/reports", "reports"],
@@ -90,7 +90,7 @@ try {
       await page.goto(origin + "/settings#appearance");
       await page.locator(".theme-grid button").first().waitFor();
       const label = { poultry: "Poultry Farm", crystal: "Cyber Crystal", aero: "Aero Glass",
-        heritage: "Heritage Sovereign", workhorse: "Field Workhorse", sol: "Sol Tactical", terra: "Terra Flora" }[theme];
+        heritage: "Heritage Sovereign", workhorse: "Field Workhorse", sol: "Sol Tactical", terra: "Terra Flora", field: "Flockence Field" }[theme];
       const choice = page.getByRole("button", { name: new RegExp(label) });
       await choice.click();
       await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme);
