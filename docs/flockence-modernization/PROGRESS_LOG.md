@@ -4,6 +4,21 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §45a)
+**Phase:** Inventory & supplies workspace (§45). Named by directive section: the session's 10a/10b/11a slices drifted from MASTER_PLAN's phase numbers (Production and Health are both phase 9 there, and phase 12 is forecasting).
+**Task:** Group the existing inventory, supplier and movement pages as the §45 operations, and show current stock by product
+**Status:** Built; awaiting CI and review (PR stacked on #166)
+**What was changed:**
+- `lib/inventory-operations.mjs`: the §45 operations (current stock, stock by product, storage & temperature, suppliers, feed store & counts, transfers). The Movements links appear only for owners and supervisors with movements switched on, the same rule as the main menu.
+- One sub-navigation on Inventory, Suppliers and Movements. Movements now follows hash changes, so its links switch tabs without reloading.
+- Inventory: a new read-only **Stock by product** section: available quantity per product and unit, reserved quantity, condemned lots (never counted as available), recorded weight with unweighed lots counted, the next use-by date, and lots already past their use-by (listed first).
+**Not changed:** no schema, API, data or transactions. Current stock, receipts, storage locations, temperature checks, suppliers and movements work as before. No cost total is worked out: the records do not say whether a lot's cost basis is per lot or per unit, so it stays per lot in Current stock (§45: do not invent values).
+**Verified:** `tests/inventory-operations.test.mjs` (5 tests); `npm test` 432/432. `npx tsc --noEmit`: no errors in changed files; the rest come from the borrowed local install (KI-09). CI runs the full typecheck and build.
+**Still to check:** Inventory, Suppliers and Movements on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, Phase 11a)
 **Phase:** 11 (Health & biosecurity workspace, §44)
 **Task:** Group the existing health and Farm Vision pages as the §44 operations, and add withdrawal checks per flock

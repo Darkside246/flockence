@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s45a-inventory-workspace` (on #166)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/inventory-operations.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 432 / 432 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
 ## 2026-12-04 — branch `modernization/11a-health-workspace` (on #160)
 
 | Check | Where | Result |
