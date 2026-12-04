@@ -128,7 +128,7 @@ a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2);
    with its neighbour's. Checkbox and radio labels keep their one-line layout; other cells span the same three rows. */
 :is(.grid2, .ds-form-grid) > * { grid-row: span 3; }
 :is(.grid2, .ds-form-grid) > label:not(:has(> input[type="checkbox"], > input[type="radio"])) { grid-template-rows: subgrid; row-gap: 6px; align-content: stretch; }
-:is(.grid2, .ds-form-grid) > label > :is(input, select, textarea, .auth-password) { align-self: start; }
+:is(.grid2, .ds-form-grid) > label > :is(input, select, textarea, .auth-password, .ds-field-control) { align-self: start; }
 .span-2 { grid-column: 1 / -1; }
 
 .hero {

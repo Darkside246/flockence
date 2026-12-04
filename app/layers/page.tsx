@@ -1,4 +1,5 @@
 "use client";
+import { Unit } from "@/components/ds";
 import { compareToBaseline } from "@/lib/farm-engine.mjs";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -428,20 +429,20 @@ export default function LayersPage() {
           <div className="ds-form-grid layers-counts">
             <label>Saleable eggs<input type="number" min="0" step="1" value={saleableEggs} onChange={(event) => updateSaleable(event.target.value)}/></label>
             <label>Dirty eggs<input type="number" min="0" step="1" value={dirtyEggs} onChange={(event) => setDirtyEggs(event.target.value)}/></label>
-            <label>Cracked / broken<input type="number" min="0" step="1" value={crackedEggs} onChange={(event) => setCrackedEggs(event.target.value)}/></label>
+            <label>Cracked / broken<Unit unit="eggs"><input type="number" min="0" step="1" value={crackedEggs} onChange={(event) => setCrackedEggs(event.target.value)}/></Unit></label>
             <label>Floor eggs<input type="number" min="0" step="1" value={floorEggs} onChange={(event) => setFloorEggs(event.target.value)}/></label>
           </div>
           <div className="ds-form-grid layers-counts">
             <label>Broken eggs<input type="number" min="0" step="1" value={brokenEggs} onChange={(event) => setBrokenEggs(event.target.value)}/></label>
             <label>Other rejected eggs<input type="number" min="0" step="1" value={rejectedEggs} onChange={(event) => setRejectedEggs(event.target.value)}/></label>
-            <label>Kept for the house<input type="number" min="0" step="1" value={householdEggs} onChange={(event) => setHouseholdEggs(event.target.value)}/></label>
-            <label>Set for hatching<input type="number" min="0" step="1" value={hatchingEggs} onChange={(event) => setHatchingEggs(event.target.value)}/></label>
+            <label>Kept for the house<Unit unit="eggs"><input type="number" min="0" step="1" value={householdEggs} onChange={(event) => setHouseholdEggs(event.target.value)}/></Unit></label>
+            <label>Set for hatching<Unit unit="eggs"><input type="number" min="0" step="1" value={hatchingEggs} onChange={(event) => setHatchingEggs(event.target.value)}/></Unit></label>
             <label>Average egg weight (g), optional<input type="number" min="0.1" step="0.1" value={averageEggWeightG} onChange={(event) => setAverageEggWeightG(event.target.value)} placeholder="Sample average"/></label>
           </div>
           <div className="section-head"><div><h3>Egg grading</h3><p>Saleable eggs by size. Ungraded is used until eggs are sized. Grade totals must equal saleable eggs.</p></div><strong>{gradeTotal.toLocaleString()} / {number(saleableEggs).toLocaleString()}</strong></div>
           <div className="ds-form-grid layers-counts">
             {gradeOrder.map((grade) => <label key={grade}>{gradeLabels[grade]}
-              <input type="number" min="0" step="1" value={grades[grade]} onChange={(event) => setGrades((current) => ({ ...current, [grade]: event.target.value }))}/>
+              <Unit unit="eggs"><input type="number" min="0" step="1" value={grades[grade]} onChange={(event) => setGrades((current) => ({ ...current, [grade]: event.target.value }))}/></Unit>
             </label>)}
           </div>
           {gradeTotal !== number(saleableEggs) && <p className="notice" role="status">Grade totals are {Math.abs(gradeTotal - number(saleableEggs))} eggs {gradeTotal > number(saleableEggs) ? "over" : "short"}. Correct the grades before saving.</p>}

@@ -1,4 +1,5 @@
 "use client";
+import { Unit } from "@/components/ds";
 
 import { FormEvent, useEffect, useState } from "react";
 import { OriyaConnection } from "@/components/oriya-connection";
@@ -148,8 +149,8 @@ export default function SettingsPage() {
             onChange={(latitude, longitude, name) => { update("weather_latitude", latitude); update("weather_longitude", longitude); if (name && !preferences.weather_location_name) update("weather_location_name", name); }} />
           <fieldset className="farm-map-fields" disabled={!editable || saving || !loaded}>
             <label>Location name<input value={preferences.weather_location_name} maxLength={120} placeholder="For example Holetown, St James" onChange={(e) => update("weather_location_name", e.target.value)} /></label>
-            <label>Latitude<input type="number" min="-90" max="90" step="any" value={preferences.weather_latitude} onChange={(e) => update("weather_latitude", e.target.value)} /></label>
-            <label>Longitude<input type="number" min="-180" max="180" step="any" value={preferences.weather_longitude} onChange={(e) => update("weather_longitude", e.target.value)} /></label>
+            <label>Latitude<Unit unit="°"><input type="number" min="-90" max="90" step="any" value={preferences.weather_latitude} onChange={(e) => update("weather_latitude", e.target.value)} /></Unit></label>
+            <label>Longitude<Unit unit="°"><input type="number" min="-180" max="180" step="any" value={preferences.weather_longitude} onChange={(e) => update("weather_longitude", e.target.value)} /></Unit></label>
           </fieldset>
           {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save location"}</button>}
         </form>

@@ -1,4 +1,5 @@
 "use client";
+import { Unit } from "@/components/ds";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -147,8 +148,8 @@ export default function FarmSetupPage() {
                 <label className="ds-field">Pen name<input required maxLength={80} value={pen.name} onChange={(event) => updatePen(pen.id, { name: event.target.value })} /></label>
                 <label className="ds-field">Housing type<select value={pen.housingMode} onChange={(event) => updatePen(pen.id, { housingMode: event.target.value as SetupPen["housingMode"] })}>{Object.entries(housingLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
                 <div className="ds-form-grid">
-                  <label className="ds-field">Length<input required type="number" min="0.01" max="10000" step="any" value={pen.length || ""} onChange={(event) => updatePen(pen.id, { length: Number(event.target.value) })} /></label>
-                  <label className="ds-field">Width<input required type="number" min="0.01" max="10000" step="any" value={pen.width || ""} onChange={(event) => updatePen(pen.id, { width: Number(event.target.value) })} /></label>
+                  <label className="ds-field">Length<Unit unit={pen.unit === "m" ? "m" : "ft"}><input required type="number" min="0.01" max="10000" step="any" value={pen.length || ""} onChange={(event) => updatePen(pen.id, { length: Number(event.target.value) })} /></Unit></label>
+                  <label className="ds-field">Width<Unit unit={pen.unit === "m" ? "m" : "ft"}><input required type="number" min="0.01" max="10000" step="any" value={pen.width || ""} onChange={(event) => updatePen(pen.id, { width: Number(event.target.value) })} /></Unit></label>
                   <label className="ds-field">Units<select value={pen.unit} onChange={(event) => updatePen(pen.id, { unit: event.target.value as SetupPen["unit"] })}><option value="ft">Feet</option><option value="m">Metres</option></select></label>
                 </div>
                 <output className="setup-area">Floor area: {(pen.length * pen.width).toLocaleString(undefined, { maximumFractionDigits: 2 })} {pen.unit === "ft" ? "sq ft" : "m²"}</output>

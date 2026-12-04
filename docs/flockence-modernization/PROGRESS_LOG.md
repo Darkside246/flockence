@@ -5,6 +5,25 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §52b)
+**Phase:** Professional forms (§52), second slice
+**Task:** Units next to number fields ("Place units next to numerical controls")
+**Status:** Built; in PR #174, awaiting CI and review
+**Survey:** every number field in a label was checked for a unit in its label text. 26 had none. Twelve fields, plus the egg grades, were ambiguous and now show a unit:
+- birds: Farm operations, mortality "Number" and transport "Dead on arrival"; slaughter "Dead on arrival" and "Refused alive by the processor"; health case "Deaths so far".
+- eggs: Egg production "Cracked / broken", "Kept for the house", "Set for hatching" and each egg grade.
+- m or ft (following the pen's chosen unit): Farm setup pen "Length" and "Width".
+- °: Settings "Latitude" and "Longitude".
+Left as they are: housing equipment counts (feeder pans, nipples, fans: the label is the unit); Inventory, manure and feed-used quantities (a unit field sits beside them); sale and household quantities for products (the unit depends on the product); quick-log and settings fields whose labels come from data.
+**What was changed:** `Unit` in `components/ds` (the same `ds-field-control` / `ds-field-unit` look as FormField's unit) wraps the box; `app/styles/base.css` keeps a field with a unit on the same row as its neighbours (owner's layout rule).
+**Not changed:** no value, name, validation or saved record.
+**Verified:** `tests/form-units.test.mjs` (2 tests); `npm test` 609/609. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** on flockence.com after a deploy, at phone and computer widths: the egg round, the transport form and Farm setup's pens, with fields in line.
+**Next in §52:** the shared FormField on forms as they are touched; then §53 tables.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §52a)
 **Phase:** Professional forms (§52), first slice
 **Task:** No duplicate submissions ("Do not trigger duplicate submission")

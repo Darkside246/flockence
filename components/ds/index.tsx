@@ -55,6 +55,14 @@ export function FormField({ label, hint, error, unit, required, children }: { la
   </div>;
 }
 
+/**
+ * Directive §52: "Place units next to numerical controls." The unit (birds, eggs, m, °) sits right after the box, inside
+ * the field's label, so "3" is never read as 3 what. Same look as FormField's unit.
+ */
+export function Unit({ unit, children }: { unit: ReactNode; children: ReactElement }) {
+  return <span className="ds-field-control">{children}<span className="ds-field-unit">{unit}</span></span>;
+}
+
 export type Column<Row> = {
   key: string;
   header: ReactNode;
