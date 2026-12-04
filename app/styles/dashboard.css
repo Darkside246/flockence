@@ -158,3 +158,8 @@ section:has(> .loop-paths) { container-type: inline-size; }
   .loop-divider { width: auto; height: 1px; background: linear-gradient(to right, transparent, var(--ds-border-strong) 15%, var(--ds-border-strong) 85%, transparent); }
   .loop-path .flow { flex-wrap: wrap; }
 }
+
+/* §50: finished flocks folded into one row under the active flock tracks. */
+.cx-timeline-finished { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); }
+.cx-timeline-finished summary { cursor: pointer; font-weight: var(--weight-semibold); min-height: 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.cx-finished-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }

@@ -5,6 +5,16 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §50a)
+**Phase:** Standardized page layouts (§50), first slice
+**Task:** The overview stops growing with the farm's history
+**Status:** Built; awaiting CI and review
+**What was changed:** `components/flock-timeline.tsx` showed a lifecycle track for every broiler flock the API returns, finished ones included, although its own comment says "one per active flock". Active and planned flocks keep their tracks; slaughtered and closed flocks are folded into one "Finished flocks (n)" row that opens to list them, with a link to the Flocks page. The lifecycle API is unchanged (other cards use every flock).
+**Measured:** demo farm (2 active, 8 finished broiler flocks), 1440 px wide: overview 5,898 px → 4,992 px tall.
+**Verified:** `tests/overview-length.test.mjs` (2 tests); `npm test` 546/546; `next build` succeeds.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, Layer performance menus)
 **Phase:** Integration follow-up (owner decision)
 **Task:** One sub-navigation on Layer performance

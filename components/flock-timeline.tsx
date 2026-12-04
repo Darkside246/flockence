@@ -14,8 +14,17 @@ type Row = {
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : null);
 
-/** One lifecycle track per active flock: placement to age target, with today's position and the next milestones. */
-export function FlockTimeline({ rows }: { rows: Row[] }) {
+/** Flocks still growing or planned get a track; slaughtered or closed ones are finished (directive §50: no run-on lists). */
+export const isFinishedFlock = (status: string) => status === "SLAUGHTERED" || status === "CLOSED";
+
+/**
+ * One lifecycle track per active flock: placement to age target, with today's position and the next milestones.
+ * Finished flocks are folded into one "Finished flocks" row, so the overview does not grow with the farm's history;
+ * opening it shows them as before. Their full records stay on the Flocks page.
+ */
+export function FlockTimeline({ rows: all }: { rows: Row[] }) {
+  const rows = all.filter((r) => !isFinishedFlock(r.batch.status));
+  const finished = all.filter((r) => isFinishedFlock(r.batch.status));
   return <div>
     <div className="cx-section-head"><div><div className="hero-kicker">Flock lifecycle</div><h3>Where each flock is in its cycle</h3><p>Age, weight and harvest signals are calculated from your recorded flock data.</p></div><Link className="button" href="/batches">All flocks →</Link></div>
     {rows.length === 0
@@ -48,5 +57,10 @@ export function FlockTimeline({ rows }: { rows: Row[] }) {
             </div>
           </div>;
         })}</div>}
+    {finished.length > 0 && <details className="card cx-timeline-finished">
+      <summary>Finished flocks ({finished.length})<span className="cx-na"> · slaughtered or closed</span></summary>
+      <ul className="cx-finished-list">{finished.map((r) => <li key={r.batch.id}><strong>{r.batch.name}</strong><span className="cx-na"> · {r.batch.status === "CLOSED" ? "Closed" : "Slaughtered"} · reached day {r.lifecycle.ageDays}</span></li>)}</ul>
+      <p className="cx-na">Full records for every flock are on the <Link href="/batches">Flocks page</Link>.</p>
+    </details>}
   </div>;
 }
