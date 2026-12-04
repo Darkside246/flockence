@@ -5,13 +5,16 @@ import { Nav } from "@/components/nav";
 import { IntelligenceNav } from "@/components/intelligence-operations";
 import { LayerPlanning } from "@/components/layer-planning";
 import { useSession } from "@/components/auth-gate";
+import { LoadState } from "@/components/page-states";
+import { loadList, loadStatus } from "@/lib/page-load.mjs";
 
 type Row={batch:any,lifecycle:any};
 
 export default function Planning(){
-  const [rows,setRows]=useState<Row[]>([]);
+  const [loaded,setLoaded]=useState<Row[]|null>(null);
   const [error,setError]=useState("");
-  const load=async()=>{try{const r=await fetch("/api/lifecycle",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load lifecycle.");setRows(Array.isArray(d)?d:[]);setError("")}catch(e){setError(e instanceof Error?e.message:"Unable to load lifecycle.")}};
+  const load=async()=>{setError("");setLoaded(null);try{setLoaded(await loadList<Row>("/api/lifecycle","flock plans"))}catch(e){setError(e instanceof Error?e.message:"Your flock plans could not be loaded.")}};
+  const rows=loaded??[],status=loadStatus(loaded,error);
   // Owner, 4 Dec 2026: layers and broilers are planned differently (about two years against six-week cycles), and each
   // farm sees its own kinds (lib/farm-production.mjs). Unknown shows both.
   const session=useSession();
@@ -23,9 +26,9 @@ export default function Planning(){
     {broilers&&<>
     {layers&&<h2 className="planning-kind-title">Broiler flocks</h2>}
     <section className="ops-note planning-intro" id="lifecycle"><h2>Flock lifecycle</h2><p>Enter a hatch date when known. Purchase date can be used as a temporary lifecycle anchor, but the app labels it as an estimate. Six weeks is a planning target, not an automatic slaughter command.</p></section>
-    {error&&<section className="section card"><strong>{error}</strong></section>}
+    <LoadState status={status} error={error} what="flock plans" onRetry={()=>void load()}/>
     <section className="section ops-note" id="forecasts"><h2>Actual and forecast</h2><p>Day, week and observed daily gain come from recorded dates and weighings. Columns marked <span className="ds-chip plain">Forecast</span> are projections from those records: they are planning targets, never a record of what happened, and an actual slaughter record always replaces them.</p></section>
-    {rows.length===0?<section className="section ds-empty">No broiler flocks yet. Start a broiler flock on the Flocks page.</section>:<section className="section card"><div className="ds-table-wrap"><table className="ds-table planning-table"><thead><tr><th scope="col">Flock</th><th scope="col">Approx. age target <span className="ds-chip plain">Forecast</span></th><th scope="col">Weight readiness</th><th scope="col">Weight target date <span className="ds-chip plain">Forecast</span></th><th scope="col">Harvest signal</th></tr></thead><tbody>{rows.map(x=><tr key={x.batch.id}>
+    {status!=="ready"?null:rows.length===0?<section className="section ds-empty">No broiler flocks yet. Start a broiler flock on the Flocks page.</section>:<section className="section card"><div className="ds-table-wrap"><table className="ds-table planning-table"><thead><tr><th scope="col">Flock</th><th scope="col">Approx. age target <span className="ds-chip plain">Forecast</span></th><th scope="col">Weight readiness</th><th scope="col">Weight target date <span className="ds-chip plain">Forecast</span></th><th scope="col">Harvest signal</th></tr></thead><tbody>{rows.map(x=><tr key={x.batch.id}>
       <th scope="row"><strong>{x.batch.name}</strong><span>{x.lifecycle.source.replaceAll("_"," ")} · Day {x.lifecycle.ageDays} · Week {x.lifecycle.ageWeeks}</span><span className="ds-chip plain">{x.batch.slaughterDecisionMode.replaceAll("_"," ")}</span></th>
       <td><strong>{new Date(x.lifecycle.ageTargetDate).toLocaleDateString()}</strong><span>{x.lifecycle.daysToAgeTarget===0?"Target reached":x.lifecycle.daysToAgeTarget+" days remaining"}</span></td>
       <td><strong>{x.lifecycle.weightReady?"Target reached":"Not reached"}</strong><span>{x.lifecycle.adgKgPerDay?(x.lifecycle.adgKgPerDay*1000).toFixed(0)+" g/day observed gain":"Add two live-weight records to project weight date"}</span></td>

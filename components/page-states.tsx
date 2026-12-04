@@ -34,3 +34,17 @@ export function PageState({ kicker, title, children, actions }: { kicker: string
     </section>
   </main>;
 }
+
+/**
+ * Directive §50: the one loading and failed state for a page's records. While loading, a skeleton (announced as busy);
+ * when the load failed, what went wrong and Try again. Renders nothing once the records are ready, so the page's own
+ * records, or its empty message, take its place.
+ */
+export function LoadState({ status, error, what, onRetry }: { status: "loading" | "ready" | "failed"; error?: string | null; what: string; onRetry: () => void }) {
+  if (status === "ready") return null;
+  if (status === "loading") return <div className="ds-card ds-card-body ds-stack load-state" aria-busy="true" role="status">
+    <span className="sr-only">Loading {what}…</span><span className="ds-skeleton" /><span className="ds-skeleton" style={{ width: "60%" }} />
+  </div>;
+  return <div className="ds-error load-state" role="alert"><strong>{error || `Your ${what} could not be loaded.`}</strong>
+    <button type="button" className="button" onClick={onRetry}>Try again</button></div>;
+}

@@ -5,6 +5,24 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 6, §50e)
+**Phase:** Standardized page layouts (§50), fifth slice
+**Task:** Consistent loading, empty and error states on the pages that had none
+**Status:** Built; in PR #174, awaiting CI and review
+**Why:** Flocks, Inventory, Health, Planning and Reports showed their empty message ("No active flocks", "No inventory recorded", "No data recorded") while still loading, and also when loading failed. Health and Reports read an error answer as if it were the list, so a signed-out or failed request showed 0 open cases or "No data". A failed load looked like an empty farm.
+**Survey first:** the body order under the header (key figures, filters, records, supporting detail) already holds on the workspace pages; the `stats` rows found lower down on Finances, Egg production, Pack eggs and Performance are form previews and results, not page key figures. So this slice is the states.
+**What was changed:**
+- `lib/page-load.mjs` (tested): `loadList(url, what)` fetches one list and throws with the server's own message when the request fails or the answer is not a list; `loadStatus` gives loading, ready or failed.
+- `LoadState` in `components/page-states.tsx`: a busy skeleton while loading (announced to screen readers), an alert with Try again when the load failed, nothing once ready.
+- Flocks, Inventory, Health (overview, treatments and tests tabs), Planning (broiler plans) and Reports use them; the empty message shows only once the records have arrived. On Flocks and Inventory, a refresh after saving that fails keeps the list on screen with a message.
+**Not changed:** no route, record, form or permission. Health's New problem form stays usable while the records load.
+**Verified:** `tests/page-load.test.mjs` (5 tests); `npm test` 604/604. `npx tsc --noEmit`: no errors in changed files (KI-09).
+**Still to check:** on flockence.com after a deploy, each page loading, and with the connection off (Try again).
+**Next:** §52–§53 forms and tables onto the shared parts.
+**Approval required:** merging PR #174.
+
+---
+
 **Date and time:** 2026-12-04 (session 6, §50d)
 **Phase:** Standardized page layouts (§50), fourth slice
 **Task:** One header structure on the remaining workspace pages

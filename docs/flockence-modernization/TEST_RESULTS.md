@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§50e loading and error states, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/page-load.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 604 / 604 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (§50d page headers, PR #174)
 
 | Check | Where | Result |
