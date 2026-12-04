@@ -165,7 +165,7 @@ a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2);
 .stats strong { display: block; font-size: var(--text-xl); font-weight: var(--weight-heavy); letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* Wide tables scroll inside their own box instead of widening the page. */
-.table-scroll, .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll, .table-wrap { position: relative; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .list { display: grid; gap: var(--space-2); }
 .row { display: grid; grid-template-columns: 1.7fr repeat(5, minmax(0, 1fr)); gap: var(--space-3); align-items: center; }
 .row > div { min-width: 0; }

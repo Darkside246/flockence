@@ -43,6 +43,6 @@ test("everyone keeps Settings and all nine workspaces; nothing is empty", () => 
 test("the sidebar, drawer, bottom bar and search use this one configuration", () => {
   const nav = readFileSync(new URL("../components/nav.tsx", import.meta.url), "utf8");
   assert.match(nav, /from "@\/lib\/nav-config\.mjs"/);
-  assert.match(nav, /BOTTOM_BAR\.map\(/);
+  assert.match(nav, /BOTTOM_BAR\.slice\(0, 3\)\.map\(/, "the bottom bar comes from the shared list (split around Record)");
   assert.ok(!/const groups\s*[:=]/.test(nav), "nav.tsx must not keep its own group list");
 });

@@ -57,7 +57,7 @@ test("save and error messages are announced: shown messages carry role status or
 test("focus is never hidden under the phone's title bar, bottom bar or Record button (2.4.11)", () => {
   const shell = read("app/styles/shell.css");
   assert.match(shell, /html \{ scroll-padding-top: calc\(52px \+ var\(--space-3\)\); scroll-padding-bottom: calc\(var\(--bottom-bar-h\)/);
-  assert.match(shell, /html:has\(\.quicklog-fab\) \{ scroll-padding-bottom: calc\(var\(--bottom-bar-h\)[^;]*52px/);
+  assert.doesNotMatch(shell, /quicklog-fab/, "Record activity sits in the bottom bar, so the bar's own padding covers it");
   assert.match(shell, /\.shell \.topbar \{\s*position: sticky; top: 0;[^}]*min-height: 52px/, "the 52px matches the title bar");
 });
 

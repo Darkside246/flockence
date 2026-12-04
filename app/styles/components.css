@@ -49,7 +49,9 @@
 .ds-chip.info { background: var(--ds-info-soft); color: var(--ds-info); border-color: color-mix(in srgb, var(--ds-info) 35%, var(--ds-border)); }
 
 /* Table: 40px rows, sticky head inside its own scroll box. */
-.ds-table-wrap { overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
+/* position: relative keeps absolutely placed content (screen-reader-only headings) inside the scrolling box, so a wide
+   table scrolls on its own instead of widening the page (phase 13 review: Flocks on a tablet). */
+.ds-table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .ds-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .ds-table thead th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 11px; font-weight: var(--weight-bold); letter-spacing: .04em; text-transform: uppercase; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--ds-border); }
 .ds-table tbody th { text-align: left; font-size: var(--text-sm); }

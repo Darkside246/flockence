@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSession } from "@/components/auth-gate";
 import { ProposalCard, QuickLogPanel, localToday, newId, saveEntry, type Card, type Entry, type Feed, type Flock } from "@/components/quick-log";
 import { DayRecordsNotice } from "@/components/day-records-notice";
@@ -98,7 +99,12 @@ function ActivityForm({ activity, context, canExpense, onBack, onDone }: { activ
   </div>;
 }
 
-export function RecordActivity() {
+/**
+ * Where the Record activity button sits. It is part of the navigation, never floating over a page (owner rule, 4 Dec
+ * 2026: a floating button never covers content): under Search in the sidebar on computers and tablets, and in the
+ * middle of the bottom bar on phones. The dialog opens on top of everything, outside the navigation.
+ */
+export function RecordActivity({ placement }: { placement: "sidebar" | "bar" }) {
   const session = useSession();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("choose");
@@ -132,11 +138,11 @@ export function RecordActivity() {
   const groups = activitiesFor(session, { productionTypes: context?.flocks.map((f) => f.productionType) ?? [] });
 
   return <>
-    <button ref={trigger} type="button" className="quicklog-fab" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Record activity">
+    <button ref={trigger} type="button" className={"record-activity-trigger record-activity-" + placement} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Record activity">
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
-      <span>Record activity</span>
+      <span>{placement === "bar" ? "Record" : "Record activity"}</span>
     </button>
-    {open && <div className="command-backdrop" role="presentation" onMouseDown={close}>
+    {open && createPortal(<div className="command-backdrop" role="presentation" onMouseDown={close}>
       <div ref={dialog} className="quicklog-panel" role="dialog" aria-modal="true" aria-labelledby="record-activity-title" onMouseDown={(ev) => ev.stopPropagation()}>
         <div className="section-head"><div><h2 id="record-activity-title">Record activity</h2><p className="muted">Record what happened once. Flockence updates the flock, stock and money pages from it.</p></div><button type="button" className="icon-button" aria-label="Close record activity" onClick={close}>✕</button></div>
         <div className="ds-tabs" role="tablist" aria-label="How to record" onKeyDown={tabListKeys}>
@@ -161,6 +167,6 @@ export function RecordActivity() {
           <QuickLogPanel canExpense={canExpense} />
         </div>
       </div>
-    </div>}
+    </div>, document.body)}
   </>;
 }
