@@ -123,6 +123,12 @@ a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2);
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .grid2 > *, .grid > * { min-width: 0; }
+/* Owner standing rule (4 Dec 2026): "keep things inline, uniform and symmetrical, always". Fields side by side share
+   rows (subgrid): label text, control, hint. A longer label or a hint under one field never pushes its box out of line
+   with its neighbour's. Checkbox and radio labels keep their one-line layout; other cells span the same three rows. */
+:is(.grid2, .ds-form-grid) > * { grid-row: span 3; }
+:is(.grid2, .ds-form-grid) > label:not(:has(> input[type="checkbox"], > input[type="radio"])) { grid-template-rows: subgrid; row-gap: 6px; align-content: stretch; }
+:is(.grid2, .ds-form-grid) > label > :is(input, select, textarea, .auth-password) { align-self: start; }
 .span-2 { grid-column: 1 / -1; }
 
 .hero {

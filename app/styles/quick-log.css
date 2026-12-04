@@ -63,3 +63,7 @@ p.quicklog-saved { margin: 0; font-size: var(--text-sm); color: var(--ds-success
   .quicklog-panel { padding: var(--space-4); max-height: 86dvh; }
 }
 @media print { .quicklog-fab { display: none; } }
+
+/* The floating Record activity button never covers the last thing on a page (a form's save button, a table row):
+   pages leave room for it at the bottom. */
+body:has(.quicklog-fab) .shell .main { padding-bottom: max(var(--space-6), calc(var(--control-h-touch, 44px) + 2 * var(--space-5))); }

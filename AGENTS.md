@@ -18,3 +18,9 @@ The README's **Live environment and working agreement** is the current operation
 
 - Every build follows `docs/PERFORMANCE_PRINCIPLES.md`. In short: measure first; caches are always keyed by farm and never shared between farms or users; show the old value and refresh in the background; load heavy parts only when needed; never trade security, farm isolation, accuracy or existing design for speed.
 - Button rows always have a gap between buttons (`ds-actions`/`actions`, or a flex row with `gap`).
+
+## Layout — owner standing rule, 4 December 2026
+
+- Keep things inline, uniform and symmetrical, always. Fields side by side line up (label, box and hint on shared rows, whatever the label length); buttons in a group are the same height and, where they form a grid, the same width; cards in a row match in height and padding; a grid of items leaves no half-empty last row where the count allows.
+- Check a changed screen at phone and computer widths before calling it done; a floating button never covers content.
+
