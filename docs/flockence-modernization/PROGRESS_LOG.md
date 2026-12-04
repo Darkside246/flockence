@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §47a)
+**Phase:** Intelligence & reports workspace (§47). Named by directive section, like §45a and §46a.
+**Task:** Group the analysis pages as the §47 operations, and mark forecasts apart from recorded figures
+**Status:** Built; awaiting CI and review (PR stacked on #169)
+**What was changed:**
+- `lib/intelligence-operations.mjs`: the §47 operations (broiler performance, layer performance, planning, forecasts, traceability, reports, exports, data quality, authorised farm data, data sharing), each pointing at the section that already does it. Data quality and farm data are listed only for owners and supervisors (OWNER, MANAGER), as the Farm data page already decides; data sharing also needs the agridata setting. The pages and APIs still enforce access; hiding a link changes nothing there.
+- One sub-navigation on all six pages named in §47: /performance, /layers/performance, /planning, /trace, /reports, /farm-data. Reports now carries this one instead of the §46 nav; Finances still links to its profitability table.
+- /performance: `#broilers` and `#layers` open the matching production view, and the production selector keeps the hash in step. /farm-data follows the hash when it changes, so the links switch tabs on the same page.
+- /planning: a short **Actual and forecast** note, and the two projected columns (age target date, weight target date) are marked "Forecast". Day, week and observed gain stay as recorded.
+- Anchors: `#lifecycle`, `#forecasts` and `#rules` on Planning, `#lookup` on Trace, `#exports` on Reports, `#production` on Performance.
+**Not changed:** no schema, API, data, calculation or export. Production selectors, the 90-day reporting window, trace-code lookup and trace CSV, all five Reports exports and the farm-data role rule are as before (tests check they are still there). No new export format or external submission.
+**Verified:** `tests/intelligence-operations.test.mjs` (6 tests) and the updated `tests/business-operations.test.mjs`: 12/12; `npm test` 408/408. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Still to check:** the six pages on flockence.com after a deploy, as an owner and as a worker (worker should not see the farm-data links), and on a phone.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, §46b)
 **Phase:** Business & finances workspace (§46), financial overview
 **Task:** A financial overview for a period from all the farm's records, without double counting or fabricated profit

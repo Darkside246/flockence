@@ -68,5 +68,5 @@ test("nothing is added up, and the pages show the sub-navigation", () => {
   const lib = read("lib/business-operations.mjs");
   assert.doesNotMatch(lib.split("export function transactionHistory")[1], /\btotal(Minor)?\s*\+=|reduce\(/, "no running totals");
   assert.match(read("app/finances/page.tsx"), /<BusinessOpsNav \/>/);
-  assert.match(read("app/reports/page.tsx"), /<BusinessOpsNav\/>/);
+  assert.match(read("app/reports/page.tsx"), /<IntelligenceNav\/>/, "Reports carries the §47 nav; Finances still links to its profitability table");
 });
