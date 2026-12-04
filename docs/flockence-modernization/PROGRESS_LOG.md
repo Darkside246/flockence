@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-03 (session 3, Phase 5c)
+**Phase:** 5c
+**Task:** Shared page parts: page header, empty and error states, form field, data table, drawer (directive §51–§53)
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:**
+- `components/ds/index.tsx` adds `PageHeader`, `EmptyState`, `ErrorState`, `FormField`, `DataTable` and `Drawer`. They are built on the existing `ds-*` classes and the existing `ui-dialog`.
+- `lib/ds-format.mjs` adds `formatNumber`, `formatDate` and `isNotKnown`. A missing value shows "—", read as "Not known", never 0.
+- CSS adds only what was missing: `.sr-only`, the unit beside a field, the table caption and totals row, keyboard focus on the scroll region, and the drawer.
+- Pilot: the Farm data page now uses `DataTable` for its three tables, and the shared empty and error states.
+- `COMPONENTS.md` lists the parts, their rules, and what is still to do.
+**Not changed:** no data or routes. The other pages move over one at a time in later slices.
+**Verified:** `tests/ds-components.test.mjs` (6 tests); `npm test` 395/395; `npx tsc --noEmit` clean.
+**Still to check:** the Farm data page on flockence.com after a deploy.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-03 (session 1, end)
 **Phase:** 0, 1, start of 3
 **Task:** Save the directive, create tracking docs, repository-wide audit, data-source audit, first safe slice (formula registry)

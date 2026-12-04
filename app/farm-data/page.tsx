@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
 import { useSession } from "@/components/auth-gate";
+import { DataTable, EmptyState, ErrorState } from "@/components/ds";
+import { formatNumber } from "@/lib/ds-format.mjs";
 import "./farm-data.css";
 
 type Issue = { area: string; severity: "CHECK" | "FIX"; title: string; detail: string; href?: string };
@@ -58,7 +60,7 @@ export default function FarmDataPage() {
 function QualityPanel() {
   const [q, setQ] = useState<Quality | null>(null), [err, setErr] = useState("");
   useEffect(() => { get<Quality>("/api/data-quality").then(setQ).catch((e) => setErr(e.message)); }, []);
-  if (err) return <p className="notice" role="alert">{err}</p>;
+  if (err) return <ErrorState title="Your records could not be checked">{err}</ErrorState>;
   if (!q) return <p className="muted" role="status">Checking your records…</p>;
   const fix = q.issues.filter((i) => i.severity === "FIX"), check = q.issues.filter((i) => i.severity === "CHECK");
   return <>
@@ -79,7 +81,13 @@ function QualityPanel() {
     <div className="fd-grid">
       <section className="card fd-card">
         <div className="section-head"><div><h3>Where your records came from</h3><p>Entered by the farm is the starting point. Nothing is marked as checked unless a document or partner confirms it.</p></div></div>
-        {q.provenance.length === 0 ? <p className="muted">No records yet.</p> : <table className="ds-table"><thead><tr><th scope="col">Records</th><th scope="col">Source</th><th scope="col" className="num">Count</th></tr></thead><tbody>{q.provenance.map((p, i) => <tr key={i}><th scope="row">{p.records}</th><td>{PROVENANCE[p.provenance] ?? p.provenance}</td><td className="num">{p.count}</td></tr>)}</tbody></table>}
+        <DataTable caption="Records by source" captionHidden rows={q.provenance} rowKey={(p, i) => p.records + p.provenance + i}
+          empty={<EmptyState title="No records yet">Records appear here once the farm starts recording.</EmptyState>}
+          columns={[
+            { key: "records", header: "Records", rowHeader: true, cell: (p) => p.records },
+            { key: "source", header: "Source", cell: (p) => PROVENANCE[p.provenance] ?? p.provenance },
+            { key: "count", header: "Count", numeric: true, cell: (p) => formatNumber(p.count) },
+          ]} />
       </section>
       <section className="card fd-card">
         <div className="section-head"><div><h3>If you shared</h3><p>{q.sharing.explanation}</p></div></div>
@@ -97,7 +105,7 @@ function QualityPanel() {
 function CensusPanel() {
   const [c, setC] = useState<Census | null>(null), [err, setErr] = useState("");
   useEffect(() => { get<Census>("/api/census-summary").then(setC).catch((e) => setErr(e.message)); }, []);
-  if (err) return <p className="notice" role="alert">{err}</p>;
+  if (err) return <ErrorState title="The census summary could not be prepared">{err}</ErrorState>;
   if (!c) return <p className="muted" role="status">Preparing the summary…</p>;
   const nr = <span className="muted">Not recorded</span>;
   return <article className="card fd-census">
@@ -105,13 +113,27 @@ function CensusPanel() {
     <h4>1. The holding</h4>
     <dl className="fd-dl"><dt>Name</dt><dd>{c.holding.name ?? nr}</dd><dt>Country</dt><dd>{c.holding.country ?? nr}</dd><dt>Parish</dt><dd>{c.holding.parish ?? nr}</dd><dt>Community</dt><dd>{c.holding.community ?? nr}</dd><dt>Operation</dt><dd>{c.holding.operation ? c.holding.operation.toLowerCase() : nr}</dd></dl>
     <h4>2. Poultry on the holding today</h4>
-    {c.poultry.rows.length === 0 ? <p className="muted">No live birds in active flocks.</p> : <table className="ds-table"><thead><tr><th scope="col">Type</th><th scope="col">Age</th><th scope="col">Sex</th><th scope="col" className="num">Birds</th><th scope="col">Flocks</th></tr></thead>
-      <tbody>{c.poultry.rows.map((r, i) => <tr key={i}><th scope="row">{r.type}</th><td>{r.band}</td><td>{r.sex}</td><td className="num">{r.birds.toLocaleString()}</td><td>{r.flocks.join(", ")}</td></tr>)}<tr className="fd-total"><th scope="row" colSpan={3}>Total</th><td className="num">{c.poultry.totalBirds.toLocaleString()}</td><td /></tr></tbody></table>}
+    <DataTable caption="Poultry on the holding today" captionHidden rows={c.poultry.rows} rowKey={(r, i) => r.type + r.band + r.sex + i}
+      empty={<EmptyState title="No live birds in active flocks" />}
+      columns={[
+        { key: "type", header: "Type", rowHeader: true, cell: (r) => r.type },
+        { key: "age", header: "Age", cell: (r) => r.band },
+        { key: "sex", header: "Sex", cell: (r) => r.sex },
+        { key: "birds", header: "Birds", numeric: true, cell: (r) => formatNumber(r.birds) },
+        { key: "flocks", header: "Flocks", cell: (r) => r.flocks.join(", ") },
+      ]}
+      footer={<tr className="fd-total"><th scope="row" colSpan={3}>Total</th><td className="num">{formatNumber(c.poultry.totalBirds)}</td><td /></tr>} />
     {c.poultry.ageFromStartDate.length > 0 && <p className="muted">Age worked out from the flock start date (no hatch date recorded): {c.poultry.ageFromStartDate.join(", ")}.</p>}
     <h4>3. Animal housing</h4>
-    {c.housing.pens.length === 0 ? <p className="muted">No pens recorded.</p> : <table className="ds-table"><thead><tr><th scope="col">Pen</th><th scope="col" className="num">Floor area</th><th scope="col" className="num">Capacity</th><th scope="col">Status</th></tr></thead>
-      <tbody>{c.housing.pens.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td className="num">{p.areaM2 == null ? "—" : `${p.areaM2} m²`}</td><td className="num">{p.capacity == null ? "—" : `${p.capacity.toLocaleString()} birds`}</td><td>{p.status ? p.status.toLowerCase() : "—"}</td></tr>)}
-      <tr className="fd-total"><th scope="row">Total</th><td className="num">{c.housing.totalAreaM2 == null ? "—" : `${c.housing.totalAreaM2} m²`}</td><td className="num">{c.housing.totalCapacity == null ? "—" : `${c.housing.totalCapacity.toLocaleString()} birds`}</td><td /></tr></tbody></table>}
+    <DataTable caption="Animal housing" captionHidden rows={c.housing.pens} rowKey={(p) => p.name}
+      empty={<EmptyState title="No pens recorded">Add your pens on the Housing page.</EmptyState>}
+      columns={[
+        { key: "pen", header: "Pen", rowHeader: true, cell: (p) => p.name },
+        { key: "area", header: "Floor area", numeric: true, cell: (p) => p.areaM2 == null ? null : formatNumber(p.areaM2, { unit: "m²" }) },
+        { key: "capacity", header: "Capacity", numeric: true, cell: (p) => p.capacity == null ? null : formatNumber(p.capacity, { unit: "birds" }) },
+        { key: "status", header: "Status", cell: (p) => p.status ? p.status.toLowerCase() : null },
+      ]}
+      footer={<tr className="fd-total"><th scope="row">Total</th><td className="num">{c.housing.totalAreaM2 == null ? "—" : formatNumber(c.housing.totalAreaM2, { unit: "m²" })}</td><td className="num">{c.housing.totalCapacity == null ? "—" : formatNumber(c.housing.totalCapacity, { unit: "birds" })}</td><td /></tr>} />
     {c.housing.housesNamed.length > 0 && <p>Houses named on flocks: {c.housing.housesNamed.join(", ")}.</p>}
     <h4>4. People working</h4>
     {c.labour.teamByRole.length === 0 ? nr : <dl className="fd-dl">{c.labour.teamByRole.map((t) => <><dt key={t.role}>{t.role}</dt><dd key={t.role + "n"}>{t.people}</dd></>)}</dl>}
@@ -131,7 +153,7 @@ function SharingPanel({ owner }: { owner: boolean }) {
     try { const r = await fetch("/api/data-sharing", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "That did not save."); setMsg(done); await load(); }
     catch (e) { setErr(e instanceof Error ? e.message : "That did not save."); } finally { setBusy(""); }
   }
-  if (!s) return err ? <p className="notice" role="alert">{err}</p> : <p className="muted" role="status">Loading…</p>;
+  if (!s) return err ? <ErrorState title="Data sharing could not be loaded">{err}</ErrorState> : <p className="muted" role="status">Loading…</p>;
   const name = (id: string) => s.programmes.find((p) => p.id === id)?.name ?? "A programme";
   return <>
     <section className="card fd-card">

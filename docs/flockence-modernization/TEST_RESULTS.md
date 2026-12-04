@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-03 — branch `modernization/5c-shared-components` (on #136)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/ds-components.test.mjs` | local | 6 / 6 pass |
+| `npm test`, `npx tsc --noEmit` | local | 395 / 395 pass; typecheck clean |
+| Build, visual themes | GitHub Actions CI | see the PR |
+
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 
 | Check | Where | Result |
