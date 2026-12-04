@@ -37,7 +37,7 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 - Fix to §46a's transaction history: open orders are listed as "Open order" with no money in, and cancelled orders are left out (they were shown as sales).
 **Discovered:** the dashboard's sales total counts every ACTUAL sale including open and cancelled orders, while the flock cycle leaves cancelled ones out. Not changed here; recorded for a decision (candidate known issue).
 **Not changed:** no schema, data or transactions; no existing route changed.
-**Verified:** `tests/finance-overview.test.mjs` (7 tests); `tests/finance-overview.db.mjs` (2 tests, real database, in CI only: farm scoping, period edges, every rule end to end); `npm test` 402/402. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Verified:** `tests/finance-overview.test.mjs` (7 tests); `tests/finance-overview.db.mjs` (2 tests, real database, in CI only: farm scoping, period edges, every rule end to end); `npm test` 402/402. The first CI run failed: feed and bedding purchases keep a plain farmId with no relation to Farm, so deleting the test farm left them behind and CI's second pass over the same database counted them twice. The test now clears them by hand. (Also means a deleted farm's feed and bedding purchases stay in the database; not changed here.) `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
 **Still to check:** Finances on flockence.com after a deploy: the overview for this month against what the farm knows it sold and spent.
 **Approval required:** merging the PR.
 
