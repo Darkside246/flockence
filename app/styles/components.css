@@ -709,3 +709,10 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 .layer-week-bar { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--ds-accent); }
 .layer-week-bar[data-empty] { background: repeating-linear-gradient(135deg, var(--ds-surface-2) 0 4px, transparent 4px 8px); border: 1px dashed var(--ds-border-strong); border-bottom: 0; }
 .planning-kind-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-xl, 1.5rem); }
+/* New flock: how the birds arrived (hatched or day-old, or bought older). */
+.flock-arrival { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); min-width: 0; }
+.flock-arrival legend { padding: 0 6px; font-weight: var(--weight-semibold); }
+.flock-arrival-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-2); }
+.flock-arrival-choice { display: flex !important; align-items: center; gap: 10px; min-height: 46px; padding: 10px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-card-radius); background: var(--ds-surface-2); }
+.flock-arrival-choice:has(input:checked) { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
+.flock-arrival-choice input { width: 18px; height: 18px; accent-color: var(--ds-accent); flex: none; }

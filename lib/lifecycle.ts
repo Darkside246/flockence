@@ -11,6 +11,8 @@ export type LifecycleInput = {
   latestWeightDate?: Date | null;
   previousLiveWeightKg?: number | null;
   previousWeightDate?: Date | null;
+  /** The stored Batch.lifecycleDateSource, so a hatch date estimated from the age when bought is labelled an estimate. */
+  dateSource?: string | null;
 };
 
 export function lifecycleDate(input: LifecycleInput) {
@@ -18,6 +20,7 @@ export function lifecycleDate(input: LifecycleInput) {
 }
 
 export function lifecycleSource(input: LifecycleInput) {
+  if (input.hatchDate && input.dateSource === "PURCHASE_AGE_ESTIMATE") return "PURCHASE_AGE_ESTIMATE";
   if (input.hatchDate) return "HATCH_DATE";
   if (input.purchaseDate) return "PURCHASE_DATE_ESTIMATE";
   return "START_DATE_ESTIMATE";

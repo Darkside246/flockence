@@ -5,6 +5,20 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, flock age when bought older)
+**Phase:** Flocks (§42) and layer planning (owner's request)
+**Task:** A flock's age when its birds were bought older than day-old (started pullets, point of lay)
+**Status:** Built; awaiting CI and review
+**Why:** With only a purchase date, the age counted from the purchase day as if every flock were day-old chicks, so 13-week pullets bought today showed 0 weeks and every layer date was months off. Farm setup kept its "approximate age" only as text in the placement notes.
+**What was changed:**
+- `lib/flock-age.mjs` (tested): a real hatch date wins ("HATCH_DATE", a record). Otherwise the date bought and the age then (0–150 weeks) give an estimated hatch date, stored as the hatch date with `lifecycleDateSource = "PURCHASE_AGE_ESTIMATE"` (the column is text: no schema change). Without an age the purchase date is used as before. An age without a date bought, or a non-whole age, is refused with a reason.
+- `POST`/`PUT /api/batches` and Farm setup (`lib/farm-setup-flocks.ts`, placement date + approximate age) use it. `lib/lifecycle.ts` labels the source "PURCHASE_AGE_ESTIMATE"; layer planning shows "estimated from the age when bought".
+- New flock form: "How did these birds arrive?": hatched here or day-old with a known hatch date (hatch date), or bought older (date bought + age when bought, with 0 / about 13 / 18–20 explained). The purchase date moved out of "Advanced". Edit dialog: "Age when bought, weeks"; an estimated flock opens showing its date bought and age (not the estimated hatch date), so saving keeps it an estimate.
+**Verified:** `tests/flock-age.test.mjs` (5 tests); `npm test` 574/574; every CI database test passes; `next build` succeeds. In the browser, a layer flock bought on 15 Nov 2026 at 19 weeks is stored with hatch date 5 Jul 2026 (estimate) and Planning shows "21 weeks old · estimated from the age when bought".
+**Seen, not changed:** at 1440 × 900 the floating "Record activity" button can sit over the "Start flock" button at the bottom of the new-flock form. For the phone and layout checks (§55).
+
+---
+
 **Date and time:** 2026-12-04 (session 5, layer planning and cameras menu)
 **Phase:** Planning (§47) for layer farms; Farm monitoring (§48) navigation (owner decisions)
 **Task:** A layer planning view on Planning; Farm Vision in the monitoring menu instead of a second tab row on Cameras

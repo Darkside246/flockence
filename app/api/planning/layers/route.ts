@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       prisma.setting.findUnique({ where: { farmId_key: { farmId, key: KEY } }, select: { value: true } }),
       prisma.batch.findMany({
         where: { farmId, status: { in: ["PLANNED", "ACTIVE"] }, OR: [{ productionType: "LAYER" }, { productionType: null, species: { contains: "LAYER", mode: "insensitive" } }] },
-        select: { id: true, name: true, hatchDate: true, startDate: true, placementNotes: true, layerStage: true,
+        select: { id: true, name: true, hatchDate: true, startDate: true, placementNotes: true, lifecycleDateSource: true, layerStage: true,
           eggCollections: { where: { date: { gt: since } }, select: { date: true, totalEggs: true, liveHens: true }, orderBy: { date: "asc" } } },
         orderBy: { startDate: "asc" },
       }),

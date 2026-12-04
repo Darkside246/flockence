@@ -1,3 +1,4 @@
+import { resolveFlockAge } from "@/lib/flock-age.mjs";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
@@ -48,8 +49,11 @@ export async function POST(request: Request) {
     const input = await request.json();
     if (!input.name || (!input.startDate && !input.hatchDate && !input.purchaseDate) || !Number.isInteger(input.initialChicks) || input.initialChicks < 1) return NextResponse.json({ error: "Batch name, start date and positive chick count are required." }, { status: 400 });
     const startDate = new Date(input.startDate || input.hatchDate || input.purchaseDate);
-    const hatchDate = input.hatchDate ? new Date(input.hatchDate) : null;
     const purchaseDate = input.purchaseDate ? new Date(input.purchaseDate) : null;
+    // Bought older (started pullets, point of lay): the hatch date is estimated from the date bought and the age then.
+    const age = resolveFlockAge({ hatchDate: input.hatchDate ? new Date(input.hatchDate) : null, purchaseDate, ageAtPurchaseWeeks: input.ageAtPurchaseWeeks });
+    if (age.error) return NextResponse.json({ error: age.error }, { status: 400 });
+    const hatchDate = age.hatchDate;
     const legacySpecies = String(input.species || "CHICKEN").trim().toUpperCase();
     const productionType = String(input.productionType || (legacySpecies === "LAYER" ? "LAYER" : "BROILER")).toUpperCase();
     if (productionType !== "BROILER" && productionType !== "LAYER") return NextResponse.json({ error: "Production type must be Broiler or Layer." }, { status: 400 });
@@ -95,7 +99,7 @@ export async function POST(request: Request) {
         placementQuality: input.placementQuality ? String(input.placementQuality).trim().toUpperCase() : null,
         placementNotes: input.placementNotes ? String(input.placementNotes).trim() : null,
         placementHouse: typeof input.placementHouse === "string" && input.placementHouse.trim() ? input.placementHouse.trim().slice(0, 80) : null,
-        lifecycleDateSource: hatchDate ? "HATCH_DATE" : purchaseDate ? "PURCHASE_DATE_ESTIMATE" : "START_DATE",
+        lifecycleDateSource: age.source,
         initialChicks: input.initialChicks, chickCostMinor,
         expectedSlaughter, targetSlaughterAgeDays,
         slaughterDecisionMode: productionType === "BROILER" ? (input.slaughterDecisionMode || "AGE_OR_WEIGHT") : "MANUAL",
@@ -164,9 +168,12 @@ export async function PUT(request: Request) {
   const startDate = parseCalendarDate(startText);
   if (!startDate || !isCalendarDateNotFuture(startText)) return NextResponse.json({ error: "Enter a placement date that is today or earlier." }, { status: 400 });
   const optionalDate = (value: unknown) => (value == null || value === "" ? null : typeof value === "string" ? parseCalendarDate(value) ?? undefined : undefined);
-  const hatchDate = optionalDate(input.hatchDate);
+  const givenHatch = optionalDate(input.hatchDate);
   const purchaseDate = optionalDate(input.purchaseDate);
-  if (hatchDate === undefined || purchaseDate === undefined) return NextResponse.json({ error: "Hatch and purchase dates must be real dates." }, { status: 400 });
+  if (givenHatch === undefined || purchaseDate === undefined) return NextResponse.json({ error: "Hatch and purchase dates must be real dates." }, { status: 400 });
+  const age = resolveFlockAge({ hatchDate: givenHatch, purchaseDate, ageAtPurchaseWeeks: input.ageAtPurchaseWeeks });
+  if (age.error) return NextResponse.json({ error: age.error }, { status: 400 });
+  const hatchDate = age.hatchDate;
   const chickCostMinor = input.chickCostMinor == null ? null : Number(input.chickCostMinor);
   if (chickCostMinor !== null && (!Number.isSafeInteger(chickCostMinor) || chickCostMinor < 0 || chickCostMinor > 1_000_000)) return NextResponse.json({ error: "Enter a price per chick of 0 or more." }, { status: 400 });
 
@@ -203,7 +210,7 @@ export async function PUT(request: Request) {
     }
     await tx.batch.update({ where: { id }, data: {
       name, initialChicks, startDate, hatchDate, purchaseDate, targetSlaughterAgeDays, targetLiveWeightKg, expectedSlaughter,
-      lifecycleDateSource: hatchDate ? "HATCH_DATE" : purchaseDate ? "PURCHASE_DATE_ESTIMATE" : "START_DATE",
+      lifecycleDateSource: age.source,
       breed: text(input.breed), strain: text(input.strain), hatchery: text(input.hatchery), sourceLot: text(input.sourceLot), placementNotes: text(input.placementNotes, 500), placementHouse: text(input.placementHouse, 80),
       ...(chickCostMinor !== null ? { chickCostMinor } : {}),
     } });

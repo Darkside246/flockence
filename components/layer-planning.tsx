@@ -54,7 +54,7 @@ export function LayerPlanning() {
 
     {data && data.flocks.map((f) => <article className="ds-card layer-plan" key={f.id} aria-labelledby={"lp-" + f.id}>
       <div className="ds-card-head"><div><h3 id={"lp-" + f.id}>{f.name}</h3>
-        <p>{f.ageWeeks == null ? "Age not known" : `${f.ageWeeks} weeks old`}{f.ageBasis === "estimated" ? " · estimated from the age entered at setup" : f.ageBasis === "recorded" ? " · from the hatch date" : ""}</p></div>
+        <p>{f.ageWeeks == null ? "Age not known" : `${f.ageWeeks} weeks old`}{f.ageBasis === "estimated" ? " · estimated from the age when bought" : f.ageBasis === "recorded" ? " · from the hatch date" : ""}</p></div>
         <div className="ds-actions">{f.recordedStage && <span className="ds-chip plain">Recorded: {STAGES[f.recordedStage] ?? f.recordedStage}</span>}{f.expectedStage && <span className="ds-chip info">By age: {f.expectedStage.label}</span>}</div>
       </div>
       <div className="ds-card-body ds-stack">

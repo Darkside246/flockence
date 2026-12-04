@@ -39,6 +39,7 @@ export async function GET(request: Request) {
         hatchDate: batch.hatchDate,
         purchaseDate: batch.purchaseDate,
         startDate: batch.startDate,
+        dateSource: batch.lifecycleDateSource,
         targetAgeDays: batch.targetSlaughterAgeDays,
         decisionMode: batch.slaughterDecisionMode,
         targetLiveWeightKg: batch.targetLiveWeightKg ? Number(batch.targetLiveWeightKg) : null,

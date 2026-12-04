@@ -1,3 +1,4 @@
+import { resolveFlockAge } from "@/lib/flock-age.mjs";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import type { SetupFlock } from "@/lib/farm-setup";
@@ -46,7 +47,9 @@ export async function createSetupFlocks(
       id, farmId, name: flock.name, species: "CHICKEN",
       productionType: flock.productionType, layerStage, breed: flock.breed || null,
       startDate: placementDate ?? recordedAt, purchaseDate: placementDate,
-      lifecycleDateSource: placementDate ? "PURCHASE_DATE_ESTIMATE" : "START_DATE",
+      // With a placement date and an approximate age, the hatch date is estimated (lib/flock-age.mjs), so the flock's
+      // age, layer stage and end of lay are right for birds bought older than day-old.
+      ...(() => { const age = resolveFlockAge({ hatchDate: null, purchaseDate: placementDate, ageAtPurchaseWeeks: placementDate ? flock.approximateAgeWeeks : null }); return { hatchDate: age.hatchDate, lifecycleDateSource: age.error ? (placementDate ? "PURCHASE_DATE_ESTIMATE" : "START_DATE") : age.source }; })(),
       status: "ACTIVE", recordStatus: "ACTUAL", initialChicks: flock.birds, chickCostMinor: 0,
       slaughterDecisionMode: flock.productionType === "BROILER" ? "AGE_OR_WEIGHT" : "MANUAL",
       placementNotes: placementNotes || null,
