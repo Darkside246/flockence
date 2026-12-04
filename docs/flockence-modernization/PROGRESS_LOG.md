@@ -4,6 +4,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §48a)
+**Phase:** Farm monitoring workspace (§48). Named by directive section.
+**Task:** Group Cameras and Devices as the §48 views, with real connection states and measurement times
+**Status:** Built; awaiting CI and review (PR stacked on #170)
+**What was changed:**
+- `lib/monitoring-operations.mjs` (pure, tested): the §48 views (cameras, live streams, still images, recordings, smart devices, sensors, gateways, environmental readings), each pointing at the section or tab that shows it; the camera tab a link opens; a gateway's connection state from when it last reported ("waiting", "reporting", or "stale" after five minutes, the rule /devices already used); readings split into sensors and smart devices.
+- One sub-navigation on /cameras and /devices.
+- /cameras: `#live`, `#stills`, `#recordings` and `#vision` open that tab; `?tab=` links (the daily Vision email) still work. `#setup` opens Camera setup. A status line says whether the camera service is running, whether Blink is connected (or waiting for its sign-in code), how many cameras are listed, and when that was checked.
+- /devices split into **Cameras**, **Gateways** (each with its state badge, last report time and device count), **Sensors** (temperature, humidity, door, leak) and **Smart devices** (switches, power), each reading with its gateway and the time it was reported, and **Environmental readings**.
+- **Environmental readings** (new, read-only): `GET /api/environment-readings` gives the latest reading from each room thermometer linked in Settings (SwitchBot and similar), with its time. Farm-scoped, two small queries (latest time per sensor, then those rows), last 7 days. These readings were stored but not shown anywhere.
+**Not changed:** no schema, data, camera provider, connection setting, streaming behaviour or device operation. Nothing switches a device; the only write on /devices is still linking a gateway. No stream address, credential or account detail is shown; the readings endpoint returns sensor name, time, temperature and humidity only.
+**Verified:** `tests/monitoring-operations.test.mjs` (7 tests); `tests/environment-readings.db.mjs` (2 tests, real database, in CI only: latest per thermometer, farm scoping, the 7-day window); `npm test` 415/415. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Still to check:** Cameras and Devices on flockence.com after a deploy: the status line and gateway states against what the farm's cameras and Home Assistant show, and the thermometer readings against the SwitchBot app.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, §47a)
 **Phase:** Intelligence & reports workspace (§47). Named by directive section, like §45a and §46a.
 **Task:** Group the analysis pages as the §47 operations, and mark forecasts apart from recorded figures
