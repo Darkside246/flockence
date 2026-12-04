@@ -373,7 +373,11 @@ try {
   assert.deepEqual(eggReceipts.map(response => response.status), [200, 200]);
   const [eggsA, eggsB] = await Promise.all(eggReceipts.map(response => response.json()));
   assert.equal(eggsA.id, eggsB.id);
-  assert.equal((await submitEggs(0, { ...eggs, liveHens: 9 })).status, 409);
+  // Live hens come from the flock records (D-17), so a resend with a different typed hen count is the same entry.
+  const typedHens = await submitEggs(0, { ...eggs, liveHens: 9 });
+  assert.equal(typedHens.status, 200);
+  assert.equal((await typedHens.json()).id, eggsA.id);
+  assert.equal((await submitEggs(0, { ...eggs, totalEggs: 8, dirtyEggs: 2 })).status, 409, "changed egg counts are a conflict");
   assert.equal((await submitEggs(0, { ...eggs, offline: { ...eggs.offline, id: randomUUID() } })).status, 409);
   const previousDay = new Date(Date.parse(workspace.today) - 86400000).toISOString().slice(0, 10);
 

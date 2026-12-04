@@ -56,6 +56,31 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | `node --test tests/occupancy.test.mjs` | local | 7 / 7 pass |
 | `npm test`, `npx tsc --noEmit` | local | 396 / 396 pass; typecheck clean |
 | Build, DB tests | GitHub Actions CI | see the PR |
+## 2026-12-04 — branch `modernization/10b-production-broiler-ops` (on #164)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/broiler-operations.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 403 / 403 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (older Prisma client, missing packages; KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/10a-production-layer-ops` (on #156)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/layer-operations.test.mjs` | local | 5 / 5 pass |
+| `npm test` | local | 398 / 398 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; missing-package errors only (KI-09) |
+| typecheck, build, DB tests | GitHub Actions CI | see the PR |
+
+## 2026-12-03 — branch `modernization/4f-egg-live-hens` (on #136)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/egg-live-hens.test.mjs` | local | 4 / 4 pass |
+| `npm test`, `npx tsc --noEmit` | local | 393 / 393 pass; typecheck clean |
+| `tests/egg-live-hens.db.mjs` | GitHub Actions CI | see the PR |
 
 ## 2026-12-03 — branch `modernization/phase-0-foundation` (base `main` 2815de5)
 

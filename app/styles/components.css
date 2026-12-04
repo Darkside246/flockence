@@ -614,3 +614,23 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 .ui-drawer-head h3 { margin: 0; }
 .ui-drawer-foot { padding: 12px 22px 18px; border-top: 1px solid var(--border-default); }
 @media (max-width: 560px) { dialog.ui-dialog.ui-drawer { width: 100vw; border-width: 0; } }
+/* Egg collection: live hens shown read-only from the flock's records (D-17). */
+.egg-live-hens { display: grid; gap: 4px; align-content: start; }
+.egg-live-hens-label { font-weight: var(--weight-semibold, 600); font-size: var(--text-sm, .875rem); }
+.egg-live-hens output { font-size: var(--text-lg, 1.25rem); font-weight: var(--weight-heavy, 700); font-variant-numeric: tabular-nums; }
+
+/* Production workspace (§43): one sub-navigation across the egg pages, and loose/packed egg stock. */
+.layer-ops-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.layer-ops-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
+.layer-ops-nav a:hover { border-color: var(--ds-border-strong); }
+.layer-ops-nav a[aria-current="page"] { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-text); }
+#collection, #history, #egg-stock { scroll-margin-top: var(--space-6, 24px); }
+.egg-stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
+.egg-stock-grid h4 { margin: 0 0 var(--space-2); }
+
+/* Production workspace (§43): broiler operations on Farm operations. */
+.ops-anchor { display: grid; scroll-margin-top: var(--space-6, 24px); }
+.ops-anchor > .card { height: 100%; }
+#records-growth, #harvest-history { scroll-margin-top: var(--space-6, 24px); }
+.broiler-history tbody th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
+.broiler-history .broiler-history-warn { color: var(--ds-danger); }

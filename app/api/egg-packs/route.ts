@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   const grade = searchParams.get("grade")?.toUpperCase() as EggGrade | undefined;
   const whereGrade = grade && grades.includes(grade) ? grade : undefined;
 
-  const [rawLots, packRuns] = await Promise.all([
+  const [rawLots, packRuns, rawPacked] = await Promise.all([
     prisma.eggCollectionGrade.findMany({
       where: {
         ...(whereGrade ? { grade: whereGrade } : {}),
@@ -62,7 +62,33 @@ export async function GET(request: Request) {
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       take: 100,
     }),
+    // Packed stock (§43): every carton lot still on hand, not only the 100 most recent pack runs.
+    prisma.eggPackRun.findMany({
+      where: {
+        farmId: currentFarmId(),
+        ...(batchId ? { batchId } : {}),
+        outputInventoryItem: { is: { status: "AVAILABLE", quantity: { gt: 0 }, product: { farmId: currentFarmId() } } },
+      },
+      select: {
+        id: true, packCode: true, grade: true, packSize: true, date: true, bestBeforeDate: true,
+        batch: { select: { name: true } },
+        outputInventoryItem: { select: { quantity: true, lotCode: true, storageLocation: { select: { name: true } } } },
+      },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+      take: 1000,
+    }),
   ]);
+  const packedLots = rawPacked.map((run) => ({
+    id: run.id,
+    packCode: run.packCode,
+    grade: run.grade,
+    packSize: run.packSize,
+    cartons: Number(run.outputInventoryItem!.quantity),
+    date: run.date,
+    bestBeforeDate: run.bestBeforeDate,
+    batchName: run.batch?.name ?? null,
+    location: run.outputInventoryItem!.storageLocation?.name ?? null,
+  }));
 
   const lots = rawLots.filter((row) => row.inventoryItem).map((row) => ({
     id: row.inventoryItem!.id,
@@ -79,7 +105,7 @@ export async function GET(request: Request) {
     lots.filter((lot) => lot.grade === gradeName).reduce((sum, lot) => sum + lot.availableEggs, 0),
   ]));
 
-  return NextResponse.json({ lots, availableByGrade, packRuns });
+  return NextResponse.json({ lots, availableByGrade, packRuns, packedLots });
 }
 
 export async function POST(request: Request) {

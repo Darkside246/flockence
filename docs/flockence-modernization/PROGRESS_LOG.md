@@ -265,6 +265,45 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **What was discovered:** the dashboard started from the latest `BirdCount` row, including "Calculated after" projections, and clamped negatives to 0, so it could differ from the flock page.
 **What was changed:** `lib/flock-ledger.ts ledgerBalance()` is now the one calculation behind `loadFlockLedger`; `lib/operations.ts dashboardData` loads the rows in bulk (one query per table) and calls it per active flock. A flock whose records do not add up is left out of the total and named in `liveBirdsUnavailable` (shown in the dashboard's detail table) instead of being counted as zero. `/api/batches` uses the same function; a flock that does not add up returns `liveBirdCount: null` with `liveBirdCountError`, and the Flocks page shows "Check records" with the reason instead of a guessed count (previously it fell back to placed minus deaths). The layer page's hen fallback now prefers the ledger count. Closing a broiler flock now checks it is empty by the flock ledger (it used to ignore bird movements). New DB test `tests/dashboard-ledger.db.mjs`, added to CI.
 **Not changed:** no schema, no data. Other KI-01 call sites stay for later slices.
+**Date and time:** 2026-12-04 (session 4, Phase 10b)
+**Phase:** 10 (Production workspace, §43), broiler operations
+**Task:** Name the existing broiler work in the §43 groups on Farm operations, and add each flock's harvest history
+**Status:** Built; awaiting CI and review (PR stacked on #164)
+**What was changed:**
+- `lib/broiler-operations.mjs`: the seven §43 broiler operations (growth, harvesting & slaughter records, processing & outputs, food safety, production history, by-products, transport), each pointing at the Farm operations tab and section that already does it; `broilerHarvestHistory` totals each flock's harvests from the slaughter records.
+- Farm operations: a broiler sub-navigation on the Harvest and processing, By-products and Transport tabs. A link to a section (for example `#harvest-history` or `#records-growth`) opens its tab and scrolls to it; plain tab links work as before.
+- Harvest and processing: a new read-only **Harvests by flock** table: birds sent, slaughtered, condemned, dead on arrival and rejected, with recorded live and dressed weights. A harvest without a weight is counted as "not recorded", never estimated, and a harvest whose birds do not add up is flagged.
+**Not changed:** no schema, API, data or transactions; the slaughter, processing, food-safety, by-product and transport forms are unchanged. No new formula: counts and recorded weights only.
+**Verified:** `tests/broiler-operations.test.mjs` (5 tests); `npm test` 403/403. `npx tsc --noEmit` shows no errors in the changed files; the rest come from the borrowed local install (its Prisma client is from an older schema, and three packages are missing; KI-09). CI runs the full typecheck and build.
+**Still to check:** Farm operations on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+**Date and time:** 2026-12-03 (session 4, Phase 10a)
+**Phase:** 10 (Production workspace, §43), layer operations
+**Task:** Group the existing egg pages as the §43 layer operations, and show loose and packed egg stock
+**Status:** Built; awaiting CI and review (PR stacked on #156)
+**What was changed:**
+- `lib/layer-operations.mjs`: the five §43 layer operations (egg collection & grading, egg packing, loose & packed stock, collection history, production indicators), each pointing at the page that already does it; `eggStockSummary` totals loose eggs by grade and packed cartons by grade and carton size.
+- `components/layer-ops-nav.tsx`: one sub-navigation on Egg production, Pack eggs and Layer performance, with the current page marked.
+- Pack eggs: a new **Loose and packed stock** section. Loose eggs are graded lots not yet packed; packed stock is carton lots still on hand.
+- `/api/egg-packs` GET also returns `packedLots`: every carton lot on hand for the farm, not only the 100 most recent pack runs. Read-only and farm-scoped like the rest of the route.
+- Egg production: the form's sub-headings now read **Egg collection** and **Egg grading**, and "Recent egg collections" is **Collection history**, with anchors the sub-navigation links to.
+**Not changed:** no schema, data or transactions; collecting, grading and packing work exactly as before. Broiler operations (§43's other half) are the next slice.
+**Verified:** `tests/layer-operations.test.mjs` (5 tests); `npm test` 398/398. `npx tsc --noEmit` shows no errors in the changed files; the only errors are packages missing from the borrowed local install (leaflet, @anthropic-ai/sdk, a font), as in KI-09. CI runs the full typecheck and build.
+**Still to check:** the three egg pages on flockence.com after a deploy, on a phone.
+**Approval required:** merging the PR.
+
+**Date and time:** 2026-12-03 (session 3, Phase 4f)
+**Phase:** 4f
+**Task:** Live hens on egg collections read-only from the flock records (owner decision D-17, KI-15)
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was changed:**
+- `lib/egg-live-hens.mjs` turns the flock ledger into the hens on a date. When the records do not add up, it gives a "not known" message saying what to fix.
+- `POST /api/egg-collections` ignores any typed hen count and stores the ledger figure, which it reads again under the flock lock. It answers 409 when the records do not add up.
+- Replays of offline entries still match their receipt. The fingerprint leaves out live hens, and receipts made before this change are still recognised.
+- The Layers form shows the figure as text, explains how to correct it (a loss or bird count on the Flocks page), and notes when an earlier saved collection used a different number.
+**Not changed:** past collections keep their stored hens until saved again. No schema change.
+**Verified:** `tests/egg-live-hens.test.mjs` (4). `tests/egg-live-hens.db.mjs` runs in CI: the stored hens are 480 when the form sent 9999, a later loss changes them on re-save, and broken records are refused.
 **Approval required:** merging the PR.
 
 ---
