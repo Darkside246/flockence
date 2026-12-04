@@ -19,6 +19,7 @@ export default async function PlatformPage() {
   const totals = platformTotals(rows);
   return <main id="main" tabIndex={-1} className="main">
     <section className="section card">
+      <div className="hero-kicker">Platform administration</div>
       <h1>Platform console</h1>
       <p>Every farm on this Flockence. Counts only; farm records stay with each farm. Visible to platform administrators only.</p>
     </section>
@@ -32,16 +33,16 @@ export default async function PlatformPage() {
 
     <section className="section card">
       <div className="section-head"><div><div className="hero-kicker">Farms</div><h3>All farms</h3><p>Farms needing a look come first: deletion pending, no owner, or nothing logged for {QUIET_DAYS} days.</p></div></div>
-      {!rows.length ? <div className="empty">No farms yet.</div> : <div className="table-scroll"><table className="data-table">
-        <thead><tr><th>Farm</th><th>Owner</th><th>People</th><th>Active flocks</th><th>Last change logged</th><th>Vision this month</th><th>Pictures stored</th><th>Created</th><th>Needs a look</th></tr></thead>
+      {!rows.length ? <div className="ds-empty" role="status"><strong>No farms yet.</strong></div> : <div className="ds-table-wrap"><table className="ds-table">
+        <thead><tr><th scope="col">Farm</th><th scope="col">Owner</th><th scope="col" className="num">People</th><th scope="col" className="num">Active flocks</th><th scope="col">Last change logged</th><th scope="col">Vision this month</th><th scope="col" className="num">Pictures stored</th><th scope="col">Created</th><th scope="col">Needs a look</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.id}>
-          <td><strong>{r.name}</strong><br/><span className="muted">{r.id}</span></td>
+          <th scope="row"><strong>{r.name}</strong><span className="muted">{r.id}</span></th>
           <td>{r.owners.length ? r.owners.map((o) => <div key={o.email}>{o.name}<br/><span className="muted">{o.email}</span></div>) : "—"}</td>
-          <td>{r.members}</td>
-          <td>{r.activeFlocks}</td>
+          <td className="num">{r.members}</td>
+          <td className="num">{r.activeFlocks}</td>
           <td>{day(r.lastActivity)}</td>
           <td>{r.visionChecks} · {formatUsd(r.visionCostMicros)}</td>
-          <td>{formatBytes(r.storageBytes)}</td>
+          <td className="num">{formatBytes(r.storageBytes)}</td>
           <td>{day(r.createdAt)}</td>
           <td>{r.flags.length ? r.flags.join(", ") : "—"}</td>
         </tr>)}</tbody>
@@ -50,7 +51,7 @@ export default async function PlatformPage() {
 
     <section className="section card">
       <h2>Server configuration</h2>
-      <dl>
+      <dl className="platform-config">
         <dt>Email delivery</dt><dd>{status.emailDeliveryConfigured ? "Configured" : "Unavailable"}</dd>
         <dt>Welcome email</dt><dd>{status.welcomeEmailEnabled ? "Enabled" : "Disabled"}</dd>
         <dt>AI vision</dt><dd>{status.aiVisionConfigured ? "Configured" : "Unavailable"}</dd>

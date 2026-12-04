@@ -4,6 +4,27 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 
 ---
 
+**Date and time:** 2026-12-04 (session 4, §49b)
+**Phase:** Settings and remaining pages (§49), second slice
+**Task:** Sign-in, sign-up and partner pages on one layout with announced messages; platform console on the design system; discovery of the remaining routes
+**Status:** Built; awaiting CI and review (PR stacked on #172)
+**What was changed:**
+- `components/auth-form.tsx`: the shared `Message` now marks errors `role="alert"` and confirmations `role="status"`, so screen readers announce them on sign-in, sign-up, password reset and the partner pages.
+- Free sign-up and team invitation pages used a hand-copied version of the auth layout (the team page without the Flockence brand); both now use the shared `Shell`. The team page's password rule uses the same style as the others.
+- Platform console: the farms table uses the design system's table (`ds-table`, column and row headers with scope, numbers right-aligned) and empty state; server configuration is laid out as a two-column list.
+**Not changed:** no captcha, password rule, sign-in flow, token handling or access rule. The platform console still returns not-found to anyone who is not a platform administrator.
+**Discovered, not changed:** the free sign-up page reads the captcha site key straight from `RECAPTCHA_SITE_KEY`, while the other sign-in pages use `accountCaptchaSiteKey()`. They may differ on purpose; left for a decision.
+**Route discovery (§49 "full repository discovery"):** every page under `app/` was listed (53). After §43–§49b, the ones not yet brought into a workspace or restyled are:
+- AgriData Studio (`/studio` and 11 sub-pages): a separate shell for partner organisations, no farm navigation. Needs its own pass.
+- `/farm-setup`: the first-run wizard with its own step styles.
+- `/design-system`: internal reference page.
+- `/house` and `/pens`: redirects to `/housing`, nothing to style.
+**Verified:** `tests/auth-and-admin-pages.test.mjs` (4 tests); `npm test` 424/424. `npx tsc --noEmit`: no errors in changed files (borrowed install, KI-09).
+**Still to check:** on flockence.com after a deploy: sign in with a wrong password (the message is read out by a screen reader), the free sign-up and team invitation pages, and the platform console as a platform administrator.
+**Approval required:** merging the PR.
+
+---
+
 **Date and time:** 2026-12-04 (session 4, §49a)
 **Phase:** Settings and remaining pages (§49), first slice. Named by directive section.
 **Task:** Group the Settings sections into panels, lead the administration pages back to Settings, and give not-found, error and restricted-access pages the same design

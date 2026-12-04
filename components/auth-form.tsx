@@ -33,8 +33,9 @@ export function Shell({ children, title, subtitle }: { children: React.ReactNode
 }
 
 export function Message({ error, success }: { error: string; success: string }) {
-  if (error) return <div className="auth-message auth-error">{error}</div>;
-  if (success) return <div className="auth-message auth-success">{success}</div>;
+  // §49: announced to screen readers, like the other sign-in pages' messages.
+  if (error) return <div className="auth-message auth-error" role="alert">{error}</div>;
+  if (success) return <div className="auth-message auth-success" role="status">{success}</div>;
   return null;
 }
 

@@ -2,6 +2,14 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s49b-auth-and-admin-pages` (on #172)
+
+| Check | Where | Result |
+|---|---|---|
+| `node --test tests/auth-and-admin-pages.test.mjs` | local | 4 / 4 pass |
+| `npm test` | local | 424 / 424 pass |
+| `npx tsc --noEmit` | local, with the main checkout's packages | no errors in changed files; others from the borrowed install (KI-09) |
+
 ## 2026-12-04 — branch `modernization/s49a-settings-workspace` (on #171)
 
 | Check | Where | Result |
