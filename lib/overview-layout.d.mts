@@ -1,4 +1,5 @@
-export type OverviewTier = { id: string; heading: string | null; hint?: string; sections: string[]; groups?: { id: string; heading: string; sections: string[] }[] };
+export type Collapse = "never" | "open" | "closed";
+export type OverviewTier = { id: string; heading: string | null; hint?: string; collapse?: Collapse; sections: string[]; groups?: { id: string; heading: string; hint?: string; collapse?: Collapse; sections: string[] }[] };
 export const OVERVIEW_TIERS: OverviewTier[];
 export function sectionOf(block: string): string;
 export function overviewBlocks(): string[];

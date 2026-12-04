@@ -163,3 +163,19 @@ section:has(> .loop-paths) { container-type: inline-size; }
 .cx-timeline-finished { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); }
 .cx-timeline-finished summary { cursor: pointer; font-weight: var(--weight-semibold); min-height: 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .cx-finished-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+
+/* Sections that open and close (owner, 4 Dec 2026). The heading is the button; the hint stays visible when closed. */
+.collapse-all { justify-content: flex-end; margin: var(--space-2) 0 calc(-1 * var(--space-2)); }
+.collapsible { display: grid; gap: var(--space-2); min-width: 0; }
+.collapsible-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); }
+.collapsible-title { margin: 0; font-size: var(--text-lg); line-height: 1.25; }
+h3.collapsible-title { font-size: var(--text-md); }
+.collapsible-title button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px 4px 2px; margin-left: -2px; border: 0; border-radius: var(--ds-control-radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.collapsible-title button:hover { background: var(--ds-surface-2); }
+.collapsible-title button:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+.collapsible-chevron { width: 9px; height: 9px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; opacity: .7; }
+.collapsible[data-open] > .collapsible-head .collapsible-chevron { transform: rotate(45deg); }
+.collapsible-hint { margin: 0; font-size: var(--text-sm); color: var(--ds-text-2); }
+.dash-group.collapsible { padding: var(--space-1) var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: color-mix(in srgb, var(--ds-surface) 60%, transparent); }
+.dash-group.collapsible[data-open] { padding-bottom: var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .collapsible-chevron { transition: none; } }

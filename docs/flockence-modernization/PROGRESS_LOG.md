@@ -5,6 +5,23 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (session 5, §50b)
+**Phase:** Standardized page layouts (§50), second slice: sections that open and close (owner's request)
+**Task:** Accordion sections on the overview, without hiding what needs attention
+**Status:** Built; awaiting CI and review
+**Rules (decided with the owner's request in mind):**
+- Never collapsible: the banner, key figures and "Needs attention" (alerts, action queue, today's round). Hiding these is how a mortality alert gets missed.
+- Production and Active flocks: collapsible, open to start. The five Farm details groups (house and weather, feed and money, farm work, cameras and sensors, records): collapsible, closed to start, each with a one-line hint so its contents are known while closed.
+- Each person's choice is remembered on their device (`flockence.overview.open.<user>.<section>` in localStorage); private-mode storage failures are ignored.
+- A closed section renders nothing, so cameras and charts load only when opened (PERFORMANCE_PRINCIPLES: heavy parts only when needed).
+- WAI-ARIA disclosure: the heading holds a button with `aria-expanded`/`aria-controls`; 44 px target; visible focus; no motion under reduced-motion. "Open all" / "Close all".
+**What was changed:** `components/collapsible-section.tsx` (new); `lib/overview-layout.mjs` gains `collapse` and group hints; `app/page.tsx` wraps the collapsible tiers and groups; styles in `app/styles/dashboard.css`.
+**Measured:** demo farm, 1440 px: overview 4,992 px → 3,223 px tall with the groups closed. Opening a group and reloading keeps it open.
+**Verified:** `tests/collapsible-sections.test.mjs` (3 tests); `npm test` 549/549; `npx tsc --noEmit` clean; `next build` succeeds.
+**Next:** remove the repeated inner titles under Production and Active flocks; give the workspace pages the §50 header structure.
+
+---
+
 **Date and time:** 2026-12-04 (session 5, §50a)
 **Phase:** Standardized page layouts (§50), first slice
 **Task:** The overview stops growing with the farm's history

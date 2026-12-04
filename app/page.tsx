@@ -13,6 +13,7 @@ import { ProductionPanels } from "@/components/production-panels";
 import { FlockTimeline } from "@/components/flock-timeline";
 import { DashboardHero, type HeroChip } from "@/components/dashboard-hero";
 import { CxIcon } from "@/components/cx-icons";
+import { CollapsibleSection, CollapseAllControls } from "@/components/collapsible-section";
 
 type Dashboard={feedInStoreKg?:number|null;eggsToday?:{total:number;saleable:number;collections:number}|null;liveBirds:number;liveBirdsUnavailable?:string[];liveBroilerBirds:number;liveLayerBirds:number;activeBroilerFlocks:number;activeLayerFlocks:number;activeBatches:number;mortalityCount:number;mortalityRate:number|null;salesTotal:number;cashCollected:number;expenseTotal:number;inventoryValue:number;householdValue:number;economicProfit:number;farmScore:number;alerts:string[]};
 type WeatherState={configured:boolean;reason?:string;weather?:{location:{name:string};current:{tempC:number;feelsLikeC:number;humidityPercent:number;windKph:number;condition:string;heatRisk:"LOW"|"WATCH"|"HIGH"};heatAdvice:string;forecast:{time:string;tempC:number;humidityPercent:number;rainChancePercent:number;heatRisk:"LOW"|"WATCH"|"HIGH"}[]}};
@@ -150,13 +151,24 @@ export default function Home(){
         const groups = (tier.groups ?? []).map(g => ({ ...g, shown: visible(g.sections) })).filter(g => g.shown.length > 0);
         const advancedHere = tier.id === "details";
         if (!own.length && !groups.length && !advancedHere) return null;
+        // Owner, 4 Dec 2026: sections open and close, remembered per person on this device. "Needs attention" never
+        // collapses; a closed section renders nothing, so its cameras or charts load only when someone opens it.
+        const remember = (id: string) => `flockence.overview.open.${session?.id ?? "me"}.${id}`;
+        const grid = (list: string[]) => <div className="dash-grid">{list.map(b => <Fragment key={b}>{blocks[b]}</Fragment>)}</div>;
+        const firstCollapsible = tier.id === OVERVIEW_TIERS.find(t => t.collapse && t.collapse !== "never")?.id;
+        if (tier.collapse && tier.collapse !== "never" && own.length > 0 && !groups.length) return <Fragment key={tier.id}>
+          {firstCollapsible && <CollapseAllControls />}
+          <CollapsibleSection className="dash-tier" storageKey={remember(tier.id)} defaultOpen={tier.collapse === "open"} heading={tier.heading} hint={tier.hint}>{grid(own)}</CollapsibleSection>
+        </Fragment>;
         return <section className="dash-tier" key={tier.id} aria-labelledby={"tier-" + tier.id}>
           <div className="dash-tier-head"><h2 id={"tier-" + tier.id}>{tier.heading}</h2>{tier.hint && <p>{tier.hint}</p>}</div>
-          {own.length > 0 && <div className="dash-grid">{own.map(b => <Fragment key={b}>{blocks[b]}</Fragment>)}</div>}
-          {groups.map(g => <div className="dash-group" key={g.id} role="group" aria-labelledby={"group-" + g.id}>
-            <h3 className="dash-group-head" id={"group-" + g.id}>{g.heading}</h3>
-            <div className="dash-grid">{g.shown.map(b => <Fragment key={b}>{blocks[b]}</Fragment>)}</div>
-          </div>)}
+          {own.length > 0 && grid(own)}
+          {groups.map(g => g.collapse && g.collapse !== "never"
+            ? <CollapsibleSection key={g.id} className="dash-group" level={3} storageKey={remember(tier.id + "." + g.id)} defaultOpen={g.collapse === "open"} heading={g.heading} hint={g.hint}>{grid(g.shown)}</CollapsibleSection>
+            : <div className="dash-group" key={g.id} role="group" aria-labelledby={"group-" + g.id}>
+              <h3 className="dash-group-head" id={"group-" + g.id}>{g.heading}</h3>
+              {grid(g.shown)}
+            </div>)}
           {advancedHere && <div className="dash-grid">
         <details className="card dash-wide dash-advanced" data-min="advanced" aria-label="Recorded figures in detail">
           <summary><span className="hero-kicker">Advanced</span> <strong>Recorded figures in detail</strong> <span className="muted">Every figure here is read from your records. Nothing is estimated.</span></summary>
