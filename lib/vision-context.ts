@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { stockingDensity } from "@/lib/housing-metrics.mjs";
 import { currentFarmId } from "@/lib/operations";
 import { reconcileLiveBirdsFromSnapshot, FARM_TIME_ZONE } from "@/lib/poultry-metrics.mjs";
 import { contextText, eggLines, feedLines, orderSections, type ContextSection } from "@/lib/vision-context-rules.mjs";
@@ -129,7 +130,7 @@ export async function inspectionContext(input: { batchId: string | null; pen?: {
     const kit = [num("feederPans") && `${num("feederPans")} feeder pans`, num("nipples") && `${num("nipples")} nipples`, num("bellDrinkers") && `${num("bellDrinkers")} bell drinkers`, num("heatSources") && `${num("heatSources")} heaters`, num("fans") && `${num("fans")} fans`].filter(Boolean);
     add("PEN", [
       `${input.pen.name}${area ? `: ${num("lengthM")} × ${num("widthM")} m (${Math.round(area * 10) / 10} m²)` : " (size not recorded)"}`,
-      area && live && weightKg ? `about ${Math.round((live * weightKg / area) * 10) / 10} kg/m² stocking` : null,
+      area && live && weightKg ? `about ${Math.round((stockingDensity({ liveBirds: live, avgWeightKg: weightKg, areaM2: area }) ?? 0) * 10) / 10} kg/m² stocking` : null,
       kit.length ? `recorded equipment: ${kit.join(", ")}` : null,
     ]);
     if (input.pen.id) {

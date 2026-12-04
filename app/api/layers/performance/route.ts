@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { eggMassPerHenDay, eggsPerHenHoused, henHousedPer100, perDozenSaleable } from "@/lib/layer-metrics.mjs";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { currentUserOrResponse } from "@/lib/current-user";
@@ -172,9 +173,7 @@ export async function GET(request: Request) {
       liveHens: complete ? liveHens : null,
       henDayProduction: complete ? calculateHenDayProduction(eggs, liveHens) : null,
       saleableRate: complete && eggs > 0 ? safePercent(saleable, eggs) : null,
-      averageEggMassPerHenG: complete && dayRows.length > 0 && dayRows.every((row) => row.averageEggWeightG != null)
-        ? rowEggMass / liveHens
-        : null,
+      averageEggMassPerHenG: complete ? eggMassPerHenDay(dayRows.map((row) => ({ totalEggs: row.totalEggs, averageEggWeightG: row.averageEggWeightG == null ? null : Number(row.averageEggWeightG), liveHens: row.liveHens }))) : null,
     });
   }
 
@@ -201,10 +200,6 @@ export async function GET(request: Request) {
     const usage = feedUsage.filter((row) => row.batchId === batch.id);
     const feedKg = usage.reduce((sum, row) => sum + Number(row.quantityKg), 0);
     const feedCostMinor = usage.reduce((sum, row) => sum + row.costMinor, 0);
-    const saleableDozens = saleableInWindow / 12;
-    const weightedEggMass = completeRecords.filter((row) => row.averageEggWeightG != null)
-      .reduce((sum, row) => sum + row.totalEggs * Number(row.averageEggWeightG), 0);
-    const weightsAvailable = completeRecords.length > 0 && completeRecords.every((row) => row.averageEggWeightG != null);
     const feedCoverageRows = usage.filter((row) => expectedLayingDates.includes(dayKey(row.date)));
     const feedKgForFlock = feedCoverageRows.reduce((sum, row) => sum + Number(row.quantityKg), 0);
     const feedCostForFlock = feedCoverageRows.reduce((sum, row) => sum + row.costMinor, 0);
@@ -220,7 +215,9 @@ export async function GET(request: Request) {
       eggsInWindow,
       saleableEggsInWindow: saleableInWindow,
       henHousedEggsToDate: cumulativeByBatch.get(batch.id) || 0,
-      cumulativeHenHousedProduction: initialHens > 0 ? safePercent(cumulativeByBatch.get(batch.id) || 0, initialHens) : null,
+      // v1, kept for anything reading the API: eggs per 100 hens housed (KI-14). The page shows eggsPerHenHoused (D-19).
+      cumulativeHenHousedProduction: henHousedPer100(cumulativeByBatch.get(batch.id) || 0, initialHens),
+      eggsPerHenHoused: eggsPerHenHoused(cumulativeByBatch.get(batch.id) || 0, initialHens),
       periodHenDayProduction: flockWindowComplete
         ? calculateHenDayProduction(eggsInWindow, completeRecords.reduce((sum, row) => sum + row.liveHens, 0))
         : null,
@@ -229,10 +226,10 @@ export async function GET(request: Request) {
       completeLayingDays: completeRecords.length,
       feedKgInWindow: feedKgForFlock,
       feedCostMinorInWindow: feedCostForFlock,
-      feedKgPerDozenSaleableEggs: flockWindowComplete && saleableDozens > 0 ? feedKgForFlock / saleableDozens : null,
-      recordedFeedCostPerDozenMinor: flockWindowComplete && saleableDozens > 0 ? feedCostForFlock / saleableDozens : null,
-      eggMassPerRecordedHenDayG: flockWindowComplete && weightsAvailable
-        ? weightedEggMass / Math.max(1, completeRecords.reduce((sum, row) => sum + row.liveHens, 0))
+      feedKgPerDozenSaleableEggs: flockWindowComplete ? perDozenSaleable(feedKgForFlock, saleableInWindow) : null,
+      recordedFeedCostPerDozenMinor: flockWindowComplete ? perDozenSaleable(feedCostForFlock, saleableInWindow) : null,
+      eggMassPerRecordedHenDayG: flockWindowComplete
+        ? eggMassPerHenDay(completeRecords.map((row) => ({ totalEggs: row.totalEggs, averageEggWeightG: row.averageEggWeightG == null ? null : Number(row.averageEggWeightG), liveHens: row.liveHens })))
         : null,
     };
   });
@@ -241,7 +238,6 @@ export async function GET(request: Request) {
   const feedOnCompleteDays = feedUsage.filter((row) => completeDateKeys.has(dayKey(row.date)));
   const feedKg = feedOnCompleteDays.reduce((sum, row) => sum + Number(row.quantityKg), 0);
   const feedCostMinor = feedOnCompleteDays.reduce((sum, row) => sum + row.costMinor, 0);
-  const saleableDozens = completeSaleableEggs / 12;
   const allWeightDaysAvailable = daily.filter((row) => row.complete).length > 0
     && daily.filter((row) => row.complete).every((row) => row.averageEggMassPerHenG != null);
   return NextResponse.json({
@@ -260,8 +256,8 @@ export async function GET(request: Request) {
       saleableRate: completeEggs > 0 ? safePercent(completeSaleableEggs, completeEggs) : null,
       feedKgRecorded: feedKg,
       recordedFeedCostMinor: feedCostMinor,
-      feedKgPerDozenSaleableEggs: saleableDozens > 0 ? feedKg / saleableDozens : null,
-      recordedFeedCostPerDozenMinor: saleableDozens > 0 ? feedCostMinor / saleableDozens : null,
+      feedKgPerDozenSaleableEggs: perDozenSaleable(feedKg, completeSaleableEggs),
+      recordedFeedCostPerDozenMinor: perDozenSaleable(feedCostMinor, completeSaleableEggs),
       averageEggMassPerHenDayG: allWeightDaysAvailable && completeLiveHens > 0 ? completeEggMassG / completeLiveHens : null,
     },
     daily,

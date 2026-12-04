@@ -28,6 +28,17 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **Owner direction (2026-12-03):** Flockence is for the Caribbean first. Hot-climate figures take priority. This raised KI-17: a 20 °C house target cannot be reached in open-sided tropical houses.
 **Not changed:** no value in the code. Corrections are versioned changes (§20) after the owner's decisions.
 **Approval required:** KI-06 (bell drinker figure) and KI-17 (temperature advice for open-sided tropical houses).
+**Date and time:** 2026-12-03 (session 3, Phase 3b, eggs per hen housed)
+**Phase:** 3b
+**Task:** Owner decision on hen-housed output (KI-14)
+**Status:** Done; awaiting CI and review (same PR)
+**Decision:** D-19: show eggs per hen housed.
+**What was changed:**
+- `eggsPerHenHoused` added to `lib/layer-metrics.mjs`.
+- The layer performance route returns it beside the old `cumulativeHenHousedProduction` (v1, unchanged).
+- The page column is now "Eggs / hen housed", showing for example "250.0 eggs" instead of "25,000.0%".
+- New registry entry `layer.eggs_per_hen_housed`.
+**Verified:** `tests/layer-metrics.test.mjs` (2 new tests).
 
 ---
 
@@ -38,6 +49,34 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 **What was discovered:** 10 coded reference values. Ceilings and ratios exist in two copies (`lib/pen-layout-rules.mjs`, `lib/house-advisor.ts`) with different citation wording. The Cobb edition is named as both 2020 and 2021. The code cites a Ross handbook while `lib/reference-library.mjs` says Ross handbooks are not held. No layer breed targets are used (correct under §23).
 **What was changed:** docs only: new REFERENCE_VALUES.md; KI-06 updated.
 **Approval required:** Yes, to download the Ross handbook PDF for the check; and for merging this PR.
+**Phase:** 3b (layer period figures, stocking density, EPEF and cost check)
+**Task:** KI-05, and one stocking-density calculation
+**Status:** Implemented, pending verification (CI)
+**What was discovered:**
+- Stocking density was calculated in three places: the pen advice (lib/pen-layout-rules.mjs), the housing page (lib/house-advisor.ts, which gave 0 when unknown) and Farm Vision's context (lib/vision-context.ts).
+- EPEF (`lib/economics-rules.mjs epef`) matches directive §22: livability as a percentage × kg ÷ (days × FCR) × 100. Verified, no change.
+- Cost per kg is already a tested pure function. Cost per saleable egg exists only as feed cost per dozen; a full allocated cost per egg is not implemented (left for Phase 12 economics).
+- The hen-housed figure is eggs per 100 hens, not per hen (KI-14, owner decision).
+**What was changed:**
+- `lib/layer-metrics.mjs` (`henHousedPer100`, `eggMassPerHenDay`, `perDozenSaleable`) and `lib/housing-metrics.mjs` (`stockingDensity`, null never 0), each with a `.d.mts`.
+- The layer performance route, the pen advice, the housing page and Farm Vision call them.
+- The registry replaces the inline `layer.period_performance` with three entries, and `housing.stocking_density` now points at its module.
+- `tests/layer-metrics.test.mjs`.
+**Existing functionality preserved:** the same numbers on every page. The housing page still shows "—" when density is unknown.
+**Tests performed:** `npm test` 394 / 394, `tsc --noEmit` clean locally.
+**Approval required:** Yes, for merging this PR (stacked on #140); KI-14 needs an owner decision.
+
+---
+
+**Date and time:** 2026-12-03 (session 1, Phase 3a)
+**Phase:** 3a
+**Task:** KI-04: one hen-day % and one FCR implementation
+**Status:** Built; awaiting CI and review (PR stacked on #136)
+**What was discovered:** both pairs used the same ratio; they differed only in rounding (registry functions round, the older helpers did not) and in input checks.
+**What was changed:** `henDayProduction` and `feedConversion` (`lib/farm-engine.mjs`) also return their unrounded value (`exactPercent`, `exactFcr`); `calculateHenDayProduction` and `calculateIntervalFcr` (`lib/poultry-metrics.mjs`) keep their names and input checks but call the registry functions. Every caller (layers page, layer performance, dashboard batch summary, performance) shows the same number as before, rounded once for display. Registry duplicates cleared.
+**Verified:** `npm test` 390/390, including an equivalence test.
+**Not changed:** no schema, no data, no figure on screen.
+**Approval required:** merging the PR.
 
 ---
 

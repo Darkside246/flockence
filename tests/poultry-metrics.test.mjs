@@ -406,3 +406,17 @@ test("normalizes optional booleans without truthiness coercion", () => {
   assert.equal(normalizeOptionalBoolean("yes").valid, false);
   assert.equal(normalizeOptionalBoolean(1).valid, false);
 });
+
+test("one hen-day % and one FCR: the older helpers give exactly the registry formula's number (Phase 3a, KI-04)", async () => {
+  const { henDayProduction, feedConversion } = await import("../lib/farm-engine.mjs");
+  for (const [eggs, hens] of [[108, 120], [917, 1003], [1, 3], [0, 50]]) {
+    assert.equal(calculateHenDayProduction(eggs, hens), henDayProduction(eggs, hens).exactPercent);
+  }
+  assert.equal(henDayProduction(917, 1003).percent, 91.43, "the registry's rounded figure");
+  for (const [feed, sb, sw, eb, ew] of [[120, 100, 1, 90, 1.5], [3456.7, 5000, 0.82, 4930, 1.61]]) {
+    assert.equal(calculateIntervalFcr(feed, sb, sw, eb, ew), feedConversion({ feedKg: feed, startBirds: sb, startAvgKg: sw, endBirds: eb, endAvgKg: ew }).exactFcr);
+  }
+  // The older helper keeps its stricter inputs: no feed or no weight gives no ratio.
+  assert.equal(calculateIntervalFcr(0, 100, 1, 90, 1.5), null);
+  assert.equal(feedConversion({ feedKg: 0, startBirds: 100, startAvgKg: 1, endBirds: 90, endAvgKg: 1.5 }).fcr, 0);
+});
