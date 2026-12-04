@@ -281,6 +281,14 @@
 .house-issues li::before { content: ""; position: absolute; left: 6px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-warning); }
 .house-standards .grid2 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .house-standards p { margin: 2px 0 0; }
+/* Occupancy from the flock records (directive §42). */
+.occupancy { margin-bottom: var(--space-4); }
+.occupancy td > span, .occupancy th > span { display: block; }
+.occupancy td > .notice { margin-top: 4px; }
+.occupancy-now { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); }
+.occupancy-now > span, .occupancy-now > small { font-size: var(--text-sm, 13px); color: var(--text-secondary, inherit); }
+.occupancy-now > strong { font-size: var(--text-xl, 20px); line-height: 1.2; }
+.flock-location { display: block; }
 .pen-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-3); }
 .pen-pick { min-height: var(--control-h-sm); padding: 0 var(--space-3); border: 1px solid var(--ds-border-strong); border-radius: var(--radius-pill); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .pen-pick:hover { border-color: var(--ds-accent); }
