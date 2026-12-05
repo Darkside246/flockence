@@ -20,8 +20,10 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 - `INSTITUTIONAL_READINESS.md` gains the future government-dashboard architecture (§58: ownership, consent, provenance, aggregation and suppression, reporting periods, privacy, authorisation) and data definitions for every §58 measure, with source, formula id and readiness. One gap: farms have no stored parish or area.
 - `MASTER_PLAN.md`: phase 14 status.
 - **Test fix (found by CI on this commit):**
-  - Six database tests took "today" as the UTC date. After 8 pm in Barbados that is tomorrow on the farm, so the routes refused it as a future date. CI run 47461655274 at 01:30 UTC failed §66 this way.
-  - The tests now use the farm's calendar date (`calendarDateInTimeZone`), as the routes do.
+  - Four database tests that save through the routes took "today" as the UTC date. After 8 pm in Barbados that is tomorrow on the farm, so the routes refused it as a future date. CI run 47461655274 at 01:30 UTC failed §66 this way.
+  - Those tests are `egg-lifecycle`, `duplicate-submission`, `harvest-processing` and `offline-security-concurrency`. They now use the farm's calendar date (`calendarDateInTimeZone`), as the routes do.
+  - `analytics` and `flock-cycle` keep the UTC date: the analysis area (`lib/flock-day-rules.mjs`) builds its days by UTC, so they must match it.
+  - Whether flock-days should follow the farm's calendar is recorded as KI-19.
   - Already in the tests before this work; no app code changes.
 **Not changed:** no application code.
 **Verified:** `npm test` and `npx tsc --noEmit` locally after the change (see TEST_RESULTS.md); CI on push.

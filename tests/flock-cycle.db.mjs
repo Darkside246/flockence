@@ -4,7 +4,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { calendarDateInTimeZone } from "../lib/poultry-metrics.mjs";
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? "postgresql://localhost");
 if (!/^\/[A-Za-z0-9_]+_test$/.test(databaseUrl.pathname)) {
@@ -21,8 +20,7 @@ const { farmCycles } = await import("../lib/flock-cycle.ts");
 const run = randomUUID().slice(0, 6);
 const A = "cyc-a-" + run, B = "cyc-b-" + run;
 const DAY = 86_400_000;
-// The farm's calendar date (America/Barbados), as the routes use: a UTC date is "tomorrow" there after 8 pm.
-const today = new Date(calendarDateInTimeZone(new Date()) + "T00:00:00Z");
+const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
 const ago = (n) => new Date(today.getTime() - n * DAY);
 
 test.before(async () => { await runUnscoped(async () => { for (const id of [A, B]) await prisma.farm.create({ data: { id, name: "Cycle " + id } }); }); });
