@@ -19,7 +19,11 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 - `CHANGED_FILES_2026-12-04.md` (new): 311 files against `main` (199 added, 112 changed, none removed); none under `prisma/` or `ops/`.
 - `INSTITUTIONAL_READINESS.md` gains the future government-dashboard architecture (§58: ownership, consent, provenance, aggregation and suppression, reporting periods, privacy, authorisation) and data definitions for every §58 measure, with source, formula id and readiness. One gap: farms have no stored parish or area.
 - `MASTER_PLAN.md`: phase 14 status.
-**Not changed:** no code.
+- **Test fix (found by CI on this commit):**
+  - Six database tests took "today" as the UTC date. After 8 pm in Barbados that is tomorrow on the farm, so the routes refused it as a future date. CI run 47461655274 at 01:30 UTC failed §66 this way.
+  - The tests now use the farm's calendar date (`calendarDateInTimeZone`), as the routes do.
+  - Already in the tests before this work; no app code changes.
+**Not changed:** no application code.
 **Verified:** `npm test` and `npx tsc --noEmit` locally after the change (see TEST_RESULTS.md); CI on push.
 **Approval required:** merging #174 and deploying (DEPLOYMENT_READINESS.md §3).
 

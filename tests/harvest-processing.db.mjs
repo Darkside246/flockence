@@ -7,6 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { calendarDateInTimeZone } from "../lib/poultry-metrics.mjs";
 
 const databaseUrl = new URL(process.env.DATABASE_URL ?? "postgresql://localhost");
 if (!/^\/[A-Za-z0-9_]+_test$/.test(databaseUrl.pathname)) {
@@ -22,7 +23,8 @@ const { loadFlockLedger } = await import("../lib/flock-ledger.ts");
 const slaughter = await import("../app/api/slaughter/route.ts");
 
 const A = "harvest-" + randomUUID().slice(0, 6);
-const today = new Date().toISOString().slice(0, 10);
+// The farm's calendar date (America/Barbados), as the routes use: a UTC date is "tomorrow" there after 8 pm.
+const today = calendarDateInTimeZone(new Date());
 let cookie = "", flockId = "", storeId = "";
 
 test.before(async () => {
