@@ -5,6 +5,26 @@ Newest entry first. Statuses: Not started · In progress · Implemented, pending
 > **Combined log.** Each phase branch added its own entry to this file, so no single branch held the whole record. This version gathers every entry from the 38 open modernization PRs (#136–#173) and the §49c branch into one place, newest first. Each entry's text is unchanged, with one added line naming its branch and PR. None of these PRs is merged or deployed; the integration branch `integration/modernization-2026-12-04` combines them for review.
 ---
 
+**Date and time:** 2026-12-04 (Phase 14)
+**Phase:** 14 Final delivery and deployment readiness (directive §61, §58, §79)
+**Task:** Rollback instructions, readiness assessment, outstanding issues, and evidence for every §79 deliverable
+**Status:** Done before deployment; the live checks follow an approved deploy
+**What was changed (documents only):**
+- `ROLLBACK.md` is rewritten for #174.
+  - No schema, SQL or dependency change, so a rollback is an application switch: automatic on a failed start, otherwise the release script's undo line.
+  - It explains how the old release reads every record the new one writes (D-17, D-18, retry keys, `LAYER_PLANNING_V1`).
+  - Restoring the pre-release dump is not a rollback step.
+- `DEPLOYMENT_READINESS.md` (new): the verdict, what was verified (CI run 47433501457: 944 tests, 943 pass, 0 fail, 1 skipped by design), what changes on the server, the owner's deploy steps, risks, the live checklist gathered from every "still to check" entry, and what is not covered.
+- `DELIVERY_REPORT.md` (new): each §79 deliverable with its status and evidence. Partial: formula references (Cobb and Hy-Line), forecast validation (real data), accessibility (screen reader, headings) and lint (none configured).
+- `CHANGED_FILES_2026-12-04.md` (new): 311 files against `main` (199 added, 112 changed, none removed); none under `prisma/` or `ops/`.
+- `INSTITUTIONAL_READINESS.md` gains the future government-dashboard architecture (§58: ownership, consent, provenance, aggregation and suppression, reporting periods, privacy, authorisation) and data definitions for every §58 measure, with source, formula id and readiness. One gap: farms have no stored parish or area.
+- `MASTER_PLAN.md`: phase 14 status.
+**Not changed:** no code.
+**Verified:** `npm test` and `npx tsc --noEmit` locally after the change (see TEST_RESULTS.md); CI on push.
+**Approval required:** merging #174 and deploying (DEPLOYMENT_READINESS.md §3).
+
+---
+
 **Date and time:** 2026-12-04 (session 6, phase 13)
 **Phase:** 13 Full regression and visual quality review (directive §76–77)
 **Task:** Compare the branch with `main`: routes, contracts, permissions, acceptance scenarios, build; before-and-after screenshots of every main page at three widths; fix what the review finds

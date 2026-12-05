@@ -2,6 +2,15 @@
 
 Record every verification run: date, branch and commit, command or CI run, result, and pre-existing failures kept separate.
 
+## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 14 delivery readiness, PR #174)
+
+| Check | Where | Result |
+|---|---|---|
+| `npm test` | local (Windows, Node 22) | 670 / 670 pass, 0 skipped |
+| `npx tsc --noEmit` | local | clean |
+| All CI suites before this commit | GitHub Actions run 47433501457 (1e2fb88) | 944 tests: 943 pass, 0 fail, 1 skipped (the raw-SQL isolation test runs in the restricted-roles step and passes there) |
+| This commit (documents only) | GitHub Actions on push | see PR #174 |
+
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 13 regression and visual review, PR #174)
 
 | Check | Where | Result |
