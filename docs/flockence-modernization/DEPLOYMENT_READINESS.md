@@ -16,7 +16,7 @@ Nothing has been merged or deployed. Merging and deploying need the owner's expl
 
 | Check | Evidence | Result |
 |---|---|---|
-| Unit, database, gateway and browser tests | GitHub Actions run 47433501457 on commit 1e2fb88 (the PR head when this was written) | **944 tests: 943 pass, 0 fail, 1 skipped.** The skipped test is the raw-SQL farm-isolation check: it runs only when the restricted database roles are set, and it passes in the same run's restricted-roles step. |
+| Unit, database, gateway and browser tests | GitHub Actions run 47463561723 on commit 6ff9e78 (after the Phase 14 commits; run 47433501457 on 1e2fb88 gave the same counts) | **944 tests: 943 pass, 0 fail, 1 skipped.** The skipped test is the raw-SQL farm-isolation check: it runs only when the restricted database roles are set, and it passes in the same run's restricted-roles step. |
 | Type check with the real Prisma client | the same run | pass |
 | Production build (`next build`) | the same run | pass |
 | Prisma schema validation, disposable database push | the same run | pass |

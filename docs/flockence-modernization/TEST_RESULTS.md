@@ -9,7 +9,7 @@ Record every verification run: date, branch and commit, command or CI run, resul
 | `npm test` | local (Windows, Node 22) | 670 / 670 pass, 0 skipped |
 | `npx tsc --noEmit` | local | clean |
 | All CI suites before this commit | GitHub Actions run 47433501457 (1e2fb88) | 944 tests: 943 pass, 0 fail, 1 skipped (the raw-SQL isolation test runs in the restricted-roles step and passes there) |
-| This commit (documents only) | GitHub Actions on push | see PR #174 |
+| After the Phase 14 commits and the date fix in four tests | GitHub Actions run 47463561723 (6ff9e78) | 944 tests: 943 pass, 0 fail, 1 skipped (same as before); run 47461655274 had failed §66 at 01:30 UTC on the UTC date bug, now fixed (KI-19) |
 
 ## 2026-12-04 — branch `modernization/s51a-hero-actions-split-auth` (phase 13 regression and visual review, PR #174)
 

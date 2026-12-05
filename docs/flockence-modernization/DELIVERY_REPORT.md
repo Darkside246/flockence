@@ -23,7 +23,7 @@
 | Connected operational workflows | Done | Acceptance scenarios §62–§75 (REGRESSION_2026-12-04.md §2) |
 | Agricultural formula registry | Done | `lib/formula-registry.mjs`; FORMULA_REGISTRY.md |
 | Formula reference documentation | Partial | REFERENCE_VALUES.md: Ross 2025 checked with page and table. Cobb and Hy-Line not checked; each download needs the owner's OK. |
-| Mathematical verification results | Done | `tests/formula-registry.test.mjs` and the formula tests; CI run 47433501457 |
+| Mathematical verification results | Done | `tests/formula-registry.test.mjs` and the formula tests; CI run 47463561723 |
 | Forecast validation results where applicable | Partial | 12a growth and 12b feed backtests on synthetic data (`lib/forecast-backtest.mjs`, `lib/feed-backtest.mjs`). Real-data runs on the server are pending (D-20). |
 | Data-quality and reconciliation implementation | Done, live check pending | Phase 12c `lib/data-quality-rules.mjs`; Farm data → Data quality |
 | Feature parity inventory | Done | FEATURE_PARITY.md; `tests/feature-parity.test.mjs` |
@@ -34,7 +34,7 @@
 | Before-and-after screenshots | Done (CI) | CI job "Theme visual review": artifacts `themes-before` and `themes-after`, 33 pages at 3 widths |
 | Desktop, tablet and mobile verification | Done (CI), live check pending | REGRESSION_2026-12-04.md §4–§6; §55a phones (source-checked) |
 | Accessibility review | Partial | §56a in PROGRESS_LOG.md; `tests/accessibility.test.mjs`, `tests/screen-reader.test.mjs`. Not yet done: a real screen reader on the live site, and the heading-level change (h3 to h2), which needs a visual check. |
-| Functional regression results | Done | REGRESSION_2026-12-04.md; CI run 47433501457: 944 tests, 943 pass, 0 fail, 1 skipped (it runs in the restricted-roles step and passes there) |
+| Functional regression results | Done | REGRESSION_2026-12-04.md; CI run 47463561723 (6ff9e78): 944 tests, 943 pass, 0 fail, 1 skipped (it runs in the restricted-roles step and passes there) |
 | Build, lint and type-check results | Partial | Build and type check pass in CI. **No linter is configured (KI-18)**; adding one needs the owner's OK. |
 | Security and permission verification | Done | REGRESSION_2026-12-04.md §1 (no permission check dropped); `tests/farm-isolation.db.mjs`, `tests/permissions.test.mjs`, `tests/offline-security-concurrency.db.mjs`; farm-scoped reads are `private, no-store` |
 | List of changed files | Done | CHANGED_FILES_2026-12-04.md (311 files against `main`) |
