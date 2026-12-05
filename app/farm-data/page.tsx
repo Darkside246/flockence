@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { RestrictedAccess } from "@/components/page-states";
+import { IntelligenceNav } from "@/components/intelligence-operations";
 import { useSession } from "@/components/auth-gate";
+import { DataTable, EmptyState, ErrorState } from "@/components/ds";
+import { formatNumber } from "@/lib/ds-format.mjs";
 import "./farm-data.css";
 
-type Issue = { area: string; severity: "CHECK" | "FIX"; title: string; detail: string; href?: string };
+type Issue = { area: string; severity: "CHECK" | "FIX"; title: string; detail: string; href?: string; impact?: string | null; records?: string[] };
+const AREA: Record<string, string> = { FLOCK: "Bird numbers", FEED: "Feed", DUPLICATE: "Possible double entry", MOVEMENT: "Transfers", WEIGHT: "Weighing", EGGS: "Egg collection", DAILY_CHECK: "Daily checks", SENSOR: "Thermometers" };
+type Limits = { duplicateWindowMinutes: number; maxBroilerLiveKg: number; weightDropShare: number; weightDropWithinDays: number; weighingGapDays: number; eggGapLookbackDays: number; sensorStaleHours: number; transferOpenDays: number };
 type Quality = {
   checkedAt: string; flocks: { active: number; balanced: number }; dailyChecks: { expectedDays: number; recordedDays: number; percent: number | null };
-  feedStoresCounted: number; issues: Issue[]; provenance: Array<{ records: string; provenance: string; count: number }>;
+  feedStoresCounted: number; issues: Issue[]; version?: string; limits?: Limits; provenance: Array<{ records: string; provenance: string; count: number }>;
   sharing: { activeConsents: number; explanation: string; rules: { minFarms: number; dominanceShare: number; publicationDelayDays: number; methodologyVersion: string } };
 };
 type Census = {
@@ -36,20 +42,26 @@ async function get<T>(url: string): Promise<T> {
 export default function FarmDataPage() {
   const session = useSession();
   const [tab, setTab] = useState<Tab>("quality");
-  useEffect(() => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); }, []);
-  const choose = (id: Tab) => { setTab(id); history.replaceState(null, "", "#" + id); };
-  const visible = tabs.filter(([id]) => id !== "sharing" || session?.agridata);
+  // The §47 sub-navigation links to #quality, #census and #sharing, so follow the hash on load and when it changes.
+  useEffect(() => {
+    const pick = () => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
+  // Owner, 4 Dec 2026: the §47 menu above is the one navigation here; its links open these panels by hash.
+  const label = (id: Tab) => tabs.find(([t]) => t === id)?.[1];
   const allowed = session?.role === "OWNER" || session?.role === "MANAGER";
 
   return <div className="shell">
-    <header className="topbar no-print"><div className="brand"><div><h1>Farm data</h1><p>How complete your records are, a summary ready for the census, and what your farm shares. Nothing leaves the farm unless you choose.</p></div><span className="badge">YOUR DATA</span></div></header>
+    <header className="topbar no-print"><div className="brand"><div><h1>Farm data</h1><p>How complete your records are, a summary ready for the census, and what your farm shares. Nothing leaves the farm unless you choose.</p></div></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
-      {!allowed ? <section className="card"><h3>Owners and supervisors only</h3></section> : <>
-        <div className="ds-tabs no-print" role="tablist" aria-label="Farm data">{visible.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
-        <div role="tabpanel" id="panel-quality" aria-labelledby="tab-quality" hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
-        <div role="tabpanel" id="panel-census" aria-labelledby="tab-census" hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>
-        {session?.agridata && <div role="tabpanel" id="panel-sharing" aria-labelledby="tab-sharing" hidden={tab !== "sharing"}>{tab === "sharing" && <SharingPanel owner={session.role === "OWNER"} />}</div>}
+      <IntelligenceNav />
+      {!allowed ? <RestrictedAccess title="Owners and supervisors only">Data quality, the census summary and data sharing are for the farm owner and supervisors.</RestrictedAccess> : <>
+        <div role="region" id="panel-quality" aria-label={label("quality")} hidden={tab !== "quality"}>{tab === "quality" && <QualityPanel />}</div>
+        <div role="region" id="panel-census" aria-label={label("census")} hidden={tab !== "census"}>{tab === "census" && <CensusPanel />}</div>
+        {session?.agridata && <div role="region" id="panel-sharing" aria-label={label("sharing")} hidden={tab !== "sharing"}>{tab === "sharing" && <SharingPanel owner={session.role === "OWNER"} />}</div>}
       </>}
     </main>
   </div>;
@@ -58,7 +70,7 @@ export default function FarmDataPage() {
 function QualityPanel() {
   const [q, setQ] = useState<Quality | null>(null), [err, setErr] = useState("");
   useEffect(() => { get<Quality>("/api/data-quality").then(setQ).catch((e) => setErr(e.message)); }, []);
-  if (err) return <p className="notice" role="alert">{err}</p>;
+  if (err) return <ErrorState title="Your records could not be checked">{err}</ErrorState>;
   if (!q) return <p className="muted" role="status">Checking your records…</p>;
   const fix = q.issues.filter((i) => i.severity === "FIX"), check = q.issues.filter((i) => i.severity === "CHECK");
   return <>
@@ -72,14 +84,33 @@ function QualityPanel() {
       <div className="section-head"><div><h3>What to look at</h3><p>From your own records. Fixing these makes every report, and anything you ever share, right.</p></div></div>
       {q.issues.length === 0 ? <p className="fd-ok">Everything adds up. Nothing to fix.</p> : <ul className="fd-issues">{[...fix, ...check].map((i, n) => <li key={n} className={"fd-issue " + (i.severity === "FIX" ? "is-fix" : "")}>
         <span className="fd-sev">{i.severity === "FIX" ? "Fix" : "Check"}</span>
-        <span className="fd-text"><strong>{i.title}</strong><small>{i.detail}</small></span>
-        {i.href && <a className="button" href={i.href}>Open</a>}
+        <span className="fd-text"><span className="fd-area">{AREA[i.area] ?? i.area}</span><strong>{i.title}</strong><small>{i.detail}</small>
+          {i.records?.length ? <small>Records: {i.records.join("; ")}</small> : null}
+          {i.impact && <small className="fd-impact">Affects: {i.impact}</small>}</span>
+        {i.href && <a className="button" href={i.href} aria-label={`Open: ${i.title}`}>Open</a>}
       </li>)}</ul>}
+      {q.limits && <details className="fd-method"><summary>How these checks work</summary>
+        <p>Nothing here changes a record. Put things right where they were entered; a cancelled record keeps the original, your reason and who cancelled it. These limits flag what is worth a look; they are not veterinary or legal thresholds.</p>
+        <ul>
+          <li>Possible double entry: the same flock, day, kind and amount saved again within {q.limits.duplicateWindowMinutes} minutes.</li>
+          <li>Weighing: a broiler average above {q.limits.maxBroilerLiveKg} kg, a drop of more than {Math.round(q.limits.weightDropShare * 100)}% within {q.limits.weightDropWithinDays} days, or no weighing for {q.limits.weighingGapDays} days after the first week.</li>
+          <li>Egg collection: laying flocks with no collection recorded on a day in the last {q.limits.eggGapLookbackDays} days.</li>
+          <li>Thermometers: no reading for {q.limits.sensorStaleHours} hours.</li>
+          <li>Transfers: sent and not received after {q.limits.transferOpenDays} days.</li>
+        </ul>
+        {q.version && <p className="muted">Checks version {q.version}.</p>}
+      </details>}
     </section>
     <div className="fd-grid">
       <section className="card fd-card">
         <div className="section-head"><div><h3>Where your records came from</h3><p>Entered by the farm is the starting point. Nothing is marked as checked unless a document or partner confirms it.</p></div></div>
-        {q.provenance.length === 0 ? <p className="muted">No records yet.</p> : <table className="ds-table"><thead><tr><th scope="col">Records</th><th scope="col">Source</th><th scope="col" className="num">Count</th></tr></thead><tbody>{q.provenance.map((p, i) => <tr key={i}><th scope="row">{p.records}</th><td>{PROVENANCE[p.provenance] ?? p.provenance}</td><td className="num">{p.count}</td></tr>)}</tbody></table>}
+        <DataTable caption="Records by source" captionHidden rows={q.provenance} rowKey={(p, i) => p.records + p.provenance + i}
+          empty={<EmptyState title="No records yet">Records appear here once the farm starts recording.</EmptyState>}
+          columns={[
+            { key: "records", header: "Records", rowHeader: true, cell: (p) => p.records },
+            { key: "source", header: "Source", cell: (p) => PROVENANCE[p.provenance] ?? p.provenance },
+            { key: "count", header: "Count", numeric: true, cell: (p) => formatNumber(p.count) },
+          ]} />
       </section>
       <section className="card fd-card">
         <div className="section-head"><div><h3>If you shared</h3><p>{q.sharing.explanation}</p></div></div>
@@ -97,7 +128,7 @@ function QualityPanel() {
 function CensusPanel() {
   const [c, setC] = useState<Census | null>(null), [err, setErr] = useState("");
   useEffect(() => { get<Census>("/api/census-summary").then(setC).catch((e) => setErr(e.message)); }, []);
-  if (err) return <p className="notice" role="alert">{err}</p>;
+  if (err) return <ErrorState title="The census summary could not be prepared">{err}</ErrorState>;
   if (!c) return <p className="muted" role="status">Preparing the summary…</p>;
   const nr = <span className="muted">Not recorded</span>;
   return <article className="card fd-census">
@@ -105,13 +136,27 @@ function CensusPanel() {
     <h4>1. The holding</h4>
     <dl className="fd-dl"><dt>Name</dt><dd>{c.holding.name ?? nr}</dd><dt>Country</dt><dd>{c.holding.country ?? nr}</dd><dt>Parish</dt><dd>{c.holding.parish ?? nr}</dd><dt>Community</dt><dd>{c.holding.community ?? nr}</dd><dt>Operation</dt><dd>{c.holding.operation ? c.holding.operation.toLowerCase() : nr}</dd></dl>
     <h4>2. Poultry on the holding today</h4>
-    {c.poultry.rows.length === 0 ? <p className="muted">No live birds in active flocks.</p> : <table className="ds-table"><thead><tr><th scope="col">Type</th><th scope="col">Age</th><th scope="col">Sex</th><th scope="col" className="num">Birds</th><th scope="col">Flocks</th></tr></thead>
-      <tbody>{c.poultry.rows.map((r, i) => <tr key={i}><th scope="row">{r.type}</th><td>{r.band}</td><td>{r.sex}</td><td className="num">{r.birds.toLocaleString()}</td><td>{r.flocks.join(", ")}</td></tr>)}<tr className="fd-total"><th scope="row" colSpan={3}>Total</th><td className="num">{c.poultry.totalBirds.toLocaleString()}</td><td /></tr></tbody></table>}
+    <DataTable caption="Poultry on the holding today" captionHidden rows={c.poultry.rows} rowKey={(r, i) => r.type + r.band + r.sex + i}
+      empty={<EmptyState title="No live birds in active flocks" />}
+      columns={[
+        { key: "type", header: "Type", rowHeader: true, cell: (r) => r.type },
+        { key: "age", header: "Age", cell: (r) => r.band },
+        { key: "sex", header: "Sex", cell: (r) => r.sex },
+        { key: "birds", header: "Birds", numeric: true, cell: (r) => formatNumber(r.birds) },
+        { key: "flocks", header: "Flocks", cell: (r) => r.flocks.join(", ") },
+      ]}
+      footer={<tr className="fd-total"><th scope="row" colSpan={3}>Total</th><td className="num">{formatNumber(c.poultry.totalBirds)}</td><td /></tr>} />
     {c.poultry.ageFromStartDate.length > 0 && <p className="muted">Age worked out from the flock start date (no hatch date recorded): {c.poultry.ageFromStartDate.join(", ")}.</p>}
     <h4>3. Animal housing</h4>
-    {c.housing.pens.length === 0 ? <p className="muted">No pens recorded.</p> : <table className="ds-table"><thead><tr><th scope="col">Pen</th><th scope="col" className="num">Floor area</th><th scope="col" className="num">Capacity</th><th scope="col">Status</th></tr></thead>
-      <tbody>{c.housing.pens.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td className="num">{p.areaM2 == null ? "—" : `${p.areaM2} m²`}</td><td className="num">{p.capacity == null ? "—" : `${p.capacity.toLocaleString()} birds`}</td><td>{p.status ? p.status.toLowerCase() : "—"}</td></tr>)}
-      <tr className="fd-total"><th scope="row">Total</th><td className="num">{c.housing.totalAreaM2 == null ? "—" : `${c.housing.totalAreaM2} m²`}</td><td className="num">{c.housing.totalCapacity == null ? "—" : `${c.housing.totalCapacity.toLocaleString()} birds`}</td><td /></tr></tbody></table>}
+    <DataTable caption="Animal housing" captionHidden rows={c.housing.pens} rowKey={(p) => p.name}
+      empty={<EmptyState title="No pens recorded">Add your pens on the Housing page.</EmptyState>}
+      columns={[
+        { key: "pen", header: "Pen", rowHeader: true, cell: (p) => p.name },
+        { key: "area", header: "Floor area", numeric: true, cell: (p) => p.areaM2 == null ? null : formatNumber(p.areaM2, { unit: "m²" }) },
+        { key: "capacity", header: "Capacity", numeric: true, cell: (p) => p.capacity == null ? null : formatNumber(p.capacity, { unit: "birds" }) },
+        { key: "status", header: "Status", cell: (p) => p.status ? p.status.toLowerCase() : null },
+      ]}
+      footer={<tr className="fd-total"><th scope="row">Total</th><td className="num">{c.housing.totalAreaM2 == null ? "—" : formatNumber(c.housing.totalAreaM2, { unit: "m²" })}</td><td className="num">{c.housing.totalCapacity == null ? "—" : formatNumber(c.housing.totalCapacity, { unit: "birds" })}</td><td /></tr>} />
     {c.housing.housesNamed.length > 0 && <p>Houses named on flocks: {c.housing.housesNamed.join(", ")}.</p>}
     <h4>4. People working</h4>
     {c.labour.teamByRole.length === 0 ? nr : <dl className="fd-dl">{c.labour.teamByRole.map((t) => <><dt key={t.role}>{t.role}</dt><dd key={t.role + "n"}>{t.people}</dd></>)}</dl>}
@@ -131,7 +176,7 @@ function SharingPanel({ owner }: { owner: boolean }) {
     try { const r = await fetch("/api/data-sharing", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "That did not save."); setMsg(done); await load(); }
     catch (e) { setErr(e instanceof Error ? e.message : "That did not save."); } finally { setBusy(""); }
   }
-  if (!s) return err ? <p className="notice" role="alert">{err}</p> : <p className="muted" role="status">Loading…</p>;
+  if (!s) return err ? <ErrorState title="Data sharing could not be loaded">{err}</ErrorState> : <p className="muted" role="status">Loading…</p>;
   const name = (id: string) => s.programmes.find((p) => p.id === id)?.name ?? "A programme";
   return <>
     <section className="card fd-card">

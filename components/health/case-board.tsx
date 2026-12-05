@@ -1,4 +1,6 @@
 "use client";
+import { Unit } from "@/components/ds";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { attention, OUTCOMES, type CaseAction } from "@/lib/health-case-lifecycle";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -50,7 +52,7 @@ export function CaseBoard({ cases, canDecide, canWrite, onChanged, onNew }: { ca
         <div><h3>Health cases</h3><p>A case stays open until someone resolves it, and keeps its history after it is closed.</p></div>
         <div className="actions"><a className="button" href="/inspections">Flock inspections</a>{canWrite && <button type="button" className="button button-primary" onClick={onNew}>Record a problem</button>}</div>
       </div>
-      <div className="section-tabs" role="tablist" aria-label="Case status">
+      <div className="section-tabs" role="tablist" aria-label="Case status" onKeyDown={tabListKeys}>
         {FILTERS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? "active" : ""} onClick={() => setFilter(id)}>
             {label}<span className="tab-count">{counts[id]}</span>
@@ -181,7 +183,7 @@ function ActionDialog({ target, today, onClose, onDone }: { target: { row: Healt
         {action !== "report" && <label>{noteLabel}<textarea value={String(f.note ?? "")} onChange={set("note")} required={action === "note" || action === "escalate" || action === "reopen"} maxLength={600} /></label>}
         {countsForm && <div className="dialog-grid">
           <label>Birds affected now<input type="number" min="0" step="1" value={String(f.affectedCount ?? "")} onChange={set("affectedCount")} /></label>
-          <label>Deaths so far<input type="number" min={row.deathsCount} step="1" value={String(f.deathsCount ?? "")} onChange={set("deathsCount")} /></label>
+          <label>Deaths so far<Unit unit="birds"><input type="number" min={row.deathsCount} step="1" value={String(f.deathsCount ?? "")} onChange={set("deathsCount")} /></Unit></label>
           <label>Severity<select value={String(f.severity ?? "")} onChange={set("severity")}><option>LOW</option><option>MODERATE</option><option>HIGH</option><option>URGENT</option></select></label>
         </div>}
         {action === "note" && !row.notifiable && <label className="check-line"><input type="checkbox" checked={Boolean(f.notifiable)} onChange={set("notifiable")} /> Could be a notifiable disease (sudden high deaths, twisted necks, swollen heads): flag it for reporting</label>}

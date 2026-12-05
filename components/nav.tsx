@@ -4,21 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useSession } from "@/components/auth-gate";
+import { RecordActivity } from "@/components/record-activity";
 
-type NavItem = readonly [string, string, string];
+import { BOTTOM_BAR, visibleWorkspaces, type NavItem } from "@/lib/nav-config.mjs";
 
-// Six task groups (2026 redesign). Every route from the previous Operate / Control / Understand
-// layout is still here; only the grouping and order changed. Team stays Owner/Supervisor only.
-const groups: { label: string; items: NavItem[] }[] = [
-  { label: "Overview", items: [["Overview", "/", "home"]] },
-  { label: "Daily operations", items: [["Daily round", "/operations", "operations"], ["Flocks", "/batches", "flock"], ["Health", "/health", "health"], ["Farm Vision", "/vision", "vision"]] },
-  { label: "Production", items: [["Egg production", "/layers", "eggs"], ["Pack eggs", "/layers/packing", "package"], ["Planning", "/planning", "production"], ["Trace", "/trace", "trace"]] },
-  { label: "Farm resources", items: [["Houses & pens", "/housing", "house"], ["Inventory", "/inventory", "inventory"], ["Suppliers", "/suppliers", "users"], ["Cameras", "/cameras", "camera"], ["Devices", "/devices", "devices"]] },
-  { label: "Insights", items: [["Performance", "/performance", "performance"], ["Layer performance", "/layers/performance", "performance"], ["Reports", "/reports", "reports"], ["Farm data", "/farm-data", "reports"]] },
-];
-const teamItem: NavItem = ["Team", "/team", "users"];
-const settings: NavItem = ["Settings", "/settings", "settings"];
-const managementGroup = (canManage: boolean) => ({ label: "Management", items: [["Finances", "/finances", "money"], ...(canManage ? [teamItem] : []), settings] as NavItem[] });
+// Nine farm workspaces plus Settings & administration come from lib/nav-config.mjs (Flockence 2.0 Phase 6a), the one
+// list the sidebar, drawer, bottom bar and search share. Team stays Owner/Supervisor only; AgriData movements need the
+// server switch as well.
 
 function NavIcon({name}:{name:string}) {
   const paths:Record<string,React.ReactNode>={
@@ -82,10 +74,10 @@ export function Nav() {
     }
   }
   const session = useSession();
-  const canManage = session?.role === "OWNER" || session?.role === "MANAGER";
-  // AgriData movements (split/merge, farm transfers, feed counts) appear only when the server switches them on.
-  const movements = Boolean(session?.agridata) && canManage;
-  const visibleGroups = useMemo(() => [...groups.map(g => g.label === "Daily operations" && movements ? { ...g, items: [...g.items, ["Movements", "/movements", "trace"] as NavItem] } : g), managementGroup(canManage)], [canManage, movements]);
+  const role = session?.role;
+  const agridata = Boolean(session?.agridata);
+  const production = session?.production;
+  const visibleGroups = useMemo(() => visibleWorkspaces({ role, agridata, production }), [role, agridata, production]);
   const visibleItems = useMemo(() => visibleGroups.flatMap(group => group.items), [visibleGroups]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -138,13 +130,18 @@ export function Nav() {
       <div className="nav-brand-block"><div className="nav-brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div>
       <div className="nav-command-trigger">
         <button type="button" onClick={(event) => openSearch(event.currentTarget)} aria-label="Search Flockence"><span className="nav-command-icon" aria-hidden="true">⌕</span><span>Search</span><kbd>⌘K</kbd></button>
+        <RecordActivity placement="sidebar"/>
       </div>
       {visibleGroups.map(group => <div className="nav-group" key={group.label}><div className="nav-group-label">{group.label}</div>{links(group.items)}</div>)}
       <div className="nav-bottom">{process.env.NODE_ENV !== "development" && <><button className="nav-signout" type="button" onClick={() => void signOut()} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>{signOutError && <p className="nav-signout-error" role="alert">{signOutError}</p>}</>}</div>
     </nav>
 
     <nav className="bottom-nav" aria-label="Quick navigation">
-      {([["Dash", "/", "home"], ["Cameras", "/cameras", "camera"], ["Flocks", "/batches", "flock"], ["Houses", "/housing", "house"]] as NavItem[]).map(([label, href, icon]) =>
+      {BOTTOM_BAR.slice(0, 3).map(([label, href, icon]) =>
+        <Link key={href} href={href} className={isActive(href) ? "active" : ""} aria-current={isActive(href) ? "page" : undefined}><NavIcon name={icon}/><span>{label}</span></Link>
+      )}
+      <RecordActivity placement="bar"/>
+      {BOTTOM_BAR.slice(3).map(([label, href, icon]) =>
         <Link key={href} href={href} className={isActive(href) ? "active" : ""} aria-current={isActive(href) ? "page" : undefined}><NavIcon name={icon}/><span>{label}</span></Link>
       )}
       <button type="button" onClick={(event) => openSearch(event.currentTarget)} aria-label="Search Flockence"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="7" cy="7" r="4.25"/><path d="m10.2 10.2 3.25 3.25"/></svg><span>Search</span></button>

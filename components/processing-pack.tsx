@@ -1,4 +1,5 @@
 "use client";
+import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { useEffect, useMemo, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -19,6 +20,7 @@ const starterRows: Row[] = [
   { productName: "Waste", category: "WASTE", quantity: "", unit: "kg", weightKg: "", price: "" },
 ];
 export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[]; slaughterEvents: SlaughterEvent[] }) {
+  const { busy: formBusy, once: submitOnce } = useSubmitOnce();
   const [batchId, setBatchId] = useState("");
   const [rows, setRows] = useState<Row[]>(starterRows);
   const [locations, setLocations] = useState<StorageLocation[]>([]);
@@ -133,7 +135,7 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
   }
   return <div className="card form">
     <div className="section-head"><div><h3>Processing pack</h3><p>Record the flock once, then capture the carcass, giblets, feet and other products together.</p></div><span className="badge">ONE ENTRY</span></div>
-    <form className="form" onSubmit={submit}>
+    <form className="form" onSubmit={submitOnce(submit)}>
       <div className="grid2">
         <label>Batch<select value={batchId} onChange={e => setBatchId(e.target.value)} required><option value="">Select batch</option>{batches.map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
         <label>Slaughter event<select value={selectedEvent?.id ?? ""} onChange={e => setSlaughterEventId(e.target.value)} required><option value="">Select a slaughter event</option>{batchEvents.map(event => <option key={event.id} value={event.id}>{new Date(event.date).toLocaleDateString()} · {event.slaughtered} slaughtered / {event.sentQuantity} sent</option>)}</select></label>
@@ -146,8 +148,8 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
       {!selectedEvent && batchId && <div className="notice">Record a slaughter event for this flock before creating traceable processing inventory.</div>}
       {withdrawalBlocked && <div className="notice">The selected slaughter event falls inside a medication withdrawal period. Processing is blocked.</div>}
       <div className="list">{rows.map((row, index) => { const recorded = existingProductNames.has(row.productName.trim().toLocaleLowerCase()); return <div className="card row" key={index}><div style={{flex:1}}><input aria-label={"Product "+index} value={row.productName} disabled={recorded} onChange={e => updateRow(index, { productName: e.target.value })}/><select aria-label={"Category "+index} value={row.category} disabled={recorded} onChange={e => updateRow(index, { category: e.target.value as Row["category"] })}><option>CARCASS</option><option>GIBLET</option><option>FEET</option><option>PART</option><option>BYPRODUCT</option><option>WASTE</option></select>{recorded&&<span className="muted">Already recorded for this slaughter dispatch</span>}</div><input aria-label={row.productName + " quantity"} type="number" min="0" step="0.001" value={row.quantity} disabled={recorded} placeholder={recorded?"Recorded":"Qty"} onChange={e => updateRow(index, { quantity: e.target.value })} /><input aria-label={row.productName + " unit price"} type="number" min="0" step="0.01" value={row.price} disabled={recorded} placeholder="Price" onChange={e => updateRow(index, { price: e.target.value })} /><input aria-label={row.productName + " total weight in kilograms"} type="number" min="0" step="0.001" value={row.weightKg} disabled={recorded} placeholder="Weight kg" onChange={e => updateRow(index, { weightKg: e.target.value })} /><button className="button" type="button" onClick={() => removeRow(index)}>Remove</button></div>; })}</div><button className="button" type="button" onClick={addRow}>Add product line</button>
-      <button className="button button-primary" disabled={withdrawalBlocked || !selectedEvent || rows.every(row => existingProductNames.has(row.productName.trim().toLocaleLowerCase()) || !(Number(row.quantity) > 0))} type="submit">Save new processing outputs</button>
-      {status && <span className="notice">{status}</span>}
+      <button className="button button-primary" disabled={formBusy || withdrawalBlocked || !selectedEvent || rows.every(row => existingProductNames.has(row.productName.trim().toLocaleLowerCase()) || !(Number(row.quantity) > 0))} type="submit">Save new processing outputs</button>
+      {status && <span className="notice" role="status">{status}</span>}
     </form>
   </div>;
 }

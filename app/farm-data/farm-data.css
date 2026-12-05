@@ -13,6 +13,11 @@
 .fd-issue.is-fix .fd-sev { background: color-mix(in srgb, var(--status-warning) 14%, var(--ds-surface)); color: var(--status-warning); border-color: color-mix(in srgb, var(--status-warning) 40%, var(--ds-border)); }
 .fd-text { display: grid; gap: 2px; min-width: 0; }
 .fd-text small { color: var(--ds-text-2); }
+.fd-area { display: block; font-size: 12px; font-weight: 700; color: var(--ds-text-2); }
+.fd-impact { font-style: italic; }
+.fd-method { margin-top: var(--space-3); }
+.fd-method summary { cursor: pointer; font-weight: 700; min-height: var(--control-h-sm); display: flex; align-items: center; }
+.fd-method ul { margin: 0 0 var(--space-2); padding-left: 1.2em; }
 .fd-issue .button { min-height: 34px; padding: 4px 14px; font-size: 13px; }
 .fd-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .fd-rules li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); }

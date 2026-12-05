@@ -1,10 +1,13 @@
 "use client";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
 import type { DeviceReading } from "@/lib/device-readings";
 import { confirmBox } from "@/components/ask-dialog";
+import { EnvironmentReadings, MonitoringNav } from "@/components/monitoring-operations";
+import { gatewayConnection, splitReadings, type ReadingRow } from "@/lib/monitoring-operations.mjs";
 
 type DeviceLink = { id: string; name: string; observedAt: string | null; devices: DeviceReading[] };
 type Registry = { enabled: boolean; owner: boolean; links: DeviceLink[] };
@@ -23,6 +26,20 @@ function displayReading(reading: DeviceReading) {
   if (reading.kind === "temperature") return reading.value + " °C";
   if (reading.kind === "humidity") return reading.value + "%";
   return reading.value + " W";
+}
+
+/** Sensors or smart devices from every gateway, each with the gateway it came through and when that gateway last reported. */
+function ReadingTable({ rows, empty }: { rows: ReadingRow<DeviceReading>[]; empty: string }) {
+  if (rows.length === 0) return <p>{empty}</p>;
+  return <div className="ds-table-wrap"><table className="ds-table">
+    <thead><tr><th scope="col">Device</th><th scope="col">Reading</th><th scope="col">Gateway</th><th scope="col">As of</th></tr></thead>
+    <tbody>{rows.map(({ key, gateway, connection, device }) => <tr key={key}>
+      <th scope="row"><strong>{device.name}</strong><span>{descriptions[device.kind]}</span></th>
+      <td>{displayReading(device)}</td>
+      <td>{gateway}</td>
+      <td>{connection.observedAt ? <><time dateTime={connection.observedAt}>{formatDateTime(connection.observedAt)}</time>{connection.state === "stale" && <span className="muted"> · stale</span>}</> : "No report yet"}</td>
+    </tr>)}</tbody>
+  </table></div>;
 }
 
 async function request<T>(path: string, init?: RequestInit) {
@@ -95,17 +112,20 @@ export default function DevicesPage() {
     }
   }
 
+  const readings = splitReadings(registry?.links, clock);
+
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Devices</h1><p>Camera feeds and smart devices linked to your farm.</p></div></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Devices</h1><p>Camera feeds, gateways, sensors and smart devices linked to your farm.</p></div></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
-      <section className="card"><div className="section-head">
-        <div><h2>Cameras</h2><p>View your farm’s feeds or connect Blink, Wyze, and compatible network cameras.</p></div>
-        <Link className="button" href="/cameras">Open Cameras</Link>
+      <MonitoringNav />
+      <section className="card" id="cameras"><div className="section-head">
+        <div><h2>Cameras</h2><p>View your farm’s feeds or connect Blink, Wyze, and compatible network cameras. Each camera’s connection state is shown on Cameras.</p></div>
+        <div className="ds-actions"><Link className="button" href="/cameras#live">Open Cameras</Link><Link className="button" href="/cameras#setup">Camera setup</Link></div>
       </div></section>
-      <section className="card">
+      <section className="card" id="gateways">
         <div className="section-head">
-          <div><h2>Smart devices</h2><p>Readings from Home Assistant gateways connected to this farm.</p></div>
+          <div><h2>Gateways</h2><p>Home Assistant gateways connected to this farm, and when each last reported. Camera snapshot gateways are under <Link href="/cameras#setup">Camera setup</Link>.</p></div>
           <button className="button" type="button" onClick={() => void load()}>Refresh readings</button>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -122,21 +142,31 @@ export default function DevicesPage() {
         </div>}
         {registry?.enabled && registry.links.length === 0 && <p>No smart device gateways connected.</p>}
         {registry?.links.map((link) => {
-          const stale = link.observedAt && clock - Date.parse(link.observedAt) > 5 * 60_000;
+          const connection = gatewayConnection(link.observedAt, clock);
           return <article key={link.id} className="card">
             <div className="section-head">
               <div><h3>{link.name}</h3>
-                {!link.observedAt && <p>Waiting for the first readings.</p>}
-                {link.observedAt && <p>{stale ? "Readings are stale. " : ""}Gateway last checked <time dateTime={link.observedAt}>{new Date(link.observedAt).toLocaleString()}</time></p>}
+                <p>{connection.label}{connection.observedAt && <>. Last reported <time dateTime={connection.observedAt}>{formatDateTime(connection.observedAt)}</time></>} · {link.devices.length} device{link.devices.length === 1 ? "" : "s"}</p>
               </div>
-              {registry.owner && <button className="button" type="button" disabled={busy} onClick={() => void disconnect(link)}>Disconnect gateway</button>}
+              <div className="ds-actions">
+                <span className={connection.state === "reporting" ? "badge" : "badge badge-danger"}>{connection.state === "reporting" ? "REPORTING" : connection.state === "stale" ? "STALE" : "WAITING"}</span>
+                {registry.owner && <button className="button" type="button" disabled={busy} onClick={() => void disconnect(link)}>Disconnect gateway</button>}
+              </div>
             </div>
-            <div className="grid2">{link.devices.map((reading) => <div key={reading.id}>
-              <strong>{reading.name}</strong><p>{descriptions[reading.kind]} · {displayReading(reading)}</p>
-            </div>)}</div>
           </article>;
         })}
       </section>
+      {registry?.enabled && <>
+        <section className="card" id="sensors">
+          <div className="section-head"><div><h2>Sensors</h2><p>Temperature, humidity, door and leak sensors, as last reported by their gateway.</p></div></div>
+          <ReadingTable rows={readings.sensors} empty="No sensors reported yet." />
+        </section>
+        <section className="card" id="smart-devices">
+          <div className="section-head"><div><h2>Smart devices</h2><p>Switches and power meters, as last reported. Flockence shows their state; it does not switch them.</p></div></div>
+          <ReadingTable rows={readings.smartDevices} empty="No smart devices reported yet." />
+        </section>
+      </>}
+      <EnvironmentReadings id="environment" refreshKey={clock} />
     </main>
   </div>;
 }

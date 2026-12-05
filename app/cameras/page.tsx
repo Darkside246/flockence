@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
 import "../camera-recordings.css";
 import { VisionIntelligence } from "@/components/vision-intelligence";
 import { BlinkSettings } from "@/components/blink-settings";
@@ -8,6 +9,8 @@ import { CameraGateways } from "@/components/camera-gateways";
 import { WyzeLiveCameras } from "@/components/wyze-live-view";
 import { BlinkConnectCard, NetworkCameraSetup, cameraApi as api, cameraJson as json, type Camera, type Status } from "@/components/camera-connection-controls";
 import { confirmBox } from "@/components/ask-dialog";
+import { MonitoringNav } from "@/components/monitoring-operations";
+import { cameraTabForLocation } from "@/lib/monitoring-operations.mjs";
 
 type Clip = { id: string; camera: string; source: "blink" | "rtsp" | "import" | "archive"; createdAt: string; media: string; thumbnail: string | null };
 type Provider = "blink" | "wyze" | "network";
@@ -327,13 +330,24 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
 
 export default function CamerasPage() {
   const [status, setStatus] = useState<Status | null>(null), [cameras, setCameras] = useState<Camera[]>([]), [error, setError] = useState(""), [tab, setTab] = useState<Tab>("live"), [selected, setSelected] = useState("");
-  // Links such as the daily Vision email open a tab directly: /cameras?tab=vision
-  useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t === "live" || t === "stills" || t === "recordings" || t === "vision") setTab(t); }, []);
+  // Links open a tab directly: /cameras?tab=vision (the daily Vision email) or /cameras#stills (the §48 sub-navigation).
+  const [setupOpen, setSetupOpen] = useState(false);
+  useEffect(() => {
+    const pick = () => {
+      const t = cameraTabForLocation(window.location.search, window.location.hash);
+      if (t) { setTab(t); if (window.location.hash) document.getElementById("camera-views")?.scrollIntoView({ block: "start" }); }
+      if (window.location.hash === "#setup") setSetupOpen(true);
+    };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
   const [provider, setProvider] = useState<Provider | null>(null);
   const [gatewayOwner, setGatewayOwner] = useState(false);
+  const [checkedAt, setCheckedAt] = useState(0);
   const load = useCallback(async () => {
     try {
-      const s = await json<Status>(api("status")); setStatus(s); setError("");
+      const s = await json<Status>(api("status")); setStatus(s); setCheckedAt(Date.now()); setError("");
       if (!s.available) { setCameras([]); return; }
       if (s.pending2fa) setProvider("blink");
       else if (s.canManage && !s.connected) setProvider((current) => current ?? "blink");
@@ -341,7 +355,9 @@ export default function CamerasPage() {
     } catch (e) { setStatus(null); setCameras([]); setError(e instanceof Error ? e.message : "Unable to reach the camera service."); }
   }, []);
   useEffect(() => { load(); }, [load]);
-  return <div className="shell"><header className="topbar"><div className="brand"><div><div className="hero-kicker">Site security</div><h1>Cameras</h1><p>Live view, latest pictures and recordings from Blink and local network cameras.</p></div><span className="badge">LIVE · STILLS · RECORDINGS</span></div></header><Nav /><main id="main" tabIndex={-1} className="main">
+  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Cameras</h1><p>Live view, latest pictures and recordings from Blink and local network cameras.</p></div><PageActions path="/cameras" /></div></header><Nav /><main id="main" tabIndex={-1} className="main">
+    <MonitoringNav />
+    {status && <p className="muted" role="status">{status.available ? `Camera service running · Blink ${status.pending2fa ? "waiting for its sign-in code" : status.connected ? "connected" : "not connected"} · ${cameras.length} camera${cameras.length === 1 ? "" : "s"} listed` : "Camera service not running for this farm"}. Checked {new Date(checkedAt).toLocaleTimeString()}.</p>}
     {error && <div className="card" role="alert"><p>{error}</p>
       <button type="button" className="button" onClick={() => void load()}>Check connection again</button>
       {error.includes("requires Flockence Premium") && <p><a href="/settings/plan">View your farm plan</a></p>}
@@ -358,7 +374,8 @@ export default function CamerasPage() {
         <div className="camera-section"><Recordings cameras={cameras} /></div>
       </>}
       {cameras.length > 0 && <>
-        <div className="ds-tabs" role="tablist" aria-label="Camera views">{(["live", "stills", "recordings", "vision"] as Tab[]).map((t) => <button key={t} type="button" role="tab" className="ds-tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === "live" ? "Live" : t === "stills" ? "Pictures" : t === "recordings" ? "Recordings" : "Vision"}</button>)}</div>
+        {/* Owner, 4 Dec 2026: the monitoring menu above is the one navigation (it now lists Farm Vision too); its links open these views. */}
+        <h2 id="camera-views" className="camera-view-title">{({ live: "Live streams", stills: "Still images", recordings: "Recordings", vision: "Farm Vision" } as Record<Tab, string>)[tab]}</h2>
         {tab === "live" && <>
           <label>Camera<select value={selected} onChange={(e) => setSelected(e.target.value)}>{cameras.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
           {selected && <LiveView key={selected} camera={selected} source={cameras.find((c) => c.name === selected)?.source ?? "rtsp"} ffmpeg={Boolean(status.ffmpeg)} />}</>}
@@ -367,7 +384,7 @@ export default function CamerasPage() {
         {tab === "vision" && <VisionIntelligence cameras={cameras} />}
       </>}
     </>}
-    <details className="card camera-setup" open={cameras.length === 0 || undefined}>
+    <details className="card camera-setup" id="setup" open={setupOpen || cameras.length === 0 || undefined} onToggle={(e) => setSetupOpen(e.currentTarget.open)}>
       <summary><strong>Camera setup</strong> <span className="muted">Connect cameras, Blink settings and farm gateways</span></summary>
     {(status?.canManage || gatewayOwner) && <>
       <section className="card" aria-label="Camera brand">

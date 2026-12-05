@@ -9,6 +9,8 @@ import { validateEggCollectionInput, isCollectionDateWithinWithdrawal, isCalenda
 import { condemnLayerEggLotsForWithdrawal } from "@/lib/layer-withdrawal";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { penRecordDenied } from "@/lib/pen-access";
+import { loadFlockLedger } from "@/lib/flock-ledger";
+import { ledgerHensOnDate } from "@/lib/egg-live-hens.mjs";
 
 const GRADE_LABELS = {
   SMALL: "Small",
@@ -109,28 +111,42 @@ export async function POST(request: Request) {
       }
     }
 
-    const validation = validateEggCollectionInput(input);
+    // Live hens come from the flock ledger for the collection date (owner decision D-17, directive §13): a calculated
+    // value, never typed. A different hen count is recorded as a bird count or loss, which then flows through here.
+    const hens = ledgerHensOnDate(await prisma.$transaction((tx) => loadFlockLedger(tx, batchId, date)), input.date);
+    if (!hens.ok) return NextResponse.json({ error: hens.error }, { status: 409 });
+    // Kept only to recognise a replay of an offline entry that synced before live hens came from the ledger.
+    const asTyped = validateEggCollectionInput(input);
+    const validation = validateEggCollectionInput({ ...input, liveHens: hens.live });
     if (!validation.valid) {
       return NextResponse.json({ error: validation.errors.join(" ") }, { status: 400 });
     }
     const {
-      liveHens, totalEggs, saleableEggs, dirtyEggs, crackedEggs, brokenEggs, householdEggs, hatchingEggs,
+      totalEggs, saleableEggs, dirtyEggs, crackedEggs, brokenEggs, householdEggs, hatchingEggs,
       floorEggs, rejectedEggs, averageEggWeightG, notes, grades: gradeCounts,
     } = validation.value;
 
     const receiptKey = syncId ? "OFFLINE_EGG_RECEIPT::" + syncId : null;
+    // The receipt fingerprint leaves out live hens, which come from the ledger and can change between a sync and its replay.
+    const { liveHens: _fromLedger, ...observed } = validation.value;
     const payloadHash = receiptKey ? createHash("sha256")
-      .update(JSON.stringify([batchId, date.toISOString(), validation.value])).digest("hex") : null;
+      .update(JSON.stringify([batchId, date.toISOString(), observed])).digest("hex") : null;
+    const legacyHash = receiptKey && asTyped.valid ? createHash("sha256")
+      .update(JSON.stringify([batchId, date.toISOString(), asTyped.value])).digest("hex") : null;
     const saved = await prisma.$transaction(async (tx) => {
       if (receiptKey) {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${receiptKey}, 0))::text`;
         const receipt = await tx.setting.findUnique({ where: { farmId_key: { farmId: currentFarmId(), key: receiptKey } } });
         if (receipt) {
-          if (receipt.value !== payloadHash) throw new Error("OFFLINE_EGG_CONFLICT: This entry already synced with different details.");
+          if (receipt.value !== payloadHash && receipt.value !== legacyHash) throw new Error("OFFLINE_EGG_CONFLICT: This entry already synced with different details.");
           return { id: syncId };
         }
       }
       await lockFlockOperations(tx, [batchId]);
+      // Read again under the flock lock, so a loss saved a moment ago is counted.
+      const lockedHens = ledgerHensOnDate(await loadFlockLedger(tx, batchId, date), input.date);
+      if (!lockedHens.ok) throw new Error("LIVE_HENS_UNKNOWN: " + lockedHens.error);
+      const liveHens = lockedHens.live;
 
       const [currentBatch, currentStageEvent, nextStageEvent, currentStageEventCount] = await Promise.all([
         tx.batch.findFirst({
@@ -308,7 +324,7 @@ export async function POST(request: Request) {
     return NextResponse.json(saved, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save egg collection.";
-    const conflict = message.startsWith("EGG_STOCK_CORRECTION_BLOCKED") || message.startsWith("LAYER_STAGE_CONFLICT") || message.startsWith("OFFLINE_EGG_CONFLICT:");
-    return NextResponse.json({ error: message.replace(/^OFFLINE_EGG_CONFLICT: /, "") }, { status: conflict ? 409 : 400 });
+    const conflict = message.startsWith("EGG_STOCK_CORRECTION_BLOCKED") || message.startsWith("LAYER_STAGE_CONFLICT") || message.startsWith("OFFLINE_EGG_CONFLICT:") || message.startsWith("LIVE_HENS_UNKNOWN:");
+    return NextResponse.json({ error: message.replace(/^(OFFLINE_EGG_CONFLICT|LIVE_HENS_UNKNOWN): /, "") }, { status: conflict ? 409 : 400 });
   }
 }

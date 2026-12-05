@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { VisionDailyReport } from "@/components/vision-daily-report";
 import { VisionAlerts } from "@/components/vision-alerts";
 import { VisionPeople } from "@/components/vision-people";
@@ -80,7 +81,7 @@ export function VisionIntelligence({ cameras, onVisionPage = false }: { cameras:
 
   const tabs = [["report", "Report"], ["alerts", "Alerts and daily email"], ["people", "People"], ["counter", "Bird counter"], ["accuracy", "Accuracy"]] as const;
   return <div className="vision-intel">
-    <div className="ds-tabs" role="tablist" aria-label="Farm Vision reports and settings">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="ds-tab" aria-selected={tab === id} aria-controls={"vision-intel-" + id} onClick={() => setTab(id)}>{label}</button>)}</div>
+    <div className="ds-tabs" role="tablist" aria-label="Farm Vision reports and settings" onKeyDown={tabListKeys}>{tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="ds-tab" aria-selected={tab === id} aria-controls={"vision-intel-" + id} onClick={() => setTab(id)}>{label}</button>)}</div>
     <div role="tabpanel" id="vision-intel-alerts" hidden={tab !== "alerts"} className="vision-intel-panel"><VisionAlerts /><VisionDailyReport /></div>
     <div role="tabpanel" id="vision-intel-people" hidden={tab !== "people"} className="vision-intel-panel"><VisionPeople /></div>
     <div role="tabpanel" id="vision-intel-counter" hidden={tab !== "counter"} className="vision-intel-panel"><VisionDetector /></div>
@@ -124,8 +125,8 @@ export function VisionIntelligence({ cameras, onVisionPage = false }: { cameras:
       <section className="card"><h3>Birds and records</h3>
         <p>{report.population.liveRecorded != null ? `Live birds in your records: ${report.population.liveRecorded.toLocaleString()}.` : "No live count from your records for this scope."} {report.population.mostVisible != null ? `Most birds seen in one picture: about ${report.population.mostVisible}.` : ""}</p>
         <p className="muted">{report.population.note}</p>
-        {report.flocks.length > 0 && <div className="table-scroll"><table className="data-table"><thead><tr><th>Flock</th><th>Age</th><th>Placed</th><th>Live (records)</th><th>Deaths in period</th><th>Feed in period</th>{report.flocks.some(f => f.eggsInPeriod != null) && <th>Eggs (floor)</th>}</tr></thead>
-          <tbody>{report.flocks.map(f => <tr key={f.id}><td>{f.name} ({f.kind})</td><td>{f.ageDays} days</td><td>{f.placed.toLocaleString()}</td><td>{f.liveRecorded?.toLocaleString() ?? "—"}</td><td>{f.deathsInPeriod}</td><td>{f.feedKgInPeriod} kg</td>{report.flocks.some(x => x.eggsInPeriod != null) && <td>{f.eggsInPeriod != null ? `${f.eggsInPeriod} (${f.floorEggsInPeriod})` : "—"}</td>}</tr>)}</tbody></table></div>}
+        {report.flocks.length > 0 && <div className="ds-table-wrap"><table className="ds-table"><thead><tr><th scope="col">Flock</th><th scope="col" className="num">Age</th><th scope="col" className="num">Placed</th><th scope="col" className="num">Live (records)</th><th scope="col" className="num">Deaths in period</th><th scope="col" className="num">Feed in period</th>{report.flocks.some(f => f.eggsInPeriod != null) && <th scope="col" className="num">Eggs (floor)</th>}</tr></thead>
+          <tbody>{report.flocks.map(f => <tr key={f.id}><th scope="row">{f.name} ({f.kind})</th><td className="num">{f.ageDays} days</td><td className="num">{f.placed.toLocaleString()}</td><td className="num">{f.liveRecorded?.toLocaleString() ?? "—"}</td><td className="num">{f.deathsInPeriod}</td><td className="num">{f.feedKgInPeriod} kg</td>{report.flocks.some(x => x.eggsInPeriod != null) && <td className="num">{f.eggsInPeriod != null ? `${f.eggsInPeriod} (${f.floorEggsInPeriod})` : "—"}</td>}</tr>)}</tbody></table></div>}
       </section>
 
       {report.eggs && <section className="card"><h3>Eggs (layers)</h3>

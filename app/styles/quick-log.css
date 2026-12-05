@@ -1,0 +1,67 @@
+/* Record activity and Quick log (Flockence 2.0): entry point, activity list and forms. Theme tokens only. */
+/* The Record activity button is part of the navigation (components/nav.tsx), never floating over a page. */
+.record-activity-trigger { font: inherit; cursor: pointer; }
+.record-activity-trigger:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+/* .nav-command-trigger button (the Search box style) is more specific; the second class wins it back. */
+.nav-command-trigger .record-activity-sidebar, .record-activity-sidebar {
+  width: 100%; margin-top: var(--space-2); display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--ds-accent); border-radius: var(--ds-control-radius);
+  background: var(--ds-accent); color: var(--ds-on-accent); font-size: var(--text-sm); font-weight: var(--weight-semibold);
+}
+.nav-command-trigger .record-activity-sidebar:hover, .record-activity-sidebar:hover { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); }
+.record-activity-sidebar svg { width: 16px; height: 16px; }
+/* In the phone's bottom bar it is one item among the others, with its icon in a filled circle. */
+/* 12px + 4px padding each side = the 20px of the other icons, so every label sits on one line. */
+.bottom-nav .record-activity-bar svg { box-sizing: content-box; width: 12px; height: 12px; padding: 4px; border-radius: var(--radius-pill); background: var(--ds-accent); color: var(--ds-on-accent); }
+.bottom-nav .record-activity-bar { color: var(--ds-text); }
+
+.quicklog-panel {
+  width: min(680px, calc(100vw - 24px)); max-height: min(80dvh, 760px); overflow: hidden auto;
+  display: grid; gap: var(--space-3); padding: var(--space-5);
+  background: var(--ds-surface-raised); color: var(--ds-text);
+  border: 1px solid var(--ds-border); border-radius: var(--radius-xl); box-shadow: var(--elev-4);
+}
+.quicklog-panel h2 { margin: 0; }
+.quicklog-note { display: grid; gap: var(--space-1); font-weight: var(--weight-semibold); }
+.quicklog-note textarea { width: 100%; font: inherit; font-weight: var(--weight-regular); resize: vertical; }
+.quicklog-ai { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--ds-text-2); }
+.quicklog-listening { border-color: var(--ds-danger); color: var(--ds-danger); }
+.quicklog-results { display: grid; gap: var(--space-3); }
+
+.quicklog-card { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius, var(--radius-lg)); background: var(--ds-surface); }
+.quicklog-card header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.quicklog-card.quicklog-saved { border-color: var(--ds-success); background: var(--ds-success-soft); }
+.quicklog-card.quicklog-skipped { opacity: .65; }
+.quicklog-quote { margin: 0; font-size: var(--text-sm); color: var(--ds-text-2); font-style: italic; }
+.quicklog-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2) var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.quicklog-fields label { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--ds-text-2); }
+.quicklog-fields .quicklog-hint { grid-column: 1 / -1; }
+.quicklog-hint { margin: 0; font-size: var(--text-sm); color: var(--ds-text-3); }
+.quicklog-missing { margin: 0; font-size: var(--text-sm); color: var(--ds-warning); font-weight: var(--weight-semibold); }
+.quicklog-error { margin: 0; font-size: var(--text-sm); color: var(--ds-danger); }
+p.quicklog-saved { margin: 0; font-size: var(--text-sm); color: var(--ds-success); font-weight: var(--weight-semibold); }
+.quicklog-unread { padding: var(--space-3); border-radius: var(--radius-md); background: var(--ds-warning-soft); font-size: var(--text-sm); }
+.quicklog-unread ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+
+.quicklog-body { display: grid; gap: var(--space-3); }
+.quicklog-body > p.muted { margin: 0; }
+.record-activity-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.record-activity-group h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--ds-text-2); text-transform: none; }
+.record-activity-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.record-activity-item {
+  width: 100%; min-height: var(--control-h-touch, 44px); display: flex; justify-content: space-between; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--radius-md);
+  background: var(--ds-surface); color: var(--ds-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.record-activity-item:hover { border-color: var(--ds-accent); }
+.record-activity-item:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.record-activity-item small { flex: none; font-size: var(--text-xs, 12px); color: var(--ds-text-3); }
+.record-activity-form { display: grid; gap: var(--space-3); }
+.record-activity-back { justify-self: start; }
+.record-activity-known { display: grid; gap: var(--space-1); }
+.record-activity-effect { margin: 0; font-size: var(--text-sm); color: var(--ds-text); font-weight: var(--weight-semibold); }
+
+@media (max-width: 760px) {
+  .quicklog-panel { padding: var(--space-4); max-height: 86dvh; }
+}
+@media print { .record-activity-trigger { display: none; } }

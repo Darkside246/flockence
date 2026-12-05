@@ -32,7 +32,7 @@ export function DashboardHero({ chips, actions }: { chips: HeroChip[]; actions: 
       <div className="cx-hero-kicker"><CxIcon name="leaf" size={14} /> Intelligent Poultry Management</div>
       <h1 id="cx-hero-title" className="cx-hero-title">{poultry ? "Farm overview" : <>Every flock. <em>Every decision.</em> Connected.</>}</h1>
       <p className="cx-hero-sub">{greeting ? `${greeting}${first ? `, ${first}` : ""}.` : "Welcome back."}{today ? ` ${today}.` : ""}{!poultry && " One place for flock health, daily work and the money behind every bird."}</p>
-      <div className="cx-hero-actions" role="group" aria-label="Quick actions">
+      <div className="cx-hero-actions" role="group" aria-label="Quick actions" data-count={actions.length}>
         {actions.map(([icon, label, hint, href]) => <Link key={label} href={href} className="cx-action" title={hint}><span className="cx-action-icon"><CxIcon name={icon} size={16} /></span><span>{label}</span></Link>)}
       </div>
     </div>

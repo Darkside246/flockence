@@ -8,12 +8,13 @@ import { DashboardGrid } from "@/components/studio/dashboard-view";
 import { DemoBanner } from "@/components/studio/page-parts";
 import { ExportMenu } from "@/components/studio/export-menu";
 import { topics } from "@/lib/studio-templates";
+import { StudioPageState } from "@/components/studio/page-state";
 
 export default function TopicPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { meta } = useStudio();
   const topic = useMemo(() => topics().find((t) => t.id === id), [id]);
-  if (!topic) return <div className="st-empty"><strong>Unknown page</strong><Link className="st-btn" href="/studio">Back to the overview</Link></div>;
+  if (!topic) return <StudioPageState title="This Studio page does not exist">There is no topic page with this address. Use the menu or search to find what you need.</StudioPageState>;
   return <>
     <header className="st-page-head">
       <div><h1>{topic.title}</h1><p>{topic.intro}</p>

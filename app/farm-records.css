@@ -100,6 +100,15 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .insight-alerts strong { color: inherit; }
 
 /* Daily flock check: two tick boxes that belong together (panting, wing spreading) sit side by side in one cell. */
+/* Daily flock check in the directive §41 sections: one fieldset per job, then the save row. */
+.check-form { gap: var(--space-4); }
+.check-section { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
+.check-section > legend { padding: 0 var(--space-1); font-size: var(--text-base, 15px); font-weight: 700; }
+.check-section-hint { margin: 0; font-size: var(--text-sm, 13px); }
+.check-context { margin: 0; }
+.check-submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.check-submit > p { margin: 0; flex: 1 1 260px; font-size: var(--text-sm, 13px); }
+@media (max-width: 560px) { .check-section { padding: var(--space-2) var(--space-3) var(--space-3); } .check-submit > .button { width: 100%; } }
 .check-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .check-pair > legend { width: 100%; padding: 0; margin: 0 0 7px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
 .check-pair > label { display: flex; align-items: center; gap: 10px; min-height: 42px; margin: 0; white-space: nowrap; }
@@ -123,6 +132,11 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .supplier-picker { position: relative; display: grid; gap: 6px; }
 .supplier-picker > label { margin: 0; }
+/* In a form grid the picker shares the label, box and hint rows like any field, so its box lines up with the box
+   beside it (phase 13 review: Feed dealer and Paid to sat lower and taller). */
+:is(.grid2, .ds-form-grid) > .supplier-picker { grid-template-rows: subgrid; row-gap: 6px; align-content: stretch; }
+:is(.grid2, .ds-form-grid) > .supplier-picker > input { align-self: start; }
+.supplier-picker-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .supplier-options { position: absolute; z-index: 40; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 280px; overflow-y: auto; border-radius: 10px; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); box-shadow: var(--shadow-elevated); }
 .supplier-options button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 40px; padding: 6px 10px; text-align: left; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; cursor: pointer; }
 .supplier-options button:hover, .supplier-options button:focus-visible { background: var(--accent-soft); }
@@ -136,3 +150,13 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .toolbar-row > label { flex: 1 1 200px; }
 .quick-amounts { display: flex; flex-wrap: wrap; gap: 8px; }
 .dash-choices { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* Heat-stress guidance for open-sided houses (D-15). The level is in the heading text, not only the colour. */
+.heat-guidance { margin: var(--space-2, 8px) 0; padding: var(--space-3, 12px); border: 1px solid var(--ds-border); border-inline-start: 4px solid var(--ds-info); border-radius: var(--ds-card-radius, 10px); background: var(--ds-surface); }
+.heat-guidance h4 { margin: 0 0 4px; font-size: var(--text-md, 1rem); }
+.heat-guidance ul { margin: 4px 0; padding-inline-start: 1.2em; }
+.heat-guidance details { margin: 6px 0; }
+.heat-guidance summary { cursor: pointer; font-weight: 600; }
+.heat-guidance.heat-act { border-inline-start-color: var(--ds-danger); background: var(--ds-danger-soft); }
+.heat-guidance.heat-watch { border-inline-start-color: var(--ds-warning); background: var(--ds-warning-soft); }
+.heat-guidance.heat-ok { border-inline-start-color: var(--ds-success); }

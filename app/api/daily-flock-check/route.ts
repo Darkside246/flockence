@@ -169,9 +169,10 @@ export async function POST(request: Request) {
           }
           return receipt;
         }
-        if (await tx.dailyFlockCheck.findUnique({ where: { batchId_date: { batchId, date } } })
-          || await tx.feedUsage.findFirst({ where: { batchId, date }, select: { id: true } })) {
-          throw new Error("OFFLINE_FEED_CONFLICT: This flock already has a daily check or feed record for that date. Review the records online.");
+        // Feed recorded elsewhere that day is no conflict: the check adds its own record (D-18). A daily check already
+        // saved for that date is, because the queued entry would replace it.
+        if (await tx.dailyFlockCheck.findUnique({ where: { batchId_date: { batchId, date } } })) {
+          throw new Error("OFFLINE_FEED_CONFLICT: This flock already has a daily check for that date. Review the records online.");
         }
       }
 
@@ -265,9 +266,11 @@ export async function POST(request: Request) {
       if (feedKg != null && latestFeedPurchase && Number(latestFeedPurchase.bagSizeKg) > 0) {
         const costPerKg = latestFeedPurchase.unitCostMinor / Number(latestFeedPurchase.bagSizeKg);
         const values = {quantityKg:feedKg,costMinor:Math.round(feedKg * costPerKg),feedType:latestFeedPurchase.feedType,leftoverKg,spillageKg,returnedKg,feedProductId:feedProductId ?? latestFeedPurchase.feedProductId ?? null,enteredQuantity:feedEntry?.enteredQuantity ?? null,enteredUnit:feedEntry?.enteredUnit ?? null};
-        const existingFeed = await tx.feedUsage.findFirst({ where: { batchId, date, feedType: latestFeedPurchase.feedType } });
-        if (existingFeed) await tx.feedUsage.update({ where: { id: existingFeed.id }, data: { ...values, note: "Updated from daily flock check." } });
-        else await tx.feedUsage.create({ data: { batchId, date, ...values, note: "Created from daily flock check." } });
+        // Owner decision D-18 (KI-16): the daily check adds its own feed record and never overwrites feed recorded
+        // elsewhere (Feed used, Record activity, Quick log). A resend of the same check is recognised by its key.
+        const feedId = submissionId ? "daily-feed:" + submissionId : syncId ? "daily-feed:" + syncId : undefined;
+        const already = feedId ? await tx.feedUsage.findUnique({ where: { id: feedId }, select: { id: true } }) : null;
+        if (!already) await tx.feedUsage.create({ data: { ...(feedId ? { id: feedId } : {}), batchId, date, ...values, note: "From the daily flock check." } });
       }
 
       if (temperatureC != null || humidityPercent != null || ammoniaPpm != null || input.litterCondition || input.pantingObserved || input.wingSpreadingObserved) {

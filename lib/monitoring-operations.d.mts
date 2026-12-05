@@ -1,0 +1,12 @@
+export type MonitoringOperation = { key: string; label: string; href: string };
+export const MONITORING_OPERATIONS: MonitoringOperation[];
+export const CAMERA_TABS: Array<"live" | "stills" | "recordings" | "vision">;
+export function cameraTabForLocation(search: string | null | undefined, hash: string | null | undefined): "live" | "stills" | "recordings" | "vision" | null;
+export const STALE_AFTER_MS: number;
+export type GatewayConnection = { state: "waiting" | "reporting" | "stale"; label: string; observedAt: string | null };
+export function gatewayConnection(observedAt: string | null | undefined, now: number): GatewayConnection;
+export const SENSOR_KINDS: string[];
+export const SMART_DEVICE_KINDS: string[];
+export type ReadingRow<D> = { key: string; gateway: string; connection: GatewayConnection; device: D };
+export function splitReadings<D extends { id: string; kind: string }>(links: Array<{ id: string; name: string; observedAt: string | null; devices: D[] }> | null | undefined, now: number): { sensors: ReadingRow<D>[]; smartDevices: ReadingRow<D>[] };
+export function readingAge(readAt: string | null | undefined, now: number): string | null;

@@ -1,4 +1,5 @@
 "use client";
+import { Unit } from "@/components/ds";
 
 import { FormEvent, useEffect, useState } from "react";
 import { OriyaConnection } from "@/components/oriya-connection";
@@ -17,20 +18,11 @@ import { useSession } from "@/components/auth-gate";
 import { farmRoleLabels, type FarmRole } from "@/lib/farm-roles";
 import { useTheme } from "@/components/theme-provider";
 import { themes } from "@/lib/theme-registry";
+import { SETTINGS_SECTIONS, visibleSettingsGroups, visibleSettingsSections, type SettingsSection } from "@/lib/settings-workspace.mjs";
 
-const sections = [
-  ["account", "Account & security"],
-  ["farm", "Farm profile"],
-  ["operations", "Farm operations"],
-  ["team", "Team & permissions"],
-  ["devices", "Devices & plan"],
-  ["cameras", "Camera connections"],
-  ["email", "Email"],
-  ["appearance", "Appearance"],
-  ["storage", "Storage & sync"],
-] as const;
-
-type Section = typeof sections[number][0];
+// Directive §49: the sections and their panels live in lib/settings-workspace.mjs, with the access rule unchanged.
+const sections = SETTINGS_SECTIONS;
+type Section = SettingsSection;
 const defaults = {
   default_feed_bag_price: "56", default_chick_cost: "2.90", default_slaughter_cost: "2.00",
   weather_location_name: "", weather_latitude: "", weather_longitude: "",
@@ -55,7 +47,8 @@ export default function SettingsPage() {
   const user = useSession();
   // Farm-wide settings are the owner's only (lib/farm-roles.ts). Others see their own account, appearance, team and storage.
   const editable = user?.role === "OWNER";
-  const visibleSections = sections.filter(([key]) => editable || ["account", "appearance", "team", "storage"].includes(key));
+  const visibleSections = visibleSettingsSections(user?.role);
+  const groups = visibleSettingsGroups(user?.role);
   const [chosen, setSection] = useState<Section>("account");
   const section: Section = visibleSections.some(([key]) => key === chosen) ? chosen : "account";
   const [farm, setFarm] = useState<{ name: string; currency: string } | null>(null);
@@ -127,8 +120,11 @@ export default function SettingsPage() {
     <main id="main" tabIndex={-1} className="main">
       <div className="settings-layout">
       <nav aria-label="Settings categories" className="settings-nav">
-        {visibleSections.map(([key, label]) => <a key={key} href={"#" + key}
-          onClick={() => { setSection(key); setNotice(null); }} aria-current={section === key ? "location" : undefined}>{label}</a>)}
+        {groups.map((group) => <div key={group.key} className="settings-nav-group" role="group" aria-labelledby={"settings-group-" + group.key}>
+          <span className="settings-nav-heading" id={"settings-group-" + group.key}>{group.label}</span>
+          {group.sections.map(([key, label]) => <a key={key} href={"#" + key}
+            onClick={() => { setSection(key); setNotice(null); }} aria-current={section === key ? "location" : undefined}>{label}</a>)}
+        </div>)}
       </nav>
       <div className="settings-content">
 
@@ -137,7 +133,7 @@ export default function SettingsPage() {
         <h2>Account &amp; security</h2>
         {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}
         <Link href="/account" className="button">Account and active sessions</Link>
-        {user?.role === "OWNER" && <p><Link href="/reports" className="action">Farm data exports</Link></p>}
+        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Farm data exports</Link></div>}
       </section>}
 
       {section === "farm" && <>
@@ -153,8 +149,8 @@ export default function SettingsPage() {
             onChange={(latitude, longitude, name) => { update("weather_latitude", latitude); update("weather_longitude", longitude); if (name && !preferences.weather_location_name) update("weather_location_name", name); }} />
           <fieldset className="farm-map-fields" disabled={!editable || saving || !loaded}>
             <label>Location name<input value={preferences.weather_location_name} maxLength={120} placeholder="For example Holetown, St James" onChange={(e) => update("weather_location_name", e.target.value)} /></label>
-            <label>Latitude<input type="number" min="-90" max="90" step="any" value={preferences.weather_latitude} onChange={(e) => update("weather_latitude", e.target.value)} /></label>
-            <label>Longitude<input type="number" min="-180" max="180" step="any" value={preferences.weather_longitude} onChange={(e) => update("weather_longitude", e.target.value)} /></label>
+            <label>Latitude<Unit unit="°"><input type="number" min="-90" max="90" step="any" value={preferences.weather_latitude} onChange={(e) => update("weather_latitude", e.target.value)} /></Unit></label>
+            <label>Longitude<Unit unit="°"><input type="number" min="-180" max="180" step="any" value={preferences.weather_longitude} onChange={(e) => update("weather_longitude", e.target.value)} /></Unit></label>
           </fieldset>
           {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save location"}</button>}
         </form>
@@ -169,7 +165,7 @@ export default function SettingsPage() {
           </label>)}
         </fieldset>
         {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save operating costs"}</button>}
-        <p><Link className="action" href="/housing">Houses and pens</Link></p>
+        <div className="ds-actions"><Link href="/housing" className="button">Houses and pens</Link></div>
       </form>
       <form className="section card form" onSubmit={(event) => save(event, ["default_bag_kg", "feed_record_method", "feed_low_days", "default_breed"])}>
         <h2>Feed defaults</h2>
@@ -218,6 +214,7 @@ export default function SettingsPage() {
             <span className="theme-name">{entry.name}</span><span className="theme-desc">{entry.description}</span>
             {entry.premium && <span className="theme-tier">{freeAppearance ? "Upgrade required" : "Premium"}</span>}
           </button>)}</div>
+          <div className="ds-actions"><Link href="/design-system" className="button">See every page part in this theme</Link></div>
         </section>
         <section className="section card">
           <h2>Display preferences</h2>
@@ -236,7 +233,7 @@ export default function SettingsPage() {
         <h2>Storage &amp; sync</h2>
         <p>Prepare this device while signed in to record mortality later without a connection.</p>
         <a href="/offline.html" className="button">Open offline mortality workspace</a>
-        {user?.role === "OWNER" && <p><Link href="/reports" className="action">Export farm records</Link></p>}
+        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Export farm records</Link></div>}
       </section>}
 
       {notice && <div className="notice" role={notice.error ? "alert" : "status"}>

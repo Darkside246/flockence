@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 // Stylesheet order (2026 redesign): font, design tokens, base elements, components, shell,
 // page sheets, then the theme layers (Crystal skin, per-theme palettes, photography, Poultry
 // Farm brand palette). See docs/REDESIGN_WIREFRAMES.md, "Design-system plan".
+import { OfflineNotice } from "@/components/offline-notice";
 import "@fontsource-variable/manrope";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -16,6 +17,7 @@ import "./poultry-refinement.css";
 import "./farm-records.css";
 import "./styles/dashboard.css";
 import "./styles/vision-layout.css";
+import "./styles/quick-log.css";
 import { PwaRegister } from "@/components/pwa-register";
 import { AuthGate } from "@/components/auth-gate";
 import { BannerPhoto } from "@/components/banner-photo";
@@ -37,7 +39,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#F5F6F1",
   width: "device-width",
-  initialScale: 1
+  initialScale: 1,
+  // The phone keyboard shrinks the page instead of covering it, so a dialog's Save button stays reachable (§55).
+  interactiveWidget: "resizes-content"
 };
 
 // Restore only visual preferences while the authenticated account loads.
@@ -52,5 +56,5 @@ const appearanceBootstrap = `try {
 } catch {}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-theme={DEFAULT_THEME} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} /></head><body><a className="skip-link" href="#main">Skip to content</a><PwaRegister /><BannerPhoto /><AuthGate>{children}</AuthGate></body></html>;
+  return <html lang="en" data-theme={DEFAULT_THEME} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} /></head><body><a className="skip-link" href="#main">Skip to content</a><OfflineNotice /><PwaRegister /><BannerPhoto /><AuthGate>{children}</AuthGate></body></html>;
 }

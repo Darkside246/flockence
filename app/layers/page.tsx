@@ -1,8 +1,12 @@
 "use client";
+import { Unit } from "@/components/ds";
+import { formatDate } from "@/lib/ds-format.mjs";
 import { compareToBaseline } from "@/lib/farm-engine.mjs";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
+import { LayerOpsNav } from "@/components/layer-ops-nav";
 import { calculateHenDayProduction, calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 
 type Batch = {
@@ -16,6 +20,7 @@ type Batch = {
   initialChicks: number;
   status: string;
   birdCounts?: { liveCount: number; date: string }[];
+  liveBirdCount?: number | null;
   mortalityEvents?: { quantity: number }[];
 };
 type Grade = "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE" | "JUMBO" | "UNGRADED";
@@ -67,6 +72,8 @@ function isLayer(batch: Batch) {
   return batch.productionType === "LAYER" || String(batch.species || "").toUpperCase() === "LAYER";
 }
 function liveHens(batch: Batch) {
+  // The flock ledger's count from /api/batches (Phase 2a); the latest bird count row only when it is not there.
+  if (batch.liveBirdCount != null) return Math.max(0, number(batch.liveBirdCount));
   if (batch.birdCounts?.[0]) return Math.max(0, number(batch.birdCounts[0].liveCount));
   const losses = (batch.mortalityEvents || []).reduce((sum, row) => sum + number(row.quantity), 0);
   return Math.max(0, number(batch.initialChicks) - losses);
@@ -95,7 +102,10 @@ export default function LayersPage() {
   const [collections, setCollections] = useState<EggCollection[]>([]);
   const [batchId, setBatchId] = useState("");
   const [date, setDate] = useState(localToday());
+  // Live hens come from the flock ledger for the collection date and are shown, not typed (D-17). The server works
+  // them out again when saving; this is only what the farmer sees.
   const [liveHensOnDate, setLiveHensOnDate] = useState("");
+  const [hensNote, setHensNote] = useState("");
   const [saleableEggs, setSaleableEggs] = useState("0");
   const [dirtyEggs, setDirtyEggs] = useState("0");
   const [crackedEggs, setCrackedEggs] = useState("0");
@@ -156,7 +166,6 @@ export default function LayersPage() {
     }
 
     if (selectedCollection) {
-      setLiveHensOnDate(String(selectedCollection.liveHens ?? ""));
       setSaleableEggs(String(selectedCollection.saleableEggs));
       setDirtyEggs(String(selectedCollection.dirtyEggs));
       setCrackedEggs(String(selectedCollection.crackedEggs));
@@ -176,17 +185,26 @@ export default function LayersPage() {
       return;
     }
 
-    const batch = layerBatches.find((row) => row.id === batchId);
-    setLiveHensOnDate("");
-    if (batch) {
-      fetch("/api/flock-ledger?" + new URLSearchParams({ batchId, date }), { cache: "no-store" })
-        .then((r) => r.json()).then((d) => { if (d?.ok && Number.isSafeInteger(d.live)) setLiveHensOnDate((current) => current === "" ? String(d.live) : current); })
-        .catch(() => { if (date === localToday()) setLiveHensOnDate(String(liveHens(batch))); });
-    }
     setSaleableEggs("0"); setDirtyEggs("0"); setCrackedEggs("0");
     setFloorEggs("0"); setRejectedEggs("0"); setBrokenEggs("0"); setHouseholdEggs("0"); setHatchingEggs("0"); setAverageEggWeightG(""); setNotes("");
     setGrades({ SMALL: "0", MEDIUM: "0", LARGE: "0", EXTRA_LARGE: "0", JUMBO: "0", UNGRADED: "0" });
   }, [batchId, date, selectedCollection?.id, selectedCollection?.updatedAt, collections.length, batches.length]);
+
+  // The flock's live hens on the collection date, from the flock ledger (the same figure as the Flocks page).
+  useEffect(() => {
+    setLiveHensOnDate(""); setHensNote("");
+    if (!batchId || !date) return;
+    const controller = new AbortController();
+    setHensNote("Working out the live hens from the flock's records…");
+    fetch("/api/flock-ledger?" + new URLSearchParams({ batchId, date }), { cache: "no-store", signal: controller.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && Number.isSafeInteger(d.live)) { setLiveHensOnDate(String(d.live)); setHensNote(""); }
+        else setHensNote(d?.error ? `Not known: ${d.error} Correct the flock's records before recording eggs.` : "Not known: the flock's bird numbers do not add up on this date. Correct the flock's records before recording eggs.");
+      })
+      .catch(() => { if (!controller.signal.aborted) setHensNote("Could not read the flock's records just now. Flockence works out the live hens when you save."); });
+    return () => controller.abort();
+  }, [batchId, date, selectedCollection?.updatedAt, batches.length]);
 
   useEffect(() => {
     if (!selectedBatch) { setStageHistory([]); return; }
@@ -257,7 +275,6 @@ export default function LayersPage() {
   function selectLayerBatch(nextId: string) {
     setBatchId(nextId);
     const batch = layerBatches.find((row) => row.id === nextId);
-    setLiveHensOnDate(date === localToday() && batch ? String(liveHens(batch)) : "");
     const options = batch?.layerStage
       ? (allowedLayerTransitions[batch.layerStage] || [])
       : ["CHICK", "GROWER", "PULLET", "PRE_LAY", "LAYING", "MOLT", "SPENT", "CLOSED"];
@@ -318,10 +335,6 @@ export default function LayersPage() {
       setError("Egg counts and grades must be non-negative whole numbers.");
       return;
     }
-    if (!/^\d+$/.test(liveHensOnDate) || !Number.isSafeInteger(number(liveHensOnDate)) || number(liveHensOnDate) < 1) {
-      setError("Enter the live hen count for this collection date as a positive whole number.");
-      return;
-    }
     if (gradeTotal !== number(saleableEggs)) {
       setError("Graded quantities must match saleable eggs. Use Ungraded for eggs that have not been sized yet.");
       return;
@@ -332,7 +345,7 @@ export default function LayersPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          batchId, date, liveHens: number(liveHensOnDate), totalEggs: currentTotal,
+          batchId, date, totalEggs: currentTotal,
           saleableEggs: number(saleableEggs), dirtyEggs: number(dirtyEggs),
           crackedEggs: number(crackedEggs), floorEggs: number(floorEggs),
           rejectedEggs: number(rejectedEggs),
@@ -354,9 +367,10 @@ export default function LayersPage() {
   }
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Egg production</h1><p>Daily collection, grading and traceable egg stock. Record each flock once; reconciled grades become traceable inventory automatically.</p></div><div className="ds-actions"><a className="button" href="/batches">Manage flocks</a><a className="button button-primary" href="/inventory">View egg inventory</a></div></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Egg production</h1><p>Daily collection, grading and traceable egg stock. Record each flock once; reconciled grades become traceable inventory automatically.</p></div><PageActions path="/layers" /></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
+      <LayerOpsNav/>
 
       {error && <section className="section card" role="alert"><strong>Could not complete that action</strong><p>{error}</p></section>}
       {message && <section className="section card" role="status"><strong>{message}</strong><p>Product cost basis is not automatically estimated. Configure prices and complete layer feed/overhead allocation before using margin reports.</p></section>}
@@ -371,7 +385,7 @@ export default function LayersPage() {
       </section>
 
       <div className="layers-layout">
-      <section className="card layers-capture">
+      <section className="card layers-capture" id="collection">
         <div className="section-head"><div><div className="hero-kicker">Fast capture</div><h3>{selectedCollection ? "Edit daily collection" : "Record a flock collection"}</h3><p>Enter the egg outcomes, then split saleable eggs by size. A saved flock/date opens with its recorded values so you can make a controlled correction.</p></div><span className="badge">ONE ENTRY</span></div>
         {loading ? <div className="empty">Loading layer flocks and collections…</div> : layerBatches.length === 0 ? <div className="empty"><strong>No layer flocks yet</strong><span>Create a flock and set its production type to Layer. Broiler flocks stay in the meat-production workflow.</span><p><a href="/batches" className="button button-primary">Create a layer flock</a></p></div> : <div className="form">
           <div className="form layers-stage">
@@ -405,26 +419,31 @@ export default function LayersPage() {
           <form className="form layers-collection" onSubmit={submit}>
           <div className="grid2">
             <label>Collection date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required/></label>
-            <label>Live hens on this date<input type="number" min="1" step="1" value={liveHensOnDate} onChange={(event) => setLiveHensOnDate(event.target.value)} required/><span className="muted">Worked out from the flock's records for this date (birds placed and added, less deaths, culls and birds sent). Change it only if you counted the hens.</span></label>
+            <div className="egg-live-hens" role="group" aria-labelledby="egg-live-hens-label">
+              <span id="egg-live-hens-label" className="egg-live-hens-label">Live hens on this date</span>
+              <output aria-live="polite">{liveHensOnDate ? Number(liveHensOnDate).toLocaleString() : "—"}</output>
+              <span className="muted">{hensNote || "From the flock's records: hens placed and added, less deaths, culls and birds sent. Counted a different number? Record the difference as a loss or bird count on the Flocks page, and this updates everywhere."}</span>
+              {selectedCollection && liveHensOnDate && selectedCollection.liveHens != null && selectedCollection.liveHens !== Number(liveHensOnDate) && <span className="muted">This collection was saved with {selectedCollection.liveHens.toLocaleString()} hens. Saving it again uses {Number(liveHensOnDate).toLocaleString()}.</span>}
+            </div>
           </div>
-          <div className="section-head"><div><h3>Egg outcome</h3><p>Use exclusive categories so every egg is counted once.</p></div><strong>{currentTotal.toLocaleString()} total eggs</strong></div>
+          <div className="section-head"><div><h3>Egg collection</h3><p>Use exclusive categories so every egg is counted once.</p></div><strong>{currentTotal.toLocaleString()} total eggs</strong></div>
           <div className="ds-form-grid layers-counts">
             <label>Saleable eggs<input type="number" min="0" step="1" value={saleableEggs} onChange={(event) => updateSaleable(event.target.value)}/></label>
             <label>Dirty eggs<input type="number" min="0" step="1" value={dirtyEggs} onChange={(event) => setDirtyEggs(event.target.value)}/></label>
-            <label>Cracked / broken<input type="number" min="0" step="1" value={crackedEggs} onChange={(event) => setCrackedEggs(event.target.value)}/></label>
+            <label>Cracked / broken<Unit unit="eggs"><input type="number" min="0" step="1" value={crackedEggs} onChange={(event) => setCrackedEggs(event.target.value)}/></Unit></label>
             <label>Floor eggs<input type="number" min="0" step="1" value={floorEggs} onChange={(event) => setFloorEggs(event.target.value)}/></label>
           </div>
           <div className="ds-form-grid layers-counts">
             <label>Broken eggs<input type="number" min="0" step="1" value={brokenEggs} onChange={(event) => setBrokenEggs(event.target.value)}/></label>
             <label>Other rejected eggs<input type="number" min="0" step="1" value={rejectedEggs} onChange={(event) => setRejectedEggs(event.target.value)}/></label>
-            <label>Kept for the house<input type="number" min="0" step="1" value={householdEggs} onChange={(event) => setHouseholdEggs(event.target.value)}/></label>
-            <label>Set for hatching<input type="number" min="0" step="1" value={hatchingEggs} onChange={(event) => setHatchingEggs(event.target.value)}/></label>
+            <label>Kept for the house<Unit unit="eggs"><input type="number" min="0" step="1" value={householdEggs} onChange={(event) => setHouseholdEggs(event.target.value)}/></Unit></label>
+            <label>Set for hatching<Unit unit="eggs"><input type="number" min="0" step="1" value={hatchingEggs} onChange={(event) => setHatchingEggs(event.target.value)}/></Unit></label>
             <label>Average egg weight (g), optional<input type="number" min="0.1" step="0.1" value={averageEggWeightG} onChange={(event) => setAverageEggWeightG(event.target.value)} placeholder="Sample average"/></label>
           </div>
-          <div className="section-head"><div><h3>Saleable egg grades</h3><p>Ungraded is used until eggs are sized. Grade totals must equal saleable eggs.</p></div><strong>{gradeTotal.toLocaleString()} / {number(saleableEggs).toLocaleString()}</strong></div>
+          <div className="section-head"><div><h3>Egg grading</h3><p>Saleable eggs by size. Ungraded is used until eggs are sized. Grade totals must equal saleable eggs.</p></div><strong>{gradeTotal.toLocaleString()} / {number(saleableEggs).toLocaleString()}</strong></div>
           <div className="ds-form-grid layers-counts">
             {gradeOrder.map((grade) => <label key={grade}>{gradeLabels[grade]}
-              <input type="number" min="0" step="1" value={grades[grade]} onChange={(event) => setGrades((current) => ({ ...current, [grade]: event.target.value }))}/>
+              <Unit unit="eggs"><input type="number" min="0" step="1" value={grades[grade]} onChange={(event) => setGrades((current) => ({ ...current, [grade]: event.target.value }))}/></Unit>
             </label>)}
           </div>
           {gradeTotal !== number(saleableEggs) && <p className="notice" role="status">Grade totals are {Math.abs(gradeTotal - number(saleableEggs))} eggs {gradeTotal > number(saleableEggs) ? "over" : "short"}. Correct the grades before saving.</p>}
@@ -450,22 +469,24 @@ export default function LayersPage() {
             </div>;
           })}
         </div>
-        <div className="layer-trend-table">
-          <div className="layer-trend-table-head"><span>Day</span><span>Hen-day</span><span>Saleable</span><span>Coverage</span></div>
-          {trendDays.map((day) => <div className="layer-trend-table-row" key={day.date}>
-            <strong>{day.date}</strong>
-            <span>{day.henDayRate == null ? "—" : day.henDayRate.toFixed(1) + "%"}</span>
-            <span>{day.saleableRate == null ? "—" : day.saleableRate.toFixed(1) + "%"}</span>
-            <span>{day.layingFlocks === 0 ? "No lay flocks" : day.missing > 0 ? `${day.missing} missing` : `${day.layingFlocks}/${day.layingFlocks} flocks`}</span>
-          </div>)}
+        <div className="ds-table-wrap layer-trend-table" role="region" aria-label="Laying rate by day" tabIndex={0}>
+          <table className="ds-table">
+            <thead><tr><th scope="col">Day</th><th scope="col" className="num">Hen-day</th><th scope="col" className="num">Saleable</th><th scope="col">Coverage</th></tr></thead>
+            <tbody>{trendDays.map((day) => <tr key={day.date}>
+              <th scope="row">{formatDate(day.date)}</th>
+              <td className="num">{day.henDayRate == null ? "—" : day.henDayRate.toFixed(1) + "%"}</td>
+              <td className="num">{day.saleableRate == null ? "—" : day.saleableRate.toFixed(1) + "%"}</td>
+              <td>{day.layingFlocks === 0 ? "No lay flocks" : day.missing > 0 ? `${day.missing} missing` : `${day.layingFlocks}/${day.layingFlocks} flocks`}</td>
+            </tr>)}</tbody>
+          </table>
         </div>
         <p className="muted">A dash means no complete denominator or no production record. The app does not replace missing flock counts or collections with estimates.</p>
       </section>
 
       </div>
 
-      <section className="section">
-        <div className="section-head"><div><div className="hero-kicker">Traceable production</div><h3>Recent egg collections</h3><p>Each grade links to an inventory lot. Sales and stock changes remain in the shared inventory ledger.</p></div><span className="badge">{collections.length} RECORDS</span></div>
+      <section className="section" id="history">
+        <div className="section-head"><div><div className="hero-kicker">Traceable production</div><h3>Collection history</h3><p>Each grade links to an inventory lot. Sales and stock changes remain in the shared inventory ledger.</p></div><span className="badge">{collections.length} RECORDS</span></div>
         {loading ? <div className="card empty">Loading collections…</div> : collections.length === 0 ? <div className="card empty"><strong>No egg collections recorded</strong><span>Your first saved collection will appear here.</span></div> : <div className="list">{collections.map((row) => <article className="card" key={row.id}>
           <div className="section-head"><div><strong>{row.batch.name}</strong><p>{new Date(Number(row.date.slice(0,4)), Number(row.date.slice(5,7))-1, Number(row.date.slice(8,10))).toLocaleDateString()} · {number(row.totalEggs).toLocaleString()} eggs · {number(row.liveHens).toLocaleString()} live hens</p></div><span className={row.withdrawalBlocked ? "badge badge-danger" : "badge"}>{row.withdrawalBlocked ? "WITHDRAWAL HOLD · NOT FOR SALE" : number(row.saleableEggs).toLocaleString() + " SALEABLE"}</span></div>
           <div className="stats">

@@ -3,6 +3,7 @@ import { currentFarmId } from "@/lib/operations";
 import { loadFlockLedger } from "@/lib/flock-ledger";
 import { rebuildAnalysisArea } from "@/lib/analytics";
 import { allocateShared, compareWithPast, costPerKg, earlyWarnings, epef, splitCostTransfers } from "@/lib/economics-rules.mjs";
+import { livabilityPercent } from "@/lib/flock-math.mjs";
 
 /**
  * AgriData 1e: a flock's cycle from placement to slaughter, its cash and full cost per kg, early warnings, and a
@@ -63,7 +64,7 @@ export async function farmCycles(now = new Date()) {
     const kill = slaughters.filter((s) => s.batchId === f.id);
     const joined = ledger?.everInFlock ?? f.initialChicks;
     const losses = b?.ok ? (b.mortality ?? 0) + (b.culls ?? 0) + (b.missing ?? 0) : null;
-    const livability = losses !== null && joined > 0 ? Math.round((1 - losses / joined) * 10000) / 100 : null;
+    const livability = livabilityPercent({ joined, losses }); // formula flock.livability v1 (lib/formula-registry.mjs)
     const feedRow = usage.find((u) => u.batchId === f.id);
     const feedKg = n(feedRow?._sum.quantityKg);
     const liveKgSent = kill.length && kill.every((k) => k.liveWeightKg != null) ? sum(kill.map((k) => n(k.liveWeightKg))) : null;

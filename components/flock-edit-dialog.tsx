@@ -1,9 +1,10 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { ageAtPurchaseWeeks } from "@/lib/flock-age.mjs";
 
 export type EditableFlock = {
   id: string; name: string; productionType?: string | null; species?: string; initialChicks: number;
-  startDate: string; hatchDate?: string | null; purchaseDate?: string | null;
+  startDate: string; hatchDate?: string | null; purchaseDate?: string | null; lifecycleDateSource?: string | null;
   breed?: string | null; strain?: string | null; hatchery?: string | null; sourceLot?: string | null; placementNotes?: string | null; placementHouse?: string | null;
   targetSlaughterAgeDays?: number | null; targetLiveWeightKg?: string | number | null; chickCostMinor?: number | null;
 };
@@ -24,7 +25,11 @@ export function FlockEditDialog({ flock, onClose, onSaved }: { flock: EditableFl
     if (flock && !dialog.open) {
       setError("");
       setForm({
-        name: flock.name, initialChicks: String(flock.initialChicks), startDate: day(flock.startDate), hatchDate: day(flock.hatchDate), purchaseDate: day(flock.purchaseDate),
+        name: flock.name, initialChicks: String(flock.initialChicks), startDate: day(flock.startDate),
+        // A hatch date worked out from the age when bought is shown as that age, so saving keeps it an estimate.
+        ...(flock.lifecycleDateSource === "PURCHASE_AGE_ESTIMATE"
+          ? { hatchDate: "", purchaseDate: day(flock.purchaseDate), ageAtPurchaseWeeks: String(ageAtPurchaseWeeks(flock.hatchDate, flock.purchaseDate) ?? "") }
+          : { hatchDate: day(flock.hatchDate), purchaseDate: day(flock.purchaseDate), ageAtPurchaseWeeks: "" }),
         breed: flock.breed ?? "", strain: flock.strain ?? "", hatchery: flock.hatchery ?? "", sourceLot: flock.sourceLot ?? "", placementNotes: flock.placementNotes ?? "", placementHouse: flock.placementHouse ?? "",
         targetSlaughterAgeDays: String(flock.targetSlaughterAgeDays ?? 42), targetLiveWeightKg: flock.targetLiveWeightKg != null ? String(Number(flock.targetLiveWeightKg)) : "",
         chickCost: flock.chickCostMinor != null ? (flock.chickCostMinor / 100).toFixed(2) : "",
@@ -44,7 +49,7 @@ export function FlockEditDialog({ flock, onClose, onSaved }: { flock: EditableFl
       const response = await fetch("/api/batches?id=" + encodeURIComponent(flock.id), {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: form.name, initialChicks: Number(form.initialChicks), startDate: form.startDate, hatchDate: form.hatchDate || null, purchaseDate: form.purchaseDate || null,
+          name: form.name, initialChicks: Number(form.initialChicks), startDate: form.startDate, hatchDate: form.hatchDate || null, purchaseDate: form.purchaseDate || null, ageAtPurchaseWeeks: !form.hatchDate && form.ageAtPurchaseWeeks !== "" ? Number(form.ageAtPurchaseWeeks) : null,
           breed: form.breed, strain: form.strain, hatchery: form.hatchery, sourceLot: form.sourceLot, placementNotes: form.placementNotes, placementHouse: form.placementHouse || null,
           chickCostMinor: form.chickCost === "" ? null : Math.round(Number(form.chickCost) * 100),
           ...(isLayer ? {} : { targetSlaughterAgeDays: Number(form.targetSlaughterAgeDays), targetLiveWeightKg: form.targetLiveWeightKg === "" ? null : Number(form.targetLiveWeightKg) }),
@@ -67,6 +72,7 @@ export function FlockEditDialog({ flock, onClose, onSaved }: { flock: EditableFl
           <label>Placement date<input type="date" value={form.startDate ?? ""} onChange={set("startDate")} required /></label>
           <label>Hatch date (optional)<input type="date" value={form.hatchDate ?? ""} onChange={set("hatchDate")} /></label>
           <label>Purchase date (optional)<input type="date" value={form.purchaseDate ?? ""} onChange={set("purchaseDate")} /></label>
+          <label>Age when bought, weeks (optional)<input type="number" min="0" max="150" step="1" inputMode="numeric" value={form.ageAtPurchaseWeeks ?? ""} onChange={set("ageAtPurchaseWeeks")} disabled={Boolean(form.hatchDate)} /><small className="password-rule">{form.hatchDate ? "Not needed: the hatch date gives the age." : "For birds bought older: about 13 for started pullets, 18 to 20 for point of lay. With the date bought, the hatch date is estimated."}</small></label>
           {!isLayer && <label>Target age at harvest (days)<input type="number" min="1" max="365" step="1" value={form.targetSlaughterAgeDays ?? ""} onChange={set("targetSlaughterAgeDays")} /></label>}
           {!isLayer && <label>Target live weight (kg)<input type="number" min="0" step="0.01" value={form.targetLiveWeightKg ?? ""} onChange={set("targetLiveWeightKg")} /></label>}
           <label>Price per chick (BBD)<input type="number" min="0" step="0.01" value={form.chickCost ?? ""} onChange={set("chickCost")} /></label>

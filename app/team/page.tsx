@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { SettingsBackLink } from "@/components/page-states";
 import { useSession } from "@/components/auth-gate";
 import { TeamPenAccess } from "@/components/team-pen-access";
 import { TypeToConfirm } from "@/components/type-to-confirm";
@@ -131,9 +132,10 @@ export default function TeamPage() {
   }
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Farm team</h1><p>Manage access to production and business records. Give each person the access they need to do their work, without giving everyone control of the farm.</p></div><span className="badge">ACCESS CONTROL</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Farm team</h1><p>Manage access to production and business records. Give each person the access they need to do their work, without giving everyone control of the farm.</p></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
+      <SettingsBackLink path="/team" />
       {error && <section className="section card" role="alert"><strong>Could not complete that action</strong><p>{error}</p></section>}
       {message && <section className="section card" role="status"><strong>{message}</strong></section>}
 

@@ -1,7 +1,11 @@
 "use client";
+import { formatDateTime } from "@/lib/ds-format.mjs";
+import { tabListKeys } from "@/lib/tab-keys.mjs";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { PageActions } from "@/components/page-actions";
+import { InventoryOpsNav } from "@/components/inventory-operations";
 import { useSession } from "@/components/auth-gate";
 import { useAsk } from "@/components/ask-dialog";
 import "./movements.css";
@@ -42,21 +46,25 @@ export default function MovementsPage() {
   useEffect(() => {
     void loadBatches();
     fetch("/api/farm-transfers", { cache: "no-store" }).then((r) => setEnabled(r.status !== 404)).catch(() => setEnabled(false));
-    const h = window.location.hash.slice(1);
-    if (tabs.some(([id]) => id === h)) setTab(h as Tab);
+    // The §45 sub-navigation links here (#feed, #transfers); follow the hash when it changes too.
+    const pick = () => { const h = window.location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
   }, [loadBatches]);
   const choose = (id: Tab) => { setTab(id); history.replaceState(null, "", "#" + id); };
   const active = batches.filter((b) => !b.status || b.status === "ACTIVE");
   const canManage = session?.role === "OWNER" || session?.role === "MANAGER";
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Bird and feed movements</h1><p>Split or merge flocks, send birds or feed to another farm, and count the feed in the store. Every bird and kilogram stays accounted for.</p></div><span className="badge">AGRIDATA</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Bird and feed movements</h1><p>Split or merge flocks, send birds or feed to another farm, and count the feed in the store. Every bird and kilogram stays accounted for.</p></div><PageActions path="/movements" /></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
+      <InventoryOpsNav />
       {enabled === false && <section className="card"><h3>Not switched on</h3><p className="muted">Bird and feed movements are not switched on for this server yet.</p></section>}
       {enabled && !canManage && <section className="card"><h3>Owners and supervisors only</h3><p className="muted">Ask the farm owner or a supervisor to record movements.</p></section>}
       {enabled && canManage && <>
-        <div className="ds-tabs" role="tablist" aria-label="Movements">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
+        <div className="ds-tabs" role="tablist" aria-label="Movements" onKeyDown={tabListKeys}>{tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={"tab-" + id} aria-controls={"panel-" + id} aria-selected={tab === id} className="ds-tab" onClick={() => choose(id)}>{label}</button>)}</div>
         <div role="tabpanel" id="panel-lineage" aria-labelledby="tab-lineage" hidden={tab !== "lineage"}><LineagePanel batches={active} onSaved={loadBatches} /></div>
         <div role="tabpanel" id="panel-transfers" aria-labelledby="tab-transfers" hidden={tab !== "transfers"}><TransfersPanel batches={active} onSaved={loadBatches} /></div>
         <div role="tabpanel" id="panel-feed" aria-labelledby="tab-feed" hidden={tab !== "feed"}><FeedPanel /></div>
@@ -340,7 +348,7 @@ function FeedPanel() {
         <h4>{f.feedType}</h4>
         <div className="ds-table-wrap"><table className="ds-table"><thead><tr><th scope="col">Count</th><th scope="col" className="num">Counted</th><th scope="col" className="num">Books said</th><th scope="col" className="num">Difference</th><th scope="col">Note</th></tr></thead>
           <tbody>{f.periods.map((p, i) => <tr key={i}>
-            <th scope="row">{p.countedAt ? new Date(p.countedAt).toLocaleString() : "Since the last count"}</th>
+            <th scope="row">{p.countedAt ? formatDateTime(p.countedAt) : "Since the last count"}</th>
             <td className="num">{p.countedKg == null ? "—" : `${p.countedKg} kg`}</td>
             <td className="num">{p.bookKg == null ? "Not checked" : `${p.bookKg} kg`}</td>
             <td className={"num" + (p.varianceKg != null && Math.abs(p.varianceKg) > 0.5 ? " mv-off" : "")}>{p.varianceKg == null ? "—" : `${p.varianceKg > 0 ? "+" : ""}${p.varianceKg} kg`}</td>

@@ -49,7 +49,9 @@
 .ds-chip.info { background: var(--ds-info-soft); color: var(--ds-info); border-color: color-mix(in srgb, var(--ds-info) 35%, var(--ds-border)); }
 
 /* Table: 40px rows, sticky head inside its own scroll box. */
-.ds-table-wrap { overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
+/* position: relative keeps absolutely placed content (screen-reader-only headings) inside the scrolling box, so a wide
+   table scrolls on its own instead of widening the page (phase 13 review: Flocks on a tablet). */
+.ds-table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .ds-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .ds-table thead th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 11px; font-weight: var(--weight-bold); letter-spacing: .04em; text-transform: uppercase; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--ds-border); }
 .ds-table tbody th { text-align: left; font-size: var(--text-sm); }
@@ -170,18 +172,8 @@
 .layer-trend-bar { width: 100%; min-height: 0; border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-xs); background: var(--ds-accent); transition: height .18s ease; }
 .layer-trend-label { font-size: var(--text-xs); font-weight: var(--weight-heavy); color: var(--ds-text-2); }
 .layer-trend-table { display: grid; margin-top: var(--space-3); }
-.layer-trend-table-head, .layer-trend-table-row { display: grid; grid-template-columns: minmax(90px, 1.1fr) repeat(2, minmax(72px, .7fr)) minmax(120px, 1.2fr); gap: var(--space-2); align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--ds-border); font-size: var(--text-sm); }
-.layer-trend-table-head { color: var(--ds-text-2); font-weight: var(--weight-heavy); text-transform: uppercase; letter-spacing: .05em; font-size: 11px; }
-.layer-trend-table-row :is(strong, span) { font-variant-numeric: tabular-nums; color: var(--ds-text); }
-.layer-trend-table-row span:last-child { color: var(--ds-text-2); }
 
 /* Layer performance flock comparison */
-.layer-performance-table { display: grid; overflow-x: auto; width: 100%; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); }
-.layer-performance-row { display: grid; grid-template-columns: minmax(140px, 1.5fr) repeat(6, minmax(90px, 1fr)); gap: var(--space-2); align-items: center; min-width: 880px; padding: 9px 12px; border-bottom: 1px solid var(--ds-border); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.layer-performance-row:last-child { border-bottom: 0; }
-.layer-performance-header { background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 11px; font-weight: var(--weight-heavy); letter-spacing: .06em; text-transform: uppercase; }
-.layer-performance-row strong { color: var(--ds-text); font-size: var(--text-sm); }
-.layer-performance-row span { color: var(--ds-text-2); }
 
 @media (max-width: 1050px) {
   .panel-grid, .ds-split { grid-template-columns: minmax(0, 1fr); }
@@ -193,8 +185,6 @@
   .layer-trend { gap: 4px; padding: var(--space-2) 6px; min-height: 160px; }
   .layer-trend-day { height: 136px; grid-template-rows: 18px 1fr 16px; }
   .layer-trend-count, .layer-trend-label { font-size: 10px; }
-  .layer-trend-table-head, .layer-trend-table-row { grid-template-columns: minmax(76px, 1fr) repeat(2, minmax(52px, .7fr)) minmax(90px, 1fr); gap: 4px; padding: 8px 4px; font-size: var(--text-xs); }
-  .layer-trend-table-head { font-size: 10px; }
   .ds-filters :is(input, select) { min-width: 0; flex: 1 1 140px; }
 }
 @media (max-width: 430px) {
@@ -281,6 +271,32 @@
 .house-issues li::before { content: ""; position: absolute; left: 6px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-warning); }
 .house-standards .grid2 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .house-standards p { margin: 2px 0 0; }
+/* Pen setup grouped by equipment (directive §42). */
+.pen-group { display: grid; gap: var(--space-2); }
+.pen-group > legend { padding: 0 var(--space-1); font-weight: 700; font-size: var(--text-sm, 13px); }
+.pen-group-hint { margin: 0; font-size: var(--text-xs, 12px); }
+.pen-group > .grid2 { margin: 0; }
+/* Flock list and detail (directive §42). */
+.flock-open { all: unset; cursor: pointer; display: inline; color: inherit; }
+.flock-open:hover strong { text-decoration: underline; }
+.flock-open:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-accent)); outline-offset: 2px; border-radius: 2px; }
+dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
+.flock-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.flock-detail section { display: grid; gap: var(--space-2); }
+.flock-detail h4 { margin: 0; font-size: var(--text-sm, 14px); }
+.flock-detail-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; }
+.flock-detail-list > div { display: grid; gap: 1px; }
+.flock-detail-list dt { font-size: var(--text-xs, 12px); color: var(--text-secondary, inherit); }
+.flock-detail-list dd { margin: 0; font-weight: 600; }
+.flock-detail-list dd.muted { font-weight: 400; }
+/* Occupancy from the flock records (directive §42). */
+.occupancy { margin-bottom: var(--space-4); }
+.occupancy td > span, .occupancy th > span { display: block; }
+.occupancy td > .notice { margin-top: 4px; }
+.occupancy-now { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); }
+.occupancy-now > span, .occupancy-now > small { font-size: var(--text-sm, 13px); color: var(--text-secondary, inherit); }
+.occupancy-now > strong { font-size: var(--text-xl, 20px); line-height: 1.2; }
+.flock-location { display: block; }
 .pen-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-3); }
 .pen-pick { min-height: var(--control-h-sm); padding: 0 var(--space-3); border: 1px solid var(--ds-border-strong); border-radius: var(--radius-pill); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .pen-pick:hover { border-color: var(--ds-accent); }
@@ -325,7 +341,10 @@
 .toolbar-row.ds-filters { align-items: end; }
 .toolbar-row.ds-filters label:not(.check-line) { min-width: 200px; }
 .toolbar-row.ds-filters .check-line { min-height: var(--control-h); }
-.finance-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-4); align-items: start; }
+/* Four entry cards: one column, or two by two on wide screens, cards in a row the same height (owner layout rule;
+   phase 13 review found three in a row of different heights and one left alone below). */
+.finance-forms { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: stretch; }
+@media (min-width: 1100px) { .finance-forms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .finance-forms > * { margin: 0; min-width: 0; }
 .finance-forms .stats strong { font-size: var(--text-md); }
 .finance-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
@@ -360,6 +379,20 @@
 .settings-nav a { display: block; padding: 7px var(--space-3); border-radius: var(--radius-md); color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .settings-nav a:hover { background: var(--ds-surface-2); color: var(--ds-text); }
 .settings-nav a[aria-current="location"] { background: var(--ds-accent-soft); color: var(--text-link, var(--ds-accent)); box-shadow: inset 3px 0 var(--ds-accent); }
+/* §49: the menu's panels (You, Farm, Connections), the way back from Account/Team/Plan, and whole-page states. */
+.settings-nav-group { display: grid; gap: 2px; }
+.settings-nav-group + .settings-nav-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--ds-border); }
+.settings-nav-heading { padding: 2px var(--space-3); color: var(--ds-text-3, var(--ds-text-2)); font-size: var(--text-xs, 12px); font-weight: var(--weight-semibold); letter-spacing: .04em; text-transform: uppercase; }
+.settings-back { margin-bottom: var(--space-3); font-size: var(--text-sm); color: var(--ds-text-2); }
+.settings-back a { color: var(--text-link, var(--ds-accent)); }
+.restricted-access .ds-empty { display: grid; gap: var(--space-2); justify-items: start; }
+.page-state { display: grid; place-items: center; min-height: 70vh; padding: var(--space-6) var(--space-4); }
+.page-state-card { max-width: 560px; width: 100%; display: grid; gap: var(--space-3); }
+.page-state-card h1 { margin: 0; font-size: var(--text-xl, 24px); }
+.page-state-card p { margin: 0; color: var(--ds-text-2); }
+.platform-config { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.platform-config dt { color: var(--ds-text-2); }
+.platform-config dd { margin: 0; font-weight: var(--weight-semibold); }
 .settings-content { display: grid; gap: var(--space-4); min-width: 0; }
 .settings-content > * { margin: 0; }
 .settings-content h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
@@ -368,6 +401,8 @@
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .settings-nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; }
   .settings-nav a { flex: none; white-space: nowrap; }
+  .settings-nav-group, .settings-nav-group + .settings-nav-group { display: contents; }
+  .settings-nav-heading { display: none; }
   .settings-nav a[aria-current="location"] { box-shadow: inset 0 -2px var(--ds-accent); }
 }
 
@@ -569,3 +604,172 @@
 .live-wake-spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: live-wake-spin 0.9s linear infinite; flex: none; }
 @keyframes live-wake-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .live-wake-spinner { animation: none; } }
+
+/* Phase 5c shared parts (components/ds). Only what the existing ds-* classes did not cover yet. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ds-field > label { color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.ds-field [aria-invalid="true"] { border-color: var(--ds-danger); }
+/* The unit sits right next to its control (directive §52). */
+.ds-field-control { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ds-field-control > :is(input, select, textarea) { flex: 1; min-width: 0; }
+.ds-field-unit { flex: none; color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.ds-table-caption { caption-side: top; padding: 10px 12px 4px; text-align: left; color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.ds-table tfoot :is(th, td) { padding: 9px 12px; border-top: 1px solid var(--ds-border-strong); color: var(--ds-text); font-weight: var(--weight-bold); }
+.ds-table-wrap:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+/* Drawer: the app's native dialog, docked to the side. Full width on small screens. */
+dialog.ui-dialog.ui-drawer { margin: 0 0 0 auto; width: min(460px, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 0; border-width: 0 0 0 1px; display: none; }
+dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr auto; }
+.ui-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 16px 22px 0; }
+.ui-drawer-head h3 { margin: 0; }
+.ui-drawer-foot { padding: 12px 22px 18px; border-top: 1px solid var(--border-default); }
+@media (max-width: 560px) { dialog.ui-dialog.ui-drawer { width: 100vw; border-width: 0; } }
+/* Egg collection: live hens shown read-only from the flock's records (D-17). */
+.egg-live-hens { display: grid; gap: 4px; align-content: start; }
+.egg-live-hens-label { font-weight: var(--weight-semibold, 600); font-size: var(--text-sm, .875rem); }
+.egg-live-hens output { font-size: var(--text-lg, 1.25rem); font-weight: var(--weight-heavy, 700); font-variant-numeric: tabular-nums; }
+
+/* Production workspace (§43): one sub-navigation across the egg pages, and loose/packed egg stock. */
+.layer-ops-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.layer-ops-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
+.layer-ops-nav a:hover { border-color: var(--ds-border-strong); }
+.layer-ops-nav a[aria-current="page"] { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-text); }
+#collection, #history, #egg-stock { scroll-margin-top: var(--space-6, 24px); }
+.egg-stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
+.egg-stock-grid h4 { margin: 0 0 var(--space-2); }
+
+/* Production workspace (§43): broiler operations on Farm operations. */
+.ops-anchor { display: grid; scroll-margin-top: var(--space-6, 24px); }
+.ops-anchor > .card { height: 100%; }
+#records-growth, #harvest-history { scroll-margin-top: var(--space-6, 24px); }
+.broiler-history tbody th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
+.broiler-history .broiler-history-warn { color: var(--ds-danger); }
+/* Health & biosecurity (§44): sub-navigation across the health and Farm Vision pages, and withdrawal checks. */
+/* Business & finances (§46): sub-navigation (same look as the other workspace menus) and transaction history. */
+.workspace-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.workspace-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold, 600); text-decoration: none; }
+.workspace-nav a:hover { border-color: var(--ds-border-strong); }
+.workspace-nav a[aria-current="page"] { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-text); }
+#withdrawal { scroll-margin-top: var(--space-6, 24px); }
+.withdrawal-checks td span, .withdrawal-checks th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); }
+
+/* Inventory & supplies (§45): stock by product. The sub-navigation reuses .workspace-nav. */
+#stock, #by-product, #temperature { scroll-margin-top: var(--space-6, 24px); }
+.stock-by-product td span, .stock-by-product th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); }
+.stock-by-product td.num span { display: inline; }
+.stock-by-product .stock-past-use-by { display: block; color: var(--ds-danger); }
+#expense, #orders, #history, #profitability { scroll-margin-top: var(--space-6, 24px); }
+#history { margin-top: var(--space-4); }
+.transaction-history th span, .transaction-history td span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
+
+/* Business & finances (§46): financial overview. */
+#overview { scroll-margin-top: var(--space-6, 24px); }
+.finance-period { display: grid; gap: 4px; font-size: var(--text-sm); }
+.finance-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.finance-overview-grid .metric { display: grid; gap: 4px; }
+.finance-overview-grid .metric strong { font-size: var(--text-lg, 1.25rem); font-variant-numeric: tabular-nums; }
+.finance-overview-grid .metric small { color: var(--ds-text-2); }
+.finance-overview-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
+.finance-lines { display: grid; gap: 6px; margin: 0; }
+.finance-lines > div { display: flex; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--ds-border); padding-bottom: 4px; }
+.finance-lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.finance-lines .finance-aside { color: var(--ds-text-2); border-bottom: 0; }
+
+/* §49: the design-system reference page (app/design-system). */
+.ds-section-title { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+.ds-token-list { display: grid; gap: var(--space-2); margin: 0; }
+.ds-token-list > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-3); align-items: center; }
+.ds-token-list dt { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ds-token-list dd { margin: 0; color: var(--ds-text-2); font-size: var(--text-sm); }
+.ds-token-list code { font-size: var(--text-xs); overflow-wrap: anywhere; }
+.ds-swatch { width: 22px; height: 22px; flex: none; border-radius: var(--radius-xs); border: 1px solid var(--ds-border-strong); }
+.ds-data dd.ds-theme-desc { font-size: var(--text-sm); font-weight: var(--weight-regular); }
+@media (max-width: 760px) { .ds-split { grid-template-columns: minmax(0, 1fr); } }
+/* A required field's asterisk stays on the label's line. */
+.ds-field > label { display: block; }
+/* Cameras: the open view's name, matching the monitoring menu entry that opened it. */
+.camera-view-title { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-lg); scroll-margin-top: var(--space-6); }
+/* Layer flock planning (app/planning). */
+.layer-planning { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
+.layer-planning .ds-page-header { margin-bottom: 0; }
+.layer-plan .ds-card-head { flex-wrap: wrap; align-items: flex-start; }
+.layer-plan .ds-card-head h3 { font-size: var(--text-md); }
+.layer-plan-flags { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.layer-plan-flags .ds-chip { white-space: normal; line-height: 1.4; padding: 6px 10px; border-radius: var(--ds-control-radius); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.layer-weeks { margin: 0; }
+.layer-weeks figcaption { color: var(--ds-text-2); font-size: var(--text-xs); margin-bottom: var(--space-2); }
+.layer-weeks ol { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 72px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--ds-border); }
+.layer-weeks li { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.layer-week-bar { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--ds-accent); }
+.layer-week-bar[data-empty] { background: repeating-linear-gradient(135deg, var(--ds-surface-2) 0 4px, transparent 4px 8px); border: 1px dashed var(--ds-border-strong); border-bottom: 0; }
+.planning-kind-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-xl, 1.5rem); }
+/* New flock: how the birds arrived (hatched or day-old, or bought older). */
+.flock-arrival { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); min-width: 0; }
+.flock-arrival legend { padding: 0 6px; font-weight: var(--weight-semibold); }
+.flock-arrival-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-2); }
+.flock-arrival-choice { display: flex !important; align-items: center; gap: 10px; min-height: 46px; padding: 10px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-card-radius); background: var(--ds-surface-2); }
+.flock-arrival-choice:has(input:checked) { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
+.flock-arrival-choice input { width: 18px; height: 18px; accent-color: var(--ds-accent); flex: none; }
+
+/* Charts (components/charts.tsx). Series colours validated as a pair (colour-blind safe) for light and dark themes. */
+:root, html[data-theme="poultry"], html[data-theme="field"] { --chart-1: #3d7a26; --chart-2: #2f6fc0; }
+html:is([data-theme="crystal"], [data-theme="aero"], [data-theme="heritage"], [data-theme="workhorse"], [data-theme="sol"], [data-theme="terra"]) { --chart-1: #5aa83c; --chart-2: #5b93e0; }
+.performance-mode { margin: var(--space-2) 0 var(--space-3); }
+.chart-grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-4); align-items: stretch; }
+.chart-card { display: flex; flex-direction: column; }
+.chart-card .ds-card-head { align-items: flex-start; }
+.chart-card .ds-card-head p { font-size: var(--text-xs); margin-top: 2px; }
+.chart-body { display: grid; gap: var(--space-2); flex: 1; align-content: start; }
+.chart-frame { position: relative; min-width: 0; }
+.chart-frame svg { display: block; overflow: visible; }
+.chart-frame svg:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 4px; border-radius: 4px; }
+.chart-grid { stroke: var(--ds-border); stroke-width: 1; }
+.chart-tick { fill: var(--ds-text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart-value { fill: var(--ds-text); font-size: 12px; font-weight: var(--weight-semibold); }
+.chart-ring { stroke: var(--ds-surface); stroke-width: 2; }
+.chart-crosshair { stroke: var(--ds-text-2); stroke-width: 1; }
+.chart-col.is-active path { filter: brightness(1.12); }
+.chart-tooltip { position: absolute; top: 4px; z-index: 2; display: grid; gap: 2px; min-width: 150px; max-width: 220px; padding: 8px 10px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface); box-shadow: var(--elev-2); font-size: var(--text-xs); color: var(--ds-text-2); pointer-events: none; }
+.chart-tooltip strong { color: var(--ds-text); }
+.chart-tooltip span { display: flex; align-items: center; gap: 6px; }
+.chart-tooltip b { color: var(--ds-text); font-variant-numeric: tabular-nums; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--ds-text-2); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chart-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.chart-table summary { cursor: pointer; font-size: var(--text-xs); color: var(--ds-text-2); min-height: 32px; display: flex; align-items: center; }
+.chart-table .ds-table-wrap { margin-top: var(--space-2); }
+.chart-empty { min-height: 180px; align-content: center; }
+.chart-card-wide { grid-column: 1 / -1; }
+
+/* §53 sorting: the whole header label is the button; numbers keep their right alignment. */
+.ds-table thead th[aria-sort], .ds-table thead th:has(> .ds-sort) { padding: 0; }
+.ds-sort { display: inline-flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.ds-table th.num .ds-sort { justify-content: flex-end; }
+.ds-sort:hover { color: var(--ds-text); }
+.ds-sort:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+.ds-sort-icon { color: var(--ds-text-3); font-size: 10px; }
+th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
+
+/* §53 row actions: one visible everyday action, then "More" for the rest. Buttons in a row share one height. */
+.ds-row-menu { display: inline-flex; }
+.ds-row-menu-caret { margin-left: 6px; font-size: 10px; }
+.ds-row-menu-list { z-index: 60; display: grid; min-width: 180px; padding: 4px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface-raised); box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
+.ds-row-menu-item { min-height: var(--control-h-touch); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ds-text); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.ds-row-menu-item:hover, .ds-row-menu-item:focus-visible { background: var(--ds-surface-2); outline: none; }
+.ds-row-menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--ds-focus); }
+.ds-row-menu-item.is-danger { color: var(--ds-danger); }
+.row-actions .button, .row-actions .ds-row-menu .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); white-space: nowrap; }
+.flocks-actions .ds-row-menu, .flocks-actions .ds-row-menu .button { width: 100%; justify-content: center; }
+@media (max-width: 760px) { .flocks-actions .ds-row-menu, .flocks-actions .ds-row-menu .button { width: auto; } }
+
+/* §26 forecasts: labelled as a forecast, with how it was made one click away. */
+.forecast-note .ds-chip { margin-right: var(--space-1); vertical-align: 1px; }
+.forecast-note details { margin-top: var(--space-1); font-size: var(--text-sm); }
+.forecast-note summary { cursor: pointer; color: var(--ds-text-2); min-height: 24px; }
+.forecast-method { display: grid; gap: 4px; margin: var(--space-2) 0; }
+.forecast-method > div { display: grid; grid-template-columns: minmax(96px, 8rem) minmax(0, 1fr); gap: var(--space-2); }
+.forecast-method dt { color: var(--ds-text-2); }
+.forecast-method dd { margin: 0; color: var(--ds-text); }
+.forecast-note ul { margin: 2px 0 var(--space-2); padding-left: 1.2em; }
+
+/* Inventory: the temperature history starts a new part of the card, below the check form (phase 13 review). */
+.temperature-history-head { margin-top: var(--space-5); }

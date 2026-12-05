@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CaptchaMode } from "@/lib/signup-captcha";
 import { useAccountCaptcha } from "@/components/account-captcha";
+import { PasswordField, Shell } from "@/components/auth-form";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -54,17 +55,13 @@ export function FreeSignupForm({ captchaSiteKey, captchaMode }: { captchaSiteKey
     }
   }
 
-  return <main id="main" tabIndex={-1} className="auth-shell"><section className="auth-card">
-    <div className="auth-brand"><div className="brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div>
-    <div className="auth-heading">
-      <h1>{token ? "Create your farm account" : sent ? "Check your inbox" : "Start your Free farm"}</h1>
-      <p>{token ? "Add your name and choose a password." : sent ? "Open the verification link within 30 minutes." : "Enter your email address to receive a verification link."}</p>
-    </div>
+  return <Shell title={token ? "Create your farm account" : sent ? "Check your inbox" : "Start your Free farm"}
+    subtitle={token ? "Add your name and choose a password." : sent ? "Open the verification link within 30 minutes." : "Enter your email address to receive a verification link."}>
     {ready && !sent && <form className="form" onSubmit={submit}>
       {token ? <>
         <label>Your name<input autoComplete="name" required minLength={2} maxLength={120} value={ownerName} onChange={(event) => setOwnerName(event.target.value)} /></label>
         <label>Farm name (optional)<input autoComplete="organization" maxLength={120} value={farmName} onChange={(event) => setFarmName(event.target.value)} /></label>
-        <label>Password<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        <PasswordField label="Password" autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={setPassword} />
       </> : <>
         <label>Email address<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         {captcha.widget}
@@ -73,5 +70,5 @@ export function FreeSignupForm({ captchaSiteKey, captchaMode }: { captchaSiteKey
       <button type="submit" className="button button-primary" disabled={busy || (!token && !captcha.ready)}>{busy ? "Please wait…" : token ? "Create my account" : "Send verification link"}</button>
     </form>}
     <p className="auth-links"><Link href="/login">Sign in</Link>{(token || sent) && <> · <button type="button" onClick={() => { setToken(""); setSent(false); setError(""); setPassword(""); }}>Request another link</button></>}</p>
-  </section></main>;
+  </Shell>;
 }

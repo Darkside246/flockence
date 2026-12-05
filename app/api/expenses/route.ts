@@ -48,7 +48,22 @@ export async function POST(request: Request) {
     }
     if (!input.date || !input.category || !input.description || input.amountMinor == null) return NextResponse.json({ error: "Date, category, description and amount are required." }, { status: 400 });
     if (input.supplierId && !(await prisma.supplier.findFirst({ where: { id: String(input.supplierId), farmId: currentFarmId() }, select: { id: true } }))) return NextResponse.json({ error: "Supplier not found." }, { status: 404 });
-    const row = await prisma.expense.create({ data: { farmId: currentFarmId(), batchId: (input.batchId as string) || null, supplierId: (input.supplierId as string) || null, date: new Date(input.date as string), category: input.category as string, description: input.description as string, amountMinor: input.amountMinor as number, economicCost: input.economicCost !== false, allocationMethod: (input.allocationMethod as "FARM_WIDE") || "FARM_WIDE", recordStatus: "ACTUAL" } });
-    return NextResponse.json(row, { status: 201 });
+    const data = { farmId: currentFarmId(), batchId: (input.batchId as string) || null, supplierId: (input.supplierId as string) || null, date: new Date(input.date as string), category: input.category as string, description: input.description as string, amountMinor: input.amountMinor as number, economicCost: input.economicCost !== false, allocationMethod: (input.allocationMethod as "FARM_WIDE") || "FARM_WIDE", recordStatus: "ACTUAL" as const };
+    // Retry key (directive §68, KI-12): the form makes one id per expense it is filling in. Sending the same expense
+    // again (a double tap, or Save pressed again after the connection dropped) returns the saved one; the same id with
+    // different details is refused, never saved as a second expense.
+    const id = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "expense:" + input.submissionId : undefined;
+    if (!id) return NextResponse.json(await prisma.expense.create({ data }), { status: 201 });
+    const result = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))::text`;
+      const existing = await tx.expense.findUnique({ where: { id } });
+      if (!existing) return { row: await tx.expense.create({ data: { id, ...data } }), repeated: false };
+      const same = existing.farmId === data.farmId && existing.date.getTime() === data.date.getTime() && existing.category === data.category
+        && existing.description === data.description && existing.amountMinor === data.amountMinor
+        && existing.batchId === data.batchId && existing.supplierId === data.supplierId;
+      return same ? { row: existing, repeated: true } : null;
+    });
+    if (!result) return NextResponse.json({ error: "This expense was already saved with different details. Check the recent expenses before saving again." }, { status: 409 });
+    return NextResponse.json({ ...result.row, repeated: result.repeated }, { status: result.repeated ? 200 : 201 });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid expense" }, { status: 400 }); }
 }

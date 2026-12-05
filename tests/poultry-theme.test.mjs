@@ -22,5 +22,5 @@ test('Poultry Farm compatibility sheet cannot match another theme',()=>{
   if(value.startsWith('/*')||value.startsWith('@')) continue;
   assert.ok(value.startsWith('html[data-theme="poultry"]'),value);
  }
- assert.ok(!/html\[data-theme="(?:crystal|aero|heritage|workhorse|sol|terra)"\]/.test(css));
+ assert.ok(!/html\[data-theme="(?:crystal|aero|heritage|workhorse|sol|terra|field)"\]/.test(css));
 });

@@ -82,10 +82,23 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/data-sharing.db.mjs 2>&1 | tee ci-data-sharing.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/analytics.db.mjs 2>&1 | tee ci-analytics.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/flock-cycle.db.mjs 2>&1 | tee ci-flock-cycle.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/feed-house-stock.db.mjs 2>&1 | tee ci-feed-house-stock.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-lifecycle.db.mjs 2>&1 | tee ci-egg-lifecycle.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/harvest-processing.db.mjs 2>&1 | tee ci-harvest-processing.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/dashboard-ledger.db.mjs 2>&1 | tee ci-dashboard-ledger.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/live-birds-everywhere.db.mjs 2>&1 | tee ci-live-birds-everywhere.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/studio.db.mjs 2>&1 | tee ci-studio.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs 2>&1 | tee ci-official.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/partner-onboarding.db.mjs 2>&1 | tee ci-partner-onboarding.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/sensor-triggers.db.mjs 2>&1 | tee ci-sensor-triggers.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/duplicate-submission.db.mjs 2>&1 | tee ci-duplicate-submission.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/historical-correction.db.mjs 2>&1 | tee ci-historical-correction.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/offline-security-concurrency.db.mjs 2>&1 | tee ci-offline-security-concurrency.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/daily-check-feed.db.mjs 2>&1 | tee ci-daily-check-feed.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-live-hens.db.mjs 2>&1 | tee ci-egg-live-hens.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/day-records.db.mjs 2>&1 | tee ci-day-records.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/finance-overview.db.mjs 2>&1 | tee ci-finance-overview.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/environment-readings.db.mjs 2>&1 | tee ci-environment-readings.log
 
       - name: Install FFmpeg for live video sampling tests
         run: |
@@ -159,6 +172,14 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/official-partners.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/partner-onboarding.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/sensor-triggers.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/duplicate-submission.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/historical-correction.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/offline-security-concurrency.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/daily-check-feed.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-live-hens.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/day-records.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/finance-overview.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/environment-readings.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-gateway.http.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-workers.http.mjs
           python3 -m py_compile scripts/push-camera-frame.py scripts/sync-wyze-bridge.py scripts/push-device-gateway.py
@@ -175,7 +196,7 @@ jobs:
           retention-days: 7
 
   screenshots:
-    if: github.event_name == 'pull_request' && (github.head_ref == 'feature/design-system-rebuild' || github.head_ref == 'feature/poultry-farm-refinement' || startsWith(github.head_ref, 'feature/premium-'))
+    if: github.event_name == 'pull_request' && (github.head_ref == 'feature/design-system-rebuild' || github.head_ref == 'feature/poultry-farm-refinement' || startsWith(github.head_ref, 'feature/premium-') || startsWith(github.head_ref, 'modernization/'))
     name: Theme visual review (${{ matrix.revision }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -199,8 +220,10 @@ jobs:
       AUTH_COOKIE_SECURE: "true"
       FARM_OWNER_SETUP_CODE: disposable-visual-ci-owner-setup
       APP_URL: http://localhost:3000
-      VISUAL_SEED_DASHBOARD: ${{ github.head_ref == 'feature/poultry-farm-refinement' || startsWith(github.head_ref, 'feature/premium-') }}
-      VISUAL_THEMES: ${{ github.head_ref == 'feature/poultry-farm-refinement' && 'poultry' || '' }}
+      VISUAL_SEED_DASHBOARD: ${{ github.head_ref == 'feature/poultry-farm-refinement' || startsWith(github.head_ref, 'feature/premium-') || startsWith(github.head_ref, 'modernization/') }}
+      VISUAL_THEMES: ${{ (github.head_ref == 'feature/poultry-farm-refinement' || startsWith(github.head_ref, 'modernization/')) && 'poultry' || '' }}
+      # Modernization review (phase 13): note every layout problem in report.json instead of stopping at the first.
+      VISUAL_COLLECT_FINDINGS: ${{ startsWith(github.head_ref, 'modernization/') }}
       VISUAL_REVISION: ${{ matrix.revision }}
       VISUAL_OUTPUT: ${{ github.workspace }}/theme-screenshots
     steps:

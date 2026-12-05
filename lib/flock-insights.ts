@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { birdBalance, broilerTargetTemp, growthForecast, meterUsage, tankUsage, temperatureExposure, unusualChange, waterToFeed, type BirdEvent } from "./farm-engine.mjs";
 import { flockBirdEvents, loadFlockLedger } from "./flock-ledger";
 import { flockFeed } from "./feed-ledger";
+import { heatStressGuidance, usesHeatStressGuidance } from "./heat-stress.mjs";
 
 type Tx = Prisma.TransactionClient;
 const key = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
@@ -85,7 +86,12 @@ export async function flockInsights(tx: Tx, farmId: string, batchId: string, tod
   // heat: the target for the birds' age (broilers), with a band either side, and a fixed heat-stress line
   const isBroiler = batch?.productionType !== "LAYER" && String(batch?.species ?? "").toUpperCase() !== "LAYER";
   const age = batch ? ageOn(batch, today) : null;
-  const target = isBroiler && age != null ? broilerTargetTemp(age) : null;
+  // The flock's house type, from the pen whose name is the flock's placement house. Not recorded: open-sided, the usual
+  // Caribbean house and the default everywhere else in Flockence (pens, layout advice).
+  const house = await flockHouse(tx, farmId, batch?.placementHouse ?? null);
+  // Open-sided houses after brooding get heat-stress guidance instead of a target they cannot reach (D-15, KI-17).
+  const heatMode = isBroiler && usesHeatStressGuidance({ housingMode: house.housingMode, ageDays: age });
+  const target = isBroiler && age != null && !heatMode ? broilerTargetTemp(age) : null;
   const band = opts.bandC ?? 3;
   const high = opts.heatAboveC ?? 32;
   const readings = await tx.thermometerReading.findMany({ where: { farmId, readAt: { gte: new Date(Date.now() - DAY) } }, select: { sensor: true, readAt: true, temperatureC: true }, orderBy: { readAt: "asc" } });
@@ -97,7 +103,31 @@ export async function flockInsights(tx: Tx, farmId: string, batchId: string, tod
     return { sensor, ...stress, hoursAboveTarget: vsTarget?.hoursAbove ?? null, hoursBelowTarget: vsTarget?.hoursBelow ?? null };
   });
 
-  const growth = isBroiler ? await flockGrowth(tx, batchId, batch?.targetSlaughterAgeDays ?? undefined) : null;
+  const forecast = isBroiler ? await flockGrowth(tx, batchId, batch?.targetSlaughterAgeDays ?? undefined) : null;
+  // §26: a forecast says when it was made.
+  const growth = forecast ? { ...forecast, generatedAt: new Date().toISOString() } : null;
+
+  let heatGuidance = null;
+  if (heatMode) {
+    const recent = await tx.dailyFlockCheck.findFirst({
+      where: { batchId, date: { gte: new Date(today.getTime() - DAY), lte: today } }, orderBy: { date: "desc" },
+      select: { temperatureC: true, humidityPercent: true, pantingObserved: true, wingSpreadingObserved: true },
+    });
+    const weight = await tx.weightRecord.findFirst({ where: { batchId, liveOrDressed: "LIVE" }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], select: { avgWeightKg: true } });
+    // A house thermometer is used only when the farm has one sensor, so another house's reading is never taken for this one.
+    const latestSensorC = sensors.length === 1 && readings.length ? Number(readings.at(-1)!.temperatureC) : null;
+    const tempC = recent?.temperatureC != null ? Number(recent.temperatureC) : latestSensorC;
+    const kg = weight ? Number(weight.avgWeightKg) : null;
+    const live = ledger.balance.live;
+    heatGuidance = {
+      ...heatStressGuidance({
+        housingMode: house.housingMode, ageDays: age, tempC, rh: recent?.humidityPercent != null ? Number(recent.humidityPercent) : null,
+        panting: !!recent?.pantingObserved, wingSpreading: !!recent?.wingSpreadingObserved, checkedRecently: !!recent,
+        liveWeightKg: kg, densityKgM2: house.areaM2 && kg != null && live != null ? (live * kg) / house.areaM2 : null, heatAboveC: high,
+      })!,
+      house: house.name, housingRecorded: house.recorded,
+    };
+  }
 
   const missing: string[] = [];
   if (last.feedKg == null) missing.push("No feed recorded for today.");
@@ -107,7 +137,25 @@ export async function flockInsights(tx: Tx, farmId: string, batchId: string, tod
   return {
     ok: true as const, liveBirds: ledger.balance.live, ageDays: age, days, alerts, heat, heatThresholdC: high,
     targetTemp: target ? { ...target, bandC: band, ageDays: age } : null,
+    heatGuidance,
     feed: { eatenKg: feed.eatenKg, measuredDays: feed.measuredDays, issuedKg: feed.issuedKg, spillageKg: feed.spillageKg },
     growth, missing,
   };
+}
+
+/** The house type and floor area for a flock's placement house, from the farm's pen records (Setting "PEN::<user>::<id>"). */
+async function flockHouse(tx: Tx, farmId: string, placementHouse: string | null) {
+  const name = placementHouse?.trim() ?? "";
+  const fallback = { name: name || null, housingMode: "OPEN_SIDED_HOT", areaM2: null as number | null, recorded: false };
+  if (!name) return fallback;
+  const rows = await tx.setting.findMany({ where: { farmId, key: { startsWith: "PEN::" }, NOT: { key: { contains: "::name::" } } }, select: { value: true } });
+  for (const row of rows) {
+    let pen: Record<string, unknown> = {};
+    try { pen = JSON.parse(row.value); } catch { continue; }
+    if (typeof pen.name !== "string" || pen.name.trim().toLowerCase() !== name.toLowerCase()) continue;
+    const mode = typeof pen.housingMode === "string" && ["OPEN_SIDED_HOT", "OPEN_SIDED_GOOD", "CONTROLLED"].includes(pen.housingMode) ? pen.housingMode : "OPEN_SIDED_HOT";
+    const area = Math.max(0, Number(pen.lengthM) || 0) * Math.max(0, Number(pen.widthM) || 0);
+    return { name, housingMode: mode, areaM2: area > 0 ? area : null, recorded: typeof pen.housingMode === "string" };
+  }
+  return fallback;
 }

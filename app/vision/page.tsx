@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { Nav } from "@/components/nav";
+import { HealthOpsNav } from "@/components/health/health-operations";
 import { VisionSchedule } from "@/components/vision-schedule";
 import { VisionFindings } from "@/components/vision-findings";
 import { VisionIntelligence } from "@/components/vision-intelligence";
@@ -248,9 +249,9 @@ export default function VisionPage() {
   }
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><div><h1>Farm Vision</h1><p>See the flock. Find what needs checking. Photograph the pen, birds, feed, water or equipment for visible conditions and practical checks; it does not confirm disease.</p></div><span className="badge">AI VISION</span></div></header>
+    <header className="topbar"><div className="brand"><div><h1>Farm Vision</h1><p>See the flock. Find what needs checking. Photograph the pen, birds, feed, water or equipment for visible conditions and practical checks; it does not confirm disease.</p></div></div></header>
     <Nav />
-    <main id="main" tabIndex={-1} className="main">
+    <main id="main" tabIndex={-1} className="main"><HealthOpsNav/>
       <form className="card vision-check" onSubmit={analyze}>
         <div className="vision-check-main">
         <div className="section-head"><div><h3>1. What are you photographing?</h3><p>Choose the closest match so the inspection knows what to focus on.</p></div></div>
@@ -306,7 +307,7 @@ export default function VisionPage() {
           {selectedCamera.pen && <span>Assigned to {selectedCamera.pen.name}</span>}
           {assignmentMessage && <span role="status">{assignmentMessage}</span>}
         </div>}
-        <div className="vision-submit"><button className="button button-primary" type="submit" disabled={busy || preparing || savingAssignment || Boolean(selectedCamera?.pen && selectedCamera.pen.id !== penId)}>{busy ? (captureVideo ? "Capturing and analyzing…" : "Analyzing photo…") : "Check my flock"}</button>{message && <span className="notice">{moneyish(message)}</span>}</div>
+        <div className="vision-submit"><button className="button button-primary" type="submit" disabled={busy || preparing || savingAssignment || Boolean(selectedCamera?.pen && selectedCamera.pen.id !== penId)}>{busy ? (captureVideo ? "Capturing and analyzing…" : "Analyzing photo…") : "Check my flock"}</button>{message && <span className="notice" role="status">{moneyish(message)}</span>}</div>
         {usage && <p className="muted vision-usage">{usage.label} plan: {usage.left} of {usage.manualPerMonth} photo checks left this month.{!usage.cameras ? " Camera and automatic checks come with Premium." : ""}{usage.storage ? ` Picture storage: ${formatBytes(usage.storage.used)} of ${formatBytes(usage.storage.limit)}.` : ""}</p>}
         {usage?.storage && usage.storage.level !== "ok" && <p className="notice" role="status">{usage.storage.level === "full" ? "Picture storage is full." : `Picture storage is ${usage.storage.percent}% full.`} Pictures older than 90 days are removed first when it fills up. <a href="/settings/plan">See plans</a></p>}
         {queued > 0 && <p className="notice" role="status">

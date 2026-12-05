@@ -33,6 +33,8 @@ function openingTags(text, name) {
 }
 const lineOf = (text, at) => text.slice(0, at).split("\n").length;
 const insideLabel = (text, at) => { const before = text.slice(0, at); return (before.match(/<label\b/g) ?? []).length > (before.match(/<\/label>/g) ?? []).length; };
+// components/ds FormField renders <label htmlFor> for its one child control, so a control directly inside it is named.
+const insideFormField = (text, at) => { const before = text.slice(0, at); return (before.match(/<FormField\b/g) ?? []).length > (before.match(/<\/FormField>/g) ?? []).length; };
 
 test("every page has a skip link target, and the layout has the skip link", () => {
   assert.match(readFileSync(path.join(root, "app/layout.tsx"), "utf8"), /className="skip-link" href="#main"/);
@@ -44,7 +46,7 @@ test("every page has a skip link target, and the layout has the skip link", () =
 test("every form field has a name a screen reader can read", () => {
   const unnamed = [];
   for (const { file, text } of sources) for (const name of ["input", "select", "textarea"]) for (const { at, tag } of openingTags(text, name)) {
-    if (/type="hidden"/.test(tag) || /aria-label(ledby)?=/.test(tag) || insideLabel(text, at)) continue;
+    if (/type="hidden"/.test(tag) || /aria-label(ledby)?=/.test(tag) || insideLabel(text, at) || insideFormField(text, at)) continue;
     const id = tag.match(/\bid="([^"]+)"/)?.[1];
     if (id && text.includes(`htmlFor="${id}"`)) continue;
     const dynamicId = tag.match(/\bid=\{([^}]+)\}/)?.[1];

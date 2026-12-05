@@ -1,4 +1,5 @@
 "use client";
+import { Unit } from "@/components/ds";
 
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -79,8 +80,8 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
     <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} required /></label>
     <label>Birds sent<input type="number" min="1" step="1" value={sent} onChange={e => setSent(e.target.value)} required /></label>
     <label>Condemned (failed inspection)<input type="number" min="0" step="1" value={condemned} onChange={e => setCondemned(e.target.value)} /></label>
-    <label>Dead on arrival<input type="number" min="0" step="1" value={doa} onChange={e => setDoa(e.target.value)} /></label>
-    <label>Refused alive by the processor<input type="number" min="0" step="1" value={rejected} onChange={e => setRejected(e.target.value)} /></label>
+    <label>Dead on arrival<Unit unit="birds"><input type="number" min="0" step="1" value={doa} onChange={e => setDoa(e.target.value)} /></Unit></label>
+    <label>Refused alive by the processor<Unit unit="birds"><input type="number" min="0" step="1" value={rejected} onChange={e => setRejected(e.target.value)} /></Unit></label>
     {whole(rejected) > 0 && <>
       <label>Why were they refused?<select value={rejectReason} onChange={e => setRejectReason(e.target.value)} required><option value="">Choose</option><option value="TOO_SMALL">Too small</option><option value="TOO_LARGE">Too large</option><option value="SICK_OR_INJURED">Sick or injured</option><option value="WITHDRAWAL_PERIOD">Still in a medicine withdrawal period</option><option value="PAPERWORK">Paperwork</option><option value="CAPACITY">Processor had no capacity</option><option value="OTHER">Other</option></select></label>
       <label>What happened to them?<select value={rejectedTo} onChange={e => setRejectedTo(e.target.value)} required><option value="">Choose</option><option value="RETURNED_TO_FARM">Brought back to the flock</option><option value="DESTROYED_AT_FACILITY">Destroyed at the processor</option><option value="SOLD_ELSEWHERE">Sold elsewhere</option></select></label>

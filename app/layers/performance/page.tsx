@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { IntelligenceNav } from "@/components/intelligence-operations";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
+import { formatDate } from "@/lib/ds-format.mjs";
 
 type LayerBatch = {
   id: string;
@@ -39,6 +41,7 @@ type FlockRow = {
   saleableEggsInWindow: number;
   henHousedEggsToDate: number;
   cumulativeHenHousedProduction: number | null;
+  eggsPerHenHoused?: number | null;
   periodHenDayProduction: number | null;
   saleableRate: number | null;
   feedKgInWindow: number;
@@ -116,6 +119,7 @@ export default function LayerPerformancePage() {
     <header className="topbar"><div className="brand"><div><h1>Layer performance</h1><p>Production, quality, feed and survival in one view. Use recorded egg collections and feed usage to see what is happening across the selected period.</p></div><div className="ds-actions"><a className="button" href="/layers">Daily egg round</a><a className="button button-primary" href="/layers/packing">Pack eggs</a></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
+      <IntelligenceNav />
 
       <section className="section card">
         <div className="section-head"><div><div className="hero-kicker">Reporting window</div><h3>Choose what to compare</h3><p>Up to 90 days. Historical rates use each collection's recorded live-hen count.</p></div><span className="badge">{selectedBatchName}</span></div>
@@ -152,27 +156,31 @@ export default function LayerPerformancePage() {
               </div>;
             })}
           </div>
-          <div className="layer-trend-table">
-            <div className="layer-trend-table-head"><span>Date</span><span>Hen-day</span><span>Saleable</span><span>Coverage</span></div>
-            {data.daily.map(day=><div className="layer-trend-table-row" key={day.date}>
-              <strong>{day.date}</strong><span>{day.henDayProduction==null?"—":num(day.henDayProduction)+"%"}</span><span>{day.saleableRate==null?"—":num(day.saleableRate)+"%"}</span>
-              <span>{day.layingFlocks===0?"No laying flock":day.missingFlocks>0?day.missingFlocks+" missing":day.layingFlocks+"/"+day.layingFlocks+" complete"}</span>
-            </div>)}
+          <div className="ds-table-wrap layer-trend-table" role="region" aria-label="Laying rate by day" tabIndex={0}>
+            <table className="ds-table">
+              <thead><tr><th scope="col">Date</th><th scope="col" className="num">Hen-day</th><th scope="col" className="num">Saleable</th><th scope="col">Coverage</th></tr></thead>
+              <tbody>{data.daily.map(day=><tr key={day.date}>
+                <th scope="row">{formatDate(day.date)}</th><td className="num">{day.henDayProduction==null?"—":num(day.henDayProduction)+"%"}</td><td className="num">{day.saleableRate==null?"—":num(day.saleableRate)+"%"}</td>
+                <td>{day.layingFlocks===0?"No laying flock":day.missingFlocks>0?day.missingFlocks+" missing":day.layingFlocks+"/"+day.layingFlocks+" complete"}</td>
+              </tr>)}</tbody>
+            </table>
           </div>
         </section>
 
         <section className="section card">
           <div className="section-head"><div><div className="hero-kicker">Flock comparison</div><h3>How each layer flock is performing</h3><p>Rates are shown per flock. Blank figures mean source records are missing, not zero.</p></div><span className="badge">{data.byFlock.length} FLOCKS</span></div>
-          {data.byFlock.length===0?<div className="empty"><strong>No layer flocks found</strong><span>Create a layer flock to begin recording layer performance.</span></div>:<div className="layer-performance-table">
-            <div className="layer-performance-row layer-performance-header"><span>Flock</span><span>Stage</span><span>Hen-day</span><span>Hen-housed</span><span>Saleable</span><span>Survival</span><span>Feed / dozen</span></div>
-            {data.byFlock.map(row=><div className="layer-performance-row" key={row.id}>
-              <strong>{row.name}</strong><span>{row.stage?.replaceAll("_"," ")||"Not set"}</span>
-              <span>{row.periodHenDayProduction==null?"—":num(row.periodHenDayProduction)+"%"}</span>
-              <span>{row.cumulativeHenHousedProduction==null?"—":num(row.cumulativeHenHousedProduction)+"%"}</span>
-              <span>{row.saleableRate==null?"—":num(row.saleableRate)+"%"}</span>
-              <span>{row.survivalRate==null?"—":num(row.survivalRate)+"%"}</span>
-              <span>{row.feedKgPerDozenSaleableEggs==null?"—":num(row.feedKgPerDozenSaleableEggs,2)+" kg"}</span>
-            </div>)}
+          {data.byFlock.length===0?<div className="empty"><strong>No layer flocks found</strong><span>Create a layer flock to begin recording layer performance.</span></div>:<div className="ds-table-wrap" role="region" aria-label="Layer flocks compared" tabIndex={0}>
+            <table className="ds-table">
+              <thead><tr><th scope="col">Flock</th><th scope="col">Stage</th><th scope="col" className="num">Hen-day</th><th scope="col" className="num" title="Eggs recorded so far for each hen first placed in the flock">Eggs / hen housed</th><th scope="col" className="num">Saleable</th><th scope="col" className="num">Survival</th><th scope="col" className="num">Feed / dozen</th></tr></thead>
+              <tbody>{data.byFlock.map(row=><tr key={row.id}>
+                <th scope="row"><a href={`/layers/${row.id}`}>{row.name}</a></th><td>{row.stage?.replaceAll("_"," ")||"Not set"}</td>
+                <td className="num">{row.periodHenDayProduction==null?"—":num(row.periodHenDayProduction)+"%"}</td>
+                <td className="num">{row.eggsPerHenHoused==null?"—":num(row.eggsPerHenHoused,1)+" eggs"}</td>
+                <td className="num">{row.saleableRate==null?"—":num(row.saleableRate)+"%"}</td>
+                <td className="num">{row.survivalRate==null?"—":num(row.survivalRate)+"%"}</td>
+                <td className="num">{row.feedKgPerDozenSaleableEggs==null?"—":num(row.feedKgPerDozenSaleableEggs,2)+" kg"}</td>
+              </tr>)}</tbody>
+            </table>
           </div>}
         </section>
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { farmRoleLabels, type InviteRole } from "@/lib/farm-roles";
+import { PasswordField, Shell } from "@/components/auth-form";
 
 type Invite = { farmName: string; role: InviteRole };
 
@@ -47,18 +48,16 @@ export default function TeamSignupPage() {
     }
   }
 
-  return <main id="main" tabIndex={-1} className="auth-shell"><section className="auth-card">
-    <div className="auth-heading"><h1>{invite ? "Join " + invite.farmName : "Join your Flockence team"}</h1>
-      <p>{invite ? "Your farm role is " + farmRoleLabels[invite.role] + "." : error ? "" : "Checking your invitation…"}</p>
-    </div>
+  return <Shell title={invite ? "Join " + invite.farmName : "Join your Flockence team"}
+    subtitle={invite ? "Your farm role is " + farmRoleLabels[invite.role] + "." : error ? "" : "Checking your invitation…"}>
     {invite && <form className="form" onSubmit={join}>
       <label>Your name<input name="name" autoComplete="name" minLength={2} maxLength={120} required /></label>
-      <label>Password<input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>
-      <small>Use at least 8 characters, including one uppercase letter and one special character.</small>
-      <label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>
+      <PasswordField label="Password" name="password" autoComplete="new-password" minLength={8} maxLength={128} />
+      <small className="password-rule">Use at least 8 characters, including one uppercase letter and one special character.</small>
+      <PasswordField label="Confirm password" name="confirm" autoComplete="new-password" minLength={8} maxLength={128} />
       <button className="button button-primary" disabled={busy}>{busy ? "Joining…" : "Join the farm"}</button>
     </form>}
     {error && <p className="auth-message auth-error" role="alert">{error}</p>}
     <p className="auth-links"><Link href="/login">Sign in</Link></p>
-  </section></main>;
+  </Shell>;
 }

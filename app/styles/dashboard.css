@@ -14,8 +14,17 @@ html[data-theme] .shell .dash .cx-hero-body { padding: var(--space-4) var(--spac
 html[data-theme] .shell .dash .cx-hero-kicker { font-size: 11px; letter-spacing: .08em; }
 html[data-theme] .shell .dash .cx-hero-title { margin: 2px 0; font-size: var(--text-2xl); line-height: 1.2; letter-spacing: -.02em; }
 html[data-theme] .shell .dash .cx-hero-sub { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
-html[data-theme] .shell .dash .cx-hero-actions { display: flex; flex-wrap: wrap; gap: 6px; max-width: none; }
-html[data-theme] .shell .dash .cx-action { min-height: var(--control-h-sm); padding: 4px 10px; font-size: var(--text-sm); border-radius: var(--ds-control-radius); }
+/* Quick actions: one even grid, every button the same width (owner, 4 Dec 2026: "inline, symmetrical and uniform, even
+   when the words are longer"). Six actions divide evenly into 2, 3 or 6 columns, so no row is left half full. The
+   columns follow the banner's own width, not the screen's, so the sidebar and the photo strip are allowed for. */
+html[data-theme] .shell .dash .cx-hero-body { container: hero-body / inline-size; }
+html[data-theme] .shell .dash .cx-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); max-width: none; }
+@container hero-body (min-width: 500px) { html[data-theme] .shell .dash .cx-hero-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container hero-body (min-width: 940px) { html[data-theme] .shell .dash .cx-hero-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+html[data-theme] .shell .dash .cx-action { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; font-size: var(--text-sm); line-height: 1.2; text-align: left; border-radius: var(--ds-control-radius); }
+html[data-theme] .shell .dash .cx-action > .cx-action-icon { flex: none; }
+/* A longer label wraps inside its button instead of widening it; the row's buttons stretch to the same height. */
+html[data-theme] .shell .dash .cx-action > span:not(.cx-action-icon) { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 html[data-theme] .shell .dash .cx-hero-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 var(--space-5) var(--space-4); margin: 0; }
 html[data-theme] .shell .dash .cx-chip { font-size: 11px; padding: 2px 8px; }
 html[data-theme] .shell .dash .cx-hero-photo { min-height: 0; }
@@ -25,7 +34,11 @@ html[data-theme="crystal"] .shell .dash .cx-hero-chips { margin-top: var(--space
 html[data-theme="crystal"] .shell .dash .cx-hero-title { font-size: 26px; }
 
 /* ---------- KPI strip ---------- */
-html[data-theme] .shell .dash .cx-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+/* Four to six cards, chosen by what the farm keeps (lib/overview-layout.mjs), so the strip fits the count. */
+html[data-theme] .shell .dash .cx-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin: 0; }
+html[data-theme] .shell .dash a.cx-kpi { color: inherit; text-decoration: none; }
+html[data-theme] .shell .dash a.cx-kpi:hover .metric-label { text-decoration: underline; }
+html[data-theme] .shell .dash a.cx-kpi:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-accent)); outline-offset: 2px; }
 html[data-theme] .shell .dash .cx-kpi { min-height: 0; gap: 2px; padding: var(--space-3) !important; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: center; }
 html[data-theme] .shell .dash .cx-kpi .cx-kpi-icon { position: static; grid-row: span 2; width: 28px; height: 28px; margin: 0; }
 html[data-theme] .shell .dash .cx-kpi > :is(.metric-label, .metric-value) { grid-column: 2; }
@@ -33,8 +46,18 @@ html[data-theme] .shell .dash .cx-kpi .cx-kpi-icon svg { width: 15px; height: 15
 html[data-theme] .shell .dash .cx-kpi .metric-label { font-size: var(--text-xs); }
 html[data-theme] .shell .dash .cx-kpi .metric-value { font-size: var(--text-xl); margin: 0; line-height: 1.15; }
 html[data-theme] .shell .dash .cx-kpi .cx-foot { grid-column: 1 / -1; font-size: 11px; margin-top: 2px; }
+/* Trend line under a key figure (12 recorded weeks, lib/overview-trends.mjs): full card width, no axes, never taller than the figure. */
+html[data-theme] .shell .dash .cx-kpi .sparkline { grid-column: 1 / -1; display: block; width: 100%; height: 24px; margin-top: var(--space-1, 4px); overflow: visible; }
 
 /* ---------- two-column grid of sections ---------- */
+/* §40 tiers: needs attention, production, active flocks, farm details (grouped). */
+.dash-tier { display: grid; gap: var(--space-3); margin: 0; min-width: 0; }
+.dash-tier + .dash-tier { margin-top: var(--space-2); }
+.dash-tier-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.dash-tier-head h2 { margin: 0; font-size: var(--text-lg); line-height: 1.25; }
+.dash-tier-head p { margin: 0; font-size: var(--text-sm); color: var(--ds-muted, inherit); }
+.dash-group { display: grid; gap: var(--space-2); min-width: 0; }
+.dash-group-head { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 600; letter-spacing: .02em; color: var(--ds-muted, inherit); }
 .dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 .dash-grid > * { margin: 0; min-width: 0; }
 .dash-wide { grid-column: 1 / -1; }
@@ -99,7 +122,6 @@ html[data-theme] .shell .dash .cx-kpi .cx-foot { grid-column: 1 / -1; font-size:
 .dash-advanced .hero-kicker { margin: 0; }
 
 @media (max-width: 1280px) {
-  html[data-theme] .shell .dash .cx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dash-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dash .quick-hub { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -138,3 +160,34 @@ section:has(> .loop-paths) { container-type: inline-size; }
   .loop-divider { width: auto; height: 1px; background: linear-gradient(to right, transparent, var(--ds-border-strong) 15%, var(--ds-border-strong) 85%, transparent); }
   .loop-path .flow { flex-wrap: wrap; }
 }
+
+/* §50: finished flocks folded into one row under the active flock tracks. */
+.cx-timeline-finished { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); }
+.cx-timeline-finished summary { cursor: pointer; font-weight: var(--weight-semibold); min-height: 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.cx-finished-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+
+/* Sections that open and close (owner, 4 Dec 2026). The heading is the button; the hint stays visible when closed. */
+.collapse-all { justify-content: flex-end; margin: var(--space-2) 0 calc(-1 * var(--space-2)); }
+.collapsible { display: grid; gap: var(--space-2); min-width: 0; }
+.collapsible-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); }
+.collapsible-title { margin: 0; font-size: var(--text-lg); line-height: 1.25; }
+h3.collapsible-title { font-size: var(--text-md); }
+.collapsible-title button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px 4px 2px; margin-left: -2px; border: 0; border-radius: var(--ds-control-radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.collapsible-title button:hover { background: var(--ds-surface-2); }
+.collapsible-title button:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+.collapsible-chevron { width: 9px; height: 9px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; opacity: .7; }
+.collapsible[data-open] > .collapsible-head .collapsible-chevron { transform: rotate(45deg); }
+.collapsible-hint { margin: 0; font-size: var(--text-sm); color: var(--ds-text-2); }
+.dash-group.collapsible { padding: var(--space-1) var(--space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: color-mix(in srgb, var(--ds-surface) 60%, transparent); }
+.dash-group.collapsible[data-open] { padding-bottom: var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .collapsible-chevron { transition: none; } }
+/* Inside a collapsible section the section's own heading names the card, so the card's repeated kicker, title and
+   description are dropped (also for screen readers); its buttons, such as "All flocks", stay at the right. */
+.dash-tier.collapsible .cx-section-head > div:first-child { display: none; }
+.dash-tier.collapsible .cx-section-head { justify-content: flex-end; border: 0; padding-top: 0; margin-top: calc(-1 * var(--space-2)); }
+.dash-tier.collapsible .cx-section-head:not(:has(> :nth-child(2))) { display: none; }
+
+/* A farm with one kind of production sees one production panel, full width. */
+.dash .cx-prod[data-kinds="1"] { grid-template-columns: minmax(0, 1fr); }
+/* Four quick actions (a farm without layers): 2 x 2 on a phone, one row of four when the banner is wide enough. */
+@container hero-body (min-width: 500px) { html[data-theme] .shell .dash .cx-hero-actions[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

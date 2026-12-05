@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { condemnLayerEggLotsForWithdrawal } from "@/lib/layer-withdrawal";
 import { lockFlockOperations } from "@/lib/poultry-lock";
+import { getFarmWithdrawalBlockers } from "@/lib/withdrawal";
 
 const offlineTreatment = z.strictObject({
   batchId: z.string().min(1).max(128),
@@ -24,6 +25,12 @@ export async function GET(request: Request) {
   const session = await currentUserOrResponse(request);
   if (session.response) return session.response;
   await prisma.farm.upsert({ where: { id: currentFarmId() }, update: {}, create: { id: currentFarmId(), name: "Alchemy Farms", currency: "BBD" } });
+  // Withdrawal checks (directive §44): every treatment that blocks harvest or egg sales today, by the same rule the
+  // harvest and egg routes use, not only those among the 200 most recent treatments.
+  if (new URL(request.url).searchParams.get("withdrawal") === "current") {
+    const today = calendarDateInTimeZone(new Date()) ?? new Date().toISOString().slice(0, 10);
+    return NextResponse.json({ date: today, blockers: await getFarmWithdrawalBlockers(new Date(today + "T00:00:00.000Z")) });
+  }
   return NextResponse.json(await prisma.treatment.findMany({ where: { farmId: currentFarmId() }, orderBy: { startedAt: "desc" }, take: 200, include: { batch: true, healthCase: true } }));
 }
 

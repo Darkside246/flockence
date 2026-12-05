@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Nav } from "@/components/nav";
+import { SettingsBackLink } from "@/components/page-states";
 import { formatBytes } from "@/lib/storage-quota-rules.mjs";
 
 type Plan = { state: "PREMIUM" | "STANDARD" | "FREE" | "EXISTING" | "UNAVAILABLE"; linked?: boolean; subscriptionUrl?: string; storage?: { used: number; limit: number; percent: number; level: "ok" | "warn" | "full"; label: string } };
@@ -28,6 +29,7 @@ export default function PlanPage() {
     <header className="topbar"><div className="brand"><div><h1>Plan &amp; devices</h1><p>See which tools your farm can use.</p></div></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
+      <SettingsBackLink path="/settings/plan" />
       <section className="section card">
         <Link href="/settings#devices">Back to settings</Link>
         <h2>{plan?.state === "PREMIUM" ? "Premium" : plan?.state === "STANDARD" ? "Standard" : plan?.state === "FREE" ? "Free" : plan?.state === "EXISTING" ? "Existing access" : plan ? "Plan unavailable" : "Checking plan…"}</h2>

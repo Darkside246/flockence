@@ -2,9 +2,11 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
+import { InventoryOpsNav } from "@/components/inventory-operations";
 import { useSession } from "@/components/auth-gate";
 import { CATEGORY_LABEL, SUPPLIER_CATEGORIES } from "@/lib/suppliers";
 import { loadSuppliers } from "@/components/supplier-picker";
+import { RowMenu, SortHeader, useTableSort } from "@/components/ds";
 
 type Supplier = { id: string; name: string; category: string; businessName: string | null; contactPerson: string | null; phone: string | null; whatsapp: string | null; email: string | null; location: string | null; productsSupplied: string | null; notes: string | null; active: boolean };
 const blank = { name: "", category: "FEED", businessName: "", contactPerson: "", phone: "", whatsapp: "", email: "", location: "", productsSupplied: "", notes: "" };
@@ -21,7 +23,9 @@ export default function SuppliersPage() {
   const load = () => fetch("/api/suppliers?all=1", { cache: "no-store" }).then(r => r.json()).then(d => { setRows(Array.isArray(d) ? d : []); setLoading(false); }).catch(() => { setMsg("Suppliers could not be loaded."); setLoading(false); });
   useEffect(() => { void load(); }, []);
   const categories = useMemo(() => [...new Set([...SUPPLIER_CATEGORIES, ...rows.map(r => r.category)])], [rows]);
-  const shown = rows.filter(r => (showInactive || r.active) && (!cat || r.category === cat) && (!q || `${r.name} ${r.businessName ?? ""} ${r.productsSupplied ?? ""}`.toLowerCase().includes(q.toLowerCase())));
+  const filtered = rows.filter(r => (showInactive || r.active) && (!cat || r.category === cat) && (!q || `${r.name} ${r.businessName ?? ""} ${r.productsSupplied ?? ""}`.toLowerCase().includes(q.toLowerCase())));
+  const supplierSort = useTableSort(filtered, { name: (r) => r.name, kind: (r) => CATEGORY_LABEL[r.category] ?? r.category });
+  const shown = supplierSort.rows;
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -42,7 +46,7 @@ export default function SuppliersPage() {
   }
   const set = (k: string) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }));
 
-  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Suppliers and dealers</h1><p>Hatcheries, feed dealers, vets, processors and anyone else you buy from. Purchases can also add a supplier as you go.</p></div></div></header><Nav /><main id="main" tabIndex={-1} className="main">
+  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Suppliers and dealers</h1><p>Hatcheries, feed dealers, vets, processors and anyone else you buy from. Purchases can also add a supplier as you go.</p></div></div></header><Nav /><main id="main" tabIndex={-1} className="main"><InventoryOpsNav />
     {msg && <p className="notice" role="status">{msg}</p>}
     <div className="resource-layout">
     <section className="card">
@@ -52,15 +56,15 @@ export default function SuppliersPage() {
         <label className="check-line"><input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} /> Show inactive</label>
       </div>
       {loading ? <p className="muted">Loading…</p> : shown.length === 0 ? <p className="muted">{rows.length ? "No suppliers match." : "No suppliers yet. Add one above, or while recording a purchase."}</p> :
-        <div className="table-scroll"><table className="data-table">
-          <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Contact</th><th scope="col">Supplies</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
+        <div className="ds-table-wrap"><table className="ds-table">
+          <thead><tr><SortHeader sorting={supplierSort} column="name">Name</SortHeader><SortHeader sorting={supplierSort} column="kind">Kind</SortHeader><th scope="col">Contact</th><th scope="col">Supplies</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{shown.map(s => <tr key={s.id} className={s.active ? "" : "row-inactive"}>
             <th scope="row">{s.name}{s.businessName ? <small className="muted"> · {s.businessName}</small> : null}{!s.active && <small className="muted"> (inactive)</small>}</th>
             <td>{CATEGORY_LABEL[s.category] ?? s.category}</td>
             <td>{[s.contactPerson, s.phone, s.whatsapp && `WhatsApp ${s.whatsapp}`, s.email].filter(Boolean).join(" · ") || "—"}</td>
             <td>{s.productsSupplied || "—"}</td>
             <td>{canEdit && <div className="row-actions"><button type="button" className="button" onClick={() => { setForm({ ...blank, ...Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v ?? ""])), id: s.id } as never); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>
-              <button type="button" className="button" onClick={() => void setActive(s, !s.active)}>{s.active ? "Make inactive" : "Make active"}</button></div>}</td>
+              <RowMenu label={s.name} items={[{ label: s.active ? "Make inactive" : "Make active", onSelect: () => void setActive(s, !s.active) }]} /></div>}</td>
           </tr>)}</tbody>
         </table></div>}
     </section>
