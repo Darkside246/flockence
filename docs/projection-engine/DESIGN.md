@@ -28,7 +28,16 @@ Related documents:
 
 - "**Checked**" means the value is recorded as checked in REFERENCE_VALUES.md, with its edition and page.
 - "**To verify**" means the figure was supplied in the owner's brief, but no one has read it in the source yet. It must not go into code until it has been checked.
-- Downloading a guide needs the owner's OK (KI-06).
+- The owner gave that OK on 8 December 2026. What was checked that day is in [REFERENCE_VALUES.md](../flockence-modernization/REFERENCE_VALUES.md), "Checked for the projection engine".
+
+**Owner decisions, 8 December 2026** (answers to the questions this document first asked):
+
+1. **Guides:** download them. Ross 308 AP 2022 and Ross 308 2022 are now checked. The Ross 2025 handbook was read again for water and weighing. Cobb and CIMH are still open (§2.2).
+2. **Breed is usually not known.** Most farmers here do not know the breed, and some who do will not want to enter it. The field stays, optional, with "Not known" as a normal answer. §2.1 says how projections work without it.
+3. **Library and projection tables:** approved in principle. A SQL plan still comes before any change.
+4. **Calibration settings:** left to this design. They are set in §5.2, together with the data a flock needs before it counts.
+5. **Ranges:** 80 %, and no range at all until the model has been validated. Approved.
+6. **Wastage:** set by the farmer, never assumed. Approved. The farmer must be told about this and the other things that make projections better, by email and WhatsApp when the farm is set up. That is the farmer setup guide, a separate PR.
 
 ---
 
@@ -130,7 +139,16 @@ model ReferenceConstant {
 
 **Library rules:**
 
-- **Never mix genetic lines.** A projection selects a curve by exact `geneticLine` and `sex`. When the flock's line is not in the library, there is **no level-1 projection**. Flockence says the line is not held and offers the farm-history projection only (§5). It never falls back to another breed's curve.
+- **Never mix genetic lines.** A projection selects a curve by exact `geneticLine` and `sex`. It never uses one breed's curve as if it were another's, and never averages curves into a new stored curve.
+- **When the line is not known, which is the usual case** (owner, 8 December 2026):
+  - Level 1 runs **every** CHECKED curve for the sex separately, for each day. Today that means Ross 308 and Ross 308 AP; Cobb 500 follows once it is checked.
+  - The projection shows the **span** between the lowest and the highest of those curves, with the midpoint as the central figure. Every curve used is named in the input snapshot.
+  - It is labelled "breed not known: the span of the commercial broiler lines Flockence holds". Its confidence is `LIMITED`.
+  - The span is shown as it is. It is not the validated 80 % range of §7, and it is never presented as one.
+  - Once the flock has 2 or more weighings, Flockence names the held curve the weighings sit closest to, as "closest held curve, from your weighings". It **never records that as the flock's breed**, and the farmer can ignore it.
+  - Level 3 (§5.2) then learns the farm's own factor against that span midpoint. A farm that never knows its breed still gets projections calibrated to its own flocks.
+- **When the line is known but not held** (for example Hubbard or a local cross): the same span applies, and the screen says the line is not in the library yet.
+- **When the sex is not known:** use the as-hatched curve.
 - **Copy the curve's basis.** Some intake figures are per living bird, and some FCR figures exclude mortality, so `basis` is required. Figures with different bases are never compared (owner's brief §F).
 - **Only CHECKED values drive projections.** A DRAFT curve can be shown to an admin, but cannot feed a farm projection.
 - **Every projection names its source and version** (`referenceCurveId` and `version` in §5.1). A new edition is a new version. Old projections keep pointing at the version they used.
@@ -140,10 +158,12 @@ model ReferenceConstant {
 | Entry | Status | Notes |
 |---|---|---|
 | Ross Broiler Management Handbook 2025: house temperature by body weight (Table 2.4, p. 27); RH correction (Table 2.5, p. 29); water +6.5 %/°C above 21 °C (p. 56); stocking in hot climates (p. 98); nipple, bell and feeder ratios (Tables 5.4, 5.6, 5.8) | **Checked** (REFERENCE_VALUES.md) | Move from code into constants and curves. Keep D-16 (90 birds per bell) as an `ownerDecision`. |
-| Ross 308 AP performance objectives 2022, female. The brief gives day 42: body weight 2.856 kg, daily intake 193 g, cumulative feed 4.369 kg per living bird, FCR 1.530 (no mortality adjustment). | **To verify.** Not held. Needs the owner's OK to download. | First broiler curve set. Male and as-hatched tables are needed too, because flocks are often mixed. |
-| Water-to-feed ratio at 21 °C by drinker: bell 1.8, nipple with cup 1.7, nipple without cup 1.6 | **To verify.** Given in the brief as from the Aviagen handbook. Not in REFERENCE_VALUES.md. | Check against the 2025 handbook already read. |
-| Cobb 500 performance and broiler guide | **To verify.** Edition not settled: 2020 or 2021 (KI-06). | Second line, tested separately (§7). |
-| CIMH 1991-2020 climatologies, Barbados | **To verify**, including the terms of use | Fallback temperature only (§4.2) |
+| Ross 308 AP performance objectives 2022: as-hatched, male and female, day 0 to 56, metric tables (body weight, daily gain, daily intake, cumulative intake, FCR) | **Checked 8 December 2026.** The brief's day-42 female figures match exactly: 2,856 g, 193 g a day, 4,369 g cumulative, FCR 1.530. | First curve set. Footnotes copied into `basis`: feed is per living bird; FCR includes the weight at placement and does not account for mortality; body weight is on-farm weight, with feed in the gut. |
+| Ross 308 / 308 FF performance objectives 2022, the same three tables | **Checked 8 December 2026** | A second held line, for the span in §2.1 |
+| Water-to-feed ratio at 21 °C | **Checked 8 December 2026:** Ross 2025 p. 56 gives **1.6-1.8** litres per kg, **with no split by drinker type**. The brief's split (bell 1.8, nipple with cup 1.7, without cup 1.6) is **not in the 2025 edition**. | The model uses 1.7 as the central ratio and 1.6-1.8 as the reference band (§4.2). A split by drinker type needs another source. |
+| Weighing sample: at least 100 birds or 1 % of the house, whichever is larger, at least weekly | **Checked 8 December 2026,** Ross 2025 p. 36 and the weekly weighing steps | Sets when a weighing counts as representative (§5.2) and goes into the setup guide |
+| Cobb 500 performance and broiler guide | **Not reached.** cobb-vantress.com dropped every connection from this machine on 8 December 2026. The edition is still unsettled: 2020 or 2021 (KI-06). | The owner can download it in a browser and add it to the repository's reference notes. Until then it is not a held line. |
+| CIMH 1991-2020 climatologies, Barbados | **Partly checked.** The CIMH Caribbean climatology pages publish the 1991-2020 Barbados normals only as charts (CIMH and GAIA stations: rainfall, mean, maximum and minimum temperature), with no data file. They may be shared "on the condition that the source is clearly cited". Commercial use is not addressed, and non-CariCOF access goes through CIMH (rcc@cimh.edu.bb). | Ask CIMH by email before use. The owner sends it; Flockence does not. Until then the fallback in §4.2 stops at weather observations and forecasts. |
 | Feed-intake equations from the literature (for example from bird weight, gain and dietary energy and amino acids) | **To verify**, with population, weight range and sex | A candidate level-2 method only. It must beat level 1 on Flockence flocks (§7) before use. |
 | Hy-Line layer guides | Not held (KI-17) | Layers stay out of scope until they are held. |
 
@@ -155,7 +175,7 @@ The fields below are what a projection needs. "Exists" means a column or setting
 
 | Profile area | Field needed | Exists today | Quality issue | Proposal |
 |---|---|---|---|---|
-| Genetics | genetic line | `Batch.breed`, `Batch.strain`: free text (`prisma/schema.prisma:406-407`) | Not a controlled term (inventory §5, fix 7). **Blocks curve selection.** | `Batch.geneticLine`: a code from the library list, with "other: text" |
+| Genetics | genetic line | `Batch.breed`, `Batch.strain`: free text (`prisma/schema.prisma:406-407`) | Not a controlled term (inventory §5, fix 7) | `Batch.geneticLine`, **optional**: a code from the library list, "Not known" (the expected answer for most farms, owner 8 December 2026), or "other: text". No projection needs it (§2.1). |
 | | sex | `Batch.sex`: free text, upper-cased (`app/api/batches/route.ts:96`) | Same | `MALE`, `FEMALE`, `AS_HATCHED`, or `MIXED` with `femalePercent` |
 | Population | birds placed; living birds per day | `Batch.initialChicks`; ledger | Set-up edits leave no history (inventory fix 8) | Keep the ledger. Add the history. |
 | | placement age | `hatchDate`, `purchaseDate`, `lifecycleDateSource` | – | Keep |
@@ -221,7 +241,7 @@ F_t = Σ_s  N_{s,t} × I_{s,t} / 1000         kg per day
 - The model forecasts **eaten**: that is the biology.
 - The **purchase quantity** is worked out from it:
   `need to buy = Σ F_t over the horizon + wastage allowance − feed on hand`, shown in bags with `feedToKg`.
-- The **wastage allowance** is the farm's measured spillage share when leftovers and spillage are weighed. Otherwise it is an allowance the farmer sets. It is **never assumed**, and it is shown on its own line.
+- The **wastage allowance** is the farm's measured spillage share when leftovers and spillage are weighed. Otherwise it is an allowance the farmer sets. It is **never assumed**, and it is shown on its own line. With no allowance set, the line reads "no wastage allowance set", with a link to set one. The setup guide explains this to the farmer.
 - **Feed on hand** must start from the latest `FeedStockCount`. Today `feedStore` assumes an empty opening (inventory §2, fix 9). Until that fix lands, the purchase figure says "on hand counts only feed bought through Flockence".
 
 **How it is scored.** Against **issued** feed (net of returns) when leftovers were not weighed, because that is what is recorded. Against eaten feed only on weighed days. The projection record says which (`actualBasis`, §5.1).
@@ -232,7 +252,7 @@ F_t = Σ_s  N_{s,t} × I_{s,t} / 1000         kg per day
 W_t = F_t × r(drinker) × (1 + 0.065 × max(0, T_t − 21))      litres per day
 ```
 
-- **`r(drinker)`:** the water-to-feed ratio at 21 °C for the house's drinker type (§2.2, **to verify**). For a house with both bell and nipple drinkers, weight `r` by the birds each system can serve, using the drinker ratios. The method says so.
+- **`r`:** the water-to-feed ratio at 21 °C. Ross 2025 p. 56 gives 1.6-1.8 litres per kg (**checked**). The central ratio is 1.7, and the reference band is 1.6 to 1.8. The 2025 edition gives no ratio by drinker type (§2.2), so the drinker type is not used for `r` until a source gives one. The farm's own water-to-feed ratio, from its meter, replaces the band at level 3.
 - **Heat:** 6.5 % per °C above 21 °C (**checked**, Ross 2025 p. 56; `heat-stress.mjs:13-14`).
   - Ross also notes that long hot spells in tropical areas can double daily water use (p. 56). So the model flags any day where the heat term exceeds +100 %. It does not extrapolate the straight line past that.
 - **`T_t`, house temperature**, in this order of preference:
@@ -343,11 +363,11 @@ model ProjectionScenario {
 
 | Level | Allowed when | Shown as |
 |---|---|---|
-| 1. Reference | The flock's genetic line and sex have a CHECKED curve. Living birds are known (the ledger adds up). | "Ross 308 AP female objective, [edition], adjusted for your birds alive" |
+| 1. Reference | Living birds are known (the ledger adds up). With a known, held line: that line's CHECKED curve. Otherwise: the span of all held curves (§2.1). | "Ross 308 AP female objective, [edition], adjusted for your birds alive", or "breed not known: span of the lines Flockence holds" |
 | 2. Operation-adjusted | Level 1 holds, **and** every adjustment used has: a CHECKED source or a backtested Flockence method; an input that was measured, not defaulted (§3 quality column); and a backtest showing it does not make the forecast worse. | Each adjustment on its own line with its effect and source |
 | 3. Farm-calibrated | At least **2** completed flocks of the same line on this farm with complete records for the metric. The factor is shrunk toward 1 (below). | "Your farm's last N flocks ran X % above the objective" |
 
-**Shrinkage, the default.** It needs the owner's decision. For a metric, let `k_i` be actual ÷ level-2 for each completed flock `i`. The farm factor is:
+**Shrinkage.** The settings are decided here (owner, 8 December 2026: "you make that decision"). For a metric, let `k_i` be actual ÷ level-2 for each completed flock `i`. The farm factor is:
 
 ```
 k_farm = exp( Σ log k_i / (n + n0) )
@@ -358,7 +378,20 @@ That is, the factors are pooled with `n0` imaginary flocks that sit exactly on t
 - With `n0 = 3`, one unusual flock moves the projection by at most a quarter of its difference.
 - A flock flagged as unusual (disease, an outage, a ledger gap) is left out, with the reason recorded.
 - One completed flock never sets a farm factor on its own.
+- **Decided:** at least 2 completed flocks, and `n0 = 3`. With 2 flocks, the farm's own record carries 40 % of the weight. With 10 flocks, it carries 77 %.
 
+**When a flock counts toward calibration.** It must have the data for that metric. A flock that falls short is left out of that metric, never filled in.
+
+| Metric | The completed flock must have |
+|---|---|
+| All metrics | A ledger that adds up at close (`balance.ok`). The final slaughter or sale of the birds recorded. Placement count and date not edited after the flock closed (until inventory fix 8, this is judged from the audit trail where there is one). |
+| Feed | A feed record on at least 90 % of the days from placement to the last bird out. Either a feed stock count at the start or the end, or every bag bought for the flock recorded as purchases. |
+| Feed eaten | The above, plus weighed leftovers on at least 1 day a week |
+| Growth | At least 3 weighing days, one of them in the last 7 days before slaughter. Each weighing at least 100 birds or 1 % of the house, whichever is larger (Ross 2025 p. 36). Smaller weighings are used, but marked, and they count at half weight. |
+| Water | Meter or tank readings covering at least 80 % of days, and other use (flushing, cleaning) recorded when it happens |
+| Any | No unusual event flagged for the flock (disease outbreak, a long power or water outage). The farmer or Flockence flags it, with a reason. |
+
+The setup guide tells the farmer this list in plain words, so they know what to record.
 **Learning across farms.** The brief's hierarchical "similar farms" step uses other farms' data. It happens **only** through an agreed AgriData programme (`SharingConsent`, `lib/publishing-rules.mjs`), on aggregated and suppressed figures. One farm's records are never read into another farm's projection directly.
 
 ### 5.3 Scenarios (what-if)
@@ -373,7 +406,7 @@ This replaces `lib/scenarios.ts`, whose inputs are typed by hand (bags, lb, mort
 
 For "How much feed for the next 7 days?", the answer shows:
 
-- **The figure:** a central value and a range. The range comes from the validated interval for that model and horizon (§7). Until validation exists, **no range is shown and the figure is marked LIMITED**. A range is never invented.
+- **The figure:** a central value and a range. The range is the validated **80 %** interval for that model and horizon (§7, owner decision 8 December 2026). Until validation exists, **no range is shown and the figure is marked LIMITED**. A range is never invented. The breed-unknown span of §2.1 is shown under its own label, never as this range.
 - **The baseline:** the reference source and edition, the line and sex, and the age.
 - **What changed it:** each adjustment with its effect, for example:
   - "birds alive 1,412, not 1,500 placed"
@@ -445,11 +478,13 @@ Each step is its own PR, reviewed before the next. **Steps that change the schem
 
 ---
 
-## 10. Owner decisions needed
+## 10. Decisions and what is still open
 
-1. **OK to download:** the Ross 308 AP performance objectives (2022, male, female and as-hatched), and the Cobb 500 guide and supplement (KI-06). Also confirm the terms of use for the CIMH climatologies.
-2. **First genetic line:** Ross 308 AP as proposed, or the line most farms actually place.
-3. **Approve the library and projection tables** (§2.1, §5.1) in principle, before any SQL plan.
-4. **Calibration settings:** the minimum number of completed flocks (2 proposed) and `n0` (3 proposed).
-5. **Interval level shown to farmers** (80 % proposed), and the rule that no range is shown until the model is validated.
-6. **Wastage allowance:** confirm it is set by the farmer and never assumed.
+Decided on 8 December 2026 (top of this document): guides, breed optional, tables in principle, calibration settings, 80 % ranges, and wastage set by the farmer with a setup guide.
+
+Still open:
+
+1. **Cobb 500:** the guide could not be fetched from here. The owner can download it in a browser.
+2. **CIMH:** ask CIMH whether the 1991-2020 normals may be used in Flockence (rcc@cimh.edu.bb). The owner sends that email.
+3. **A water ratio by drinker type:** needs a source other than Ross 2025.
+4. **SQL plans** for the library, profile and projection tables, one PR each (§9).
