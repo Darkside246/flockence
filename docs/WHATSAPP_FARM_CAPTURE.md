@@ -128,16 +128,17 @@ Never ask for the live-hen count as a manually entered answer. The December 3 fo
 
 #### B2. Egg packing - `POST /api/egg-packs`
 
-**Required, pending final screen-to-route parity audit:** source graded egg stock, grade, pack/carton size, number of packs/cartons, pack date and the required output product/price fields accepted by the current packing route.  
-**Optional / lookup:** storage location, best-before date, notes and available graded lots.  
-**Rule:** this operation consumes existing graded inventory. It must not create eggs or increase stock a second time. Do not expose until every field in the current component and route has been checked against the same schema.
+**Required:** egg grade (SMALL, MEDIUM, LARGE, EXTRA_LARGE, JUMBO or UNGRADED), packing date, pack size (whole number 1-60 eggs) and pack count (whole number 1-10,000 cartons).  
+**Optional:** source layer flock, selling price per carton, best-before / review date, storage location and notes.  
+**Lookup / derived:** available graded lots are selected and consumed by Flockence using its packing plan. The user does not type internal lot IDs. Total eggs required is pack size × pack count; Flockence checks stock and treatment withdrawal before saving. Packed-at time, output product, pack code and inventory movements are created by the server. The packing form must show the current available grade balance before confirmation.
 
 #### B3. Layer stage change - `POST /api/layer-stage`
 
-**Required:** flock, next stage and effective date.  
-**Optional:** reason and notes.  
-**Lookup:** current stage and permitted next stages.  
-**Rule:** retain stage-history and egg-collection conflict checks. Manager / owner restrictions remain enforced.
+**Role:** OWNER / MANAGER only.  
+**Required:** layer flock and valid next stage.  
+**Optional:** effective date (defaults to today), reason and notes.  
+**Lookup:** current stage and only permitted next stages.  
+**Rule:** retain stage-history, date-order and egg-collection conflict checks.
 
 ### C. Feed, water and supplies
 
@@ -187,17 +188,19 @@ Confirm financial values before save.
 
 **Role:** OWNER / MANAGER only. Preserve withdrawal checks.
 
-**Required:** flock, date, birds sent.  
-**Optional but explicitly reviewed:** condemned, dead on arrival, refused, refusal reason, rejected-bird disposition, slaughtered count, slaughter cost, live weight, dressed weight, dressed definition (carcass / with giblets), chilling completion time, notes.  
-**Derived suggestion:** slaughtered = sent - condemned - dead on arrival - refused. Show it as a proposed value and require confirmation.  
-**Optional immediate stock receipt:** if the user chooses to place stock immediately, require dressed weight, dressed definition and a valid storage location. The normal workflow may leave stock receipt to processing.
+**Required:** flock, date and positive whole-number birds sent.  
+**Counts:** condemned, dead on arrival and refused-alive counts default to zero in the screen, but show and confirm them. If refused is greater than zero, refusal reason and disposition are required.  
+**Derived suggestion:** slaughtered = sent - condemned - dead on arrival - refused. Require the user to confirm the result and reconcile every bird exactly once.  
+**Optional:** live weight, dressed weight, dressed definition (carcass / with giblets), chilling completion time, notes and storage location. If dressed weight is supplied, its definition is required. The current form suggests a per-bird slaughter fee (default shown as 2.00) and calculates total slaughter cost from birds slaughtered; show the currency and require confirmation rather than silently reusing the default.  
+**Conditional:** when stock-now is selected, require dressed weight, definition and storage location. If the store capacity check says it will not fit, require an override reason. Withdrawal checks remain authoritative.
 
 #### D2. Processing outputs - `POST /api/processing`
 
 **Role:** OWNER / MANAGER only.  
-**Required:** flock, existing slaughter event and at least one output. Every output requires product name, category, positive quantity and unit.  
-**Optional per output:** weight, selling price, cost basis, storage location, lot code, packed date, use-by date, storage state and notes.  
-**Lookup / derived:** source slaughter, available birds, valid locations and withdrawal status.  
+**Role:** OWNER / MANAGER only.  
+**Required:** flock, an existing slaughter event for that flock and at least one output line. Each line requires product name, category (CARCASS, GIBLET, FEET, PART, BYPRODUCT or WASTE), positive quantity and unit.  
+**Optional per line:** weight in kg and selling price. The current screen also supplies storage location, storage state (default CHILLED), packed date and use-by date as pack-level values; notes and lot code are supported by the API.  
+**Lookup / derived:** existing product names, existing outputs for this slaughter event, slaughter quantity, storage locations and withdrawal status. The component suggests whole-chicken and feet quantities based on slaughtered birds; display them as suggestions and require confirmation. Existing product lines cannot be duplicated.  
 **Rule:** processing requires an existing slaughter event and must not be presented as a new slaughter form.
 
 #### D3. Storage temperature - `POST /api/storage-temperature`
@@ -223,9 +226,10 @@ Confirm financial values before save.
 #### E3. Treatment - `POST /api/health/treatments`
 
 **Role:** OWNER / MANAGER only.  
-**Required:** product name and treatment start date/time.  
-**Optional, depending on current route schema:** dose, route, frequency, duration, withdrawal days, flock, linked case, administering person and notes.  
-**Derived:** withdrawal clearance date is calculated by Flockence from the start and withdrawal days. Never accept a WhatsApp-entered clearance date or let a message override a withdrawal blocker.
+**Role:** OWNER / MANAGER only.  
+**Required:** treatment product name and start date/time.  
+**Optional:** flock, linked health case, active ingredient, reason, end date/time, dose text, route, frequency, duration days, withdrawal days (whole number 0-3,650), veterinarian, instructions and notes. Status is assigned by the existing treatment logic.  
+**Derived:** clearance time is calculated by Flockence using treatment timing, including the end of the last dose where provided. Never accept a WhatsApp-entered clearance date or let a message override a withdrawal blocker. Treatment records can cause existing layer egg lots to be condemned for sale during a withdrawal period, so the final summary must make this consequence explicit.
 
 #### E4. Diagnostic test - `POST /api/health/tests`
 
@@ -265,18 +269,20 @@ Do not infer cost or distance from a message such as "went to the processor" wit
 
 #### G1. Expense - `POST /api/expenses`
 
-**Required:** date, category, description and non-negative amount.  
-**Optional:** flock and supplier where supported by the current route.  
+**Role:** OWNER / MANAGER only.  
+**Required:** date, category, description and positive amount in the farm currency.  
+**Optional:** flock, supplier, economic-cost flag and allocation method where supported.  
 **Rule:** capture the currency from the farm, not the sender's locale. Convert major currency units to integer minor units server-side. Confirm a summary before saving.
 
 #### G2. Sale - `POST /api/sales`
 
-**Role:** OWNER / MANAGER.  
+**Role:** OWNER / MANAGER only.  
 **Required:** sale date and at least one item. Each item requires positive quantity and non-negative unit price.  
-**Optional / conditional:** customer name, item description, product / inventory item or source flock, weight, amount received.  
+**Item choice:** choose either an available inventory item (with stock) or a live-bird source flock where supported; do not accept user-typed internal IDs. Description defaults from the product where available.  
+**Optional / conditional:** customer name, item description, batch / flock, inventory item, weight, amount received. A live-bird sale must use whole birds.  
 **Lookup:** available stock, product, source flock and farm currency.  
-**Derived:** line totals, sale total, payment status and inventory / bird ledger movement.  
-**Rule:** never accept a sale that exceeds available stock or bypasses treatment withdrawal checks. Complete exact UI-to-route field mapping for every current sale-item type before enabling it.
+**Derived:** line totals, sale total, paid / partial / unpaid status and inventory / bird ledger movement.  
+**Rule:** owner / manager access, stock availability and treatment withdrawal checks remain authoritative. Require confirmation of each sale line and the amount received before saving.
 
 #### G3. Other finance and procurement
 
@@ -296,7 +302,10 @@ Supplier reference form captures name and may capture contact name, phone, Whats
 
 #### H3. New flock setup
 
-A new flock requires name, production system, birds placed, placement date and species; optional / reference fields include sex, breed, strain, hatchery, lot, house, stage and targets. Chick supplier and default price may be looked up, but a suggested price must be confirmed.
+**Role:** OWNER / MANAGER only.  
+**Required:** flock name, positive whole-number initial bird count, and at least one of start date, hatch date or purchase date.  
+**Optional:** production type (BROILER / LAYER), species (defaults CHICKEN), layer stage (defaults CHICK for layers), breed, strain, sex, hatchery, source lot, placement quality, placement notes, placement house, purchase date, age at purchase in weeks, supplier or new chick-dealer name, chick cost, target slaughter age (defaults 42 days), target live weight, expected slaughter setting and slaughter decision mode.  
+**Lookup:** supplier must belong to this farm. Any default value or existing dealer match must be shown and confirmed. Flock creation also creates the initial bird-count record and, for layers, an initial layer-stage event. The current route does not accept a free-standing batch ID or house ID from WhatsApp.
 
 **Not in first release:** creating a new flock, changing housing / pen configuration, feed measure definitions, staff roles, cameras, sensors, farm settings, password / 2FA and account configuration. These alter reference, security or access configuration rather than simply record a farm observation. Build separate manager/owner-only flows after dedicated audits.
 
@@ -437,4 +446,4 @@ The current `docs/flockence-modernization/FORM_AUDIT.md` is the baseline for the
 
 The following still need an exact latest-component-to-route field parity pass before their WhatsApp form is enabled: full egg packing, the remaining optional transport-event fields, every sale-item variant, supplier maintenance, flock creation, layer stage changes and any finance / equipment / biosecurity forms not in the baseline activity audit. The API endpoint list is broader than the current activity audit. A form must remain hidden until its required-field schema, permission and side effects have all been checked.
 
-The December 3 audit also records two existing duplication hazards that must be surfaced before saving: mortality may be entered through more than one form on the same day, and daily feed-use can replace an existing same-day record. The WhatsApp workflow must query existing records and ask the user to review, not choose automatically between append, replace or correction.
+The December 3 audit also records two existing duplication hazards that must be surfaced before saving: mortality may be entered through more than one form on the same day, and daily feed-use can replace an existing same-day record. The WhatsApp workflow must query existing records and ask the user to review, not choose automatically between append, replace or correction. The current expense route is OWNER / MANAGER only. The layer stage, treatment, slaughter, processing, sale, inventory and new-flock routes also apply explicit role restrictions; supplier maintenance uses SETTINGS_ROLES.
