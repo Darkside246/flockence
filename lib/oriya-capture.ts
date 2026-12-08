@@ -70,13 +70,15 @@ export async function signedCapture<T extends { farmId: string; requestId: strin
 /** This farm's choices for capture: active flocks (with house), active feeds and measures, and today's farm date. */
 export async function captureContext(now = new Date()): Promise<CaptureContext> {
   const farmId = currentFarmId();
-  const [flocks, feeds, measures] = await Promise.all([
+  const [flocks, feeds, measures, water] = await Promise.all([
     prisma.batch.findMany({
       where: { farmId, status: "ACTIVE" }, orderBy: { name: "asc" }, take: 60,
-      select: { id: true, name: true, placementHouse: true },
+      select: { id: true, name: true, placementHouse: true, productionType: true, species: true },
     }),
     prisma.feedProduct.findMany({ where: { farmId, active: true }, orderBy: { name: "asc" }, take: 60, select: { id: true, name: true, brand: true } }),
     prisma.feedMeasure.findMany({ where: { farmId, active: true }, orderBy: { name: "asc" }, take: 30, select: { id: true, name: true } }),
+    // The farm's meters and tanks, most recently read first, so the farmer picks a name instead of typing a new one.
+    prisma.waterReading.groupBy({ by: ["source", "kind"], where: { farmId }, _max: { readAt: true }, orderBy: { _max: { readAt: "desc" } }, take: 20 }),
   ]);
   // Two flocks with the same name are told apart by their house, so a pick by name is never ambiguous.
   const names = new Map<string, number>();
@@ -84,10 +86,14 @@ export async function captureContext(now = new Date()): Promise<CaptureContext> 
   return {
     flocks: flocks.map((f) => ({
       id: f.id,
+      // The same rule as the egg collection route's isLayer.
+      layer: f.productionType === "LAYER" || f.species.toUpperCase() === "LAYER",
       label: (f.placementHouse && (names.get(f.name.toLowerCase()) ?? 0) > 1 ? `${f.name} (${f.placementHouse})` : f.placementHouse ? `${f.name} - ${f.placementHouse}` : f.name).slice(0, 80),
     })),
     feeds: feeds.map((f) => ({ id: f.id, label: feedLabel({ brand: f.brand ?? "", name: f.name }).slice(0, 80) })),
     measures: measures.map((m) => ({ id: m.id, label: m.name.slice(0, 80) })),
+    waterSources: water.map((w) => ({ source: w.source, kind: w.kind })),
     today: calendarDateInTimeZone(now) ?? now.toISOString().slice(0, 10),
+    now: now.toISOString(),
   };
 }
