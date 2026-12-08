@@ -45,7 +45,45 @@ CHICKS_BIRD_CATEGORIES = {0, 2}
 NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used under the authors' written commercial permission"}
 SIZES = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium", "large": "RFDETRLarge"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
-GROUPS = 13  # RF-DETR trains with 13 query groups; the query count must divide by it
+GROUPS = 13  # RF-DETR trains with 13 query groups (kept as a multiple, as before)
+
+
+def widened_start(size, queries, out):
+    """
+    RF-DETR's published weights find up to 300 objects per picture (300 queries in each of 13 training groups), but a
+    pen picture can hold far more birds: the PIO dataset's busiest has 1,151. Loading them into a model with more
+    queries fails on the two query tables, so this writes a starting point for this run: every published weight kept,
+    and each group's query tables widened by repeating the published queries, the copies nudged by a little noise so
+    they do not start identical. Returns the file, or None when the published size already fits.
+    """
+    import os
+    import torch
+    import rfdetr
+    from rfdetr import config as rf_config
+    conf = getattr(rf_config, SIZES[size] + "Config")()
+    if queries <= conf.num_queries:
+        return None
+    getattr(rfdetr, SIZES[size])()  # downloads the published weights (checked by RF-DETR) if not already here
+    published = Path(os.path.expanduser("~/.roboflow/models")) / str(conf.pretrain_weights)
+    if not published.is_file():
+        published = Path(str(conf.pretrain_weights))
+    checkpoint = torch.load(published, map_location="cpu", weights_only=False)  # RF-DETR's own published file
+    state, groups = checkpoint["model"], conf.group_detr
+    generator = torch.Generator().manual_seed(42)
+    for key in ("refpoint_embed.weight", "query_feat.weight"):
+        table = state[key]
+        base = table.shape[0] // groups
+        table = table.reshape(groups, base, -1)
+        wide = table[:, torch.arange(queries) % base, :].clone()
+        noise = torch.randn(wide[:, base:, :].shape, generator=generator) * float(table.std()) * 0.02
+        wide[:, base:, :] += noise
+        state[key] = wide.reshape(groups * queries, -1)
+    if "args" in checkpoint:
+        for name in ("num_queries", "num_select"):
+            setattr(checkpoint["args"], name, queries)
+    start = out / "start-weights.pth"
+    torch.save({"model": state, "args": checkpoint.get("args")}, start)
+    return start
 
 
 def queries_for(max_birds):
@@ -270,11 +308,15 @@ def main():
     import rfdetr  # on the training machine only
     queries = queries_for(args.max_birds)
     options = {"num_queries": queries, "num_select": queries, **({"resolution": args.resolution} if args.resolution else {})}
+    start = widened_start(args.size, queries, args.out)
+    if start:
+        # Our own file, made just above from RF-DETR's published weights.
+        options.update(pretrain_weights=str(start), trust_checkpoint=True)
     model = getattr(rfdetr, SIZES[args.size])(**options)
     model.train(dataset_dir=str(work), epochs=args.epochs, batch_size="auto", lr=args.lr, output_dir=str(args.out / "train"))
 
     best = args.out / "train" / "checkpoint_best_total.pth"
-    trained = rfdetr.RFDETR.from_checkpoint(str(best))
+    trained = rfdetr.RFDETR.from_checkpoint(str(best), trust_checkpoint=True)  # this run's own result
     from PIL import Image
     measured = {}
     for split in ("valid", "test"):
