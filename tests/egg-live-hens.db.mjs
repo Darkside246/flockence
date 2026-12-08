@@ -64,7 +64,10 @@ test("the collection stores the ledger's hens on its date, not the number the fo
 
 test("a loss recorded later changes the hens on the next save of that day", async () => {
   await runAsFarm(A, () => prisma.mortalityEvent.create({ data: { batchId: hens, date: day("2026-11-19"), quantity: 5, kind: "DIED" } }));
-  assert.equal((await collect(hens, "2026-11-20")).status, 200);
+  // Saving the day again is an explicit edit of the figures the person saw (never a silent overwrite).
+  const seen = (await stored(hens, "2026-11-20")).updatedAt.toISOString();
+  const again = await collect(hens, "2026-11-20", { mode: "EDIT", expectedUpdatedAt: seen });
+  assert.equal(again.status, 200, JSON.stringify(again.data));
   assert.equal((await stored(hens, "2026-11-20")).liveHens, 475);
 });
 

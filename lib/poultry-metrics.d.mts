@@ -74,6 +74,8 @@ export type ValidatedEggCollection = {
   grades: { grade: EggGrade; quantity: number }[];
 };
 export function validateEggCollectionInput(input: EggCollectionInput): { valid: true; value: ValidatedEggCollection } | { valid: false; errors: string[] };
+export type EggCollectionFigures = Omit<ValidatedEggCollection, "liveHens">;
+export function addEggCollections(existing: { grades?: Array<{ grade: string; quantity: number }>; averageEggWeightG?: unknown; notes?: string | null; [count: string]: unknown }, added: Omit<ValidatedEggCollection, "liveHens"> | ValidatedEggCollection): EggCollectionFigures;
 export function calculateHenDayProduction(eggsCollected: unknown, liveHens: unknown): number | null;
 export function allowedNextLayerStages(currentStage: string | null | undefined): LayerStage[];
 export function isValidLayerStageTransition(currentStage: string | null | undefined, nextStage: string): boolean;

@@ -5,7 +5,7 @@ import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { recordInventoryMovement } from "@/lib/inventory-ledger";
-import { validateEggCollectionInput, isCollectionDateWithinWithdrawal, isCalendarDateNotFuture } from "@/lib/poultry-metrics.mjs";
+import { validateEggCollectionInput, isCollectionDateWithinWithdrawal, isCalendarDateNotFuture, addEggCollections } from "@/lib/poultry-metrics.mjs";
 import { condemnLayerEggLotsForWithdrawal } from "@/lib/layer-withdrawal";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { penRecordDenied } from "@/lib/pen-access";
@@ -29,6 +29,30 @@ function collectionDate(value: unknown) {
   const date = new Date(text + "T00:00:00.000Z");
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text) throw new Error("Collection date is invalid.");
   return date;
+}
+
+/**
+ * One collection per flock per day. When one exists, a save must say what it means (never a silent overwrite):
+ * ADD the extra eggs to it, or EDIT it, which needs the version the person saw so a newer change is never overwritten.
+ */
+type SaveMode = "ADD" | "EDIT";
+type ExistingCollection = {
+  id: string; totalEggs: number; saleableEggs: number; dirtyEggs: number; crackedEggs: number; floorEggs: number;
+  rejectedEggs: number; brokenEggs: number; householdEggs: number; hatchingEggs: number;
+  averageEggWeightG: unknown; notes: string | null; updatedAt: Date; grades: Array<{ grade: string; quantity: number }>;
+};
+class CollectionExistsError extends Error {
+  readonly existing: ExistingCollection;
+  constructor(existing: ExistingCollection) { super("EGG_COLLECTION_EXISTS"); this.existing = existing; }
+}
+function collectionSummary(c: ExistingCollection) {
+  return {
+    id: c.id, totalEggs: c.totalEggs, saleableEggs: c.saleableEggs, dirtyEggs: c.dirtyEggs, crackedEggs: c.crackedEggs,
+    floorEggs: c.floorEggs, rejectedEggs: c.rejectedEggs, brokenEggs: c.brokenEggs, householdEggs: c.householdEggs,
+    hatchingEggs: c.hatchingEggs, averageEggWeightG: c.averageEggWeightG == null ? null : Number(c.averageEggWeightG),
+    notes: c.notes, updatedAt: c.updatedAt.toISOString(),
+    grades: c.grades.map((g) => ({ grade: g.grade, quantity: g.quantity })),
+  };
 }
 
 function isLayer(batch: { productionType: string | null; species: string }) {
@@ -67,6 +91,15 @@ export async function POST(request: Request) {
     if (syncId === null) return NextResponse.json({ error: "Sign in as the original farm account to sync this entry." }, { status: 403 });
     const batchId = String(input.batchId ?? "").trim();
     if (!batchId) return NextResponse.json({ error: "Select a layer flock." }, { status: 400 });
+    const mode: SaveMode | null = input.mode == null ? null : input.mode === "ADD" ? "ADD" : input.mode === "EDIT" ? "EDIT" : null;
+    if (input.mode != null && !mode) return NextResponse.json({ error: "Choose whether to add these eggs or edit the day's figures." }, { status: 400 });
+    if (syncId && mode) return NextResponse.json({ error: "Offline entries cannot add to or edit a collection. Review it online." }, { status: 400 });
+    const expectedUpdatedAt = typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null;
+    if (mode === "EDIT" && !expectedUpdatedAt) return NextResponse.json({ error: "Open the day's figures again before editing them." }, { status: 400 });
+    // Adding is not safe to repeat, so it needs a retry key: a double tap or a lost reply never adds the eggs twice.
+    const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(input.submissionId) ? input.submissionId : null;
+    if (mode === "ADD" && !submissionId) return NextResponse.json({ error: "This save is missing its retry key. Refresh the page and try again." }, { status: 400 });
+    const addReceiptKey = mode === "ADD" && submissionId ? "EGG_ADD_RECEIPT::" + submissionId : null;
     const penDenied = await penRecordDenied(session.user, { batchId });
     if (penDenied) return penDenied;
 
@@ -121,10 +154,6 @@ export async function POST(request: Request) {
     if (!validation.valid) {
       return NextResponse.json({ error: validation.errors.join(" ") }, { status: 400 });
     }
-    const {
-      totalEggs, saleableEggs, dirtyEggs, crackedEggs, brokenEggs, householdEggs, hatchingEggs,
-      floorEggs, rejectedEggs, averageEggWeightG, notes, grades: gradeCounts,
-    } = validation.value;
 
     const receiptKey = syncId ? "OFFLINE_EGG_RECEIPT::" + syncId : null;
     // The receipt fingerprint leaves out live hens, which come from the ledger and can change between a sync and its replay.
@@ -140,6 +169,16 @@ export async function POST(request: Request) {
         if (receipt) {
           if (receipt.value !== payloadHash && receipt.value !== legacyHash) throw new Error("OFFLINE_EGG_CONFLICT: This entry already synced with different details.");
           return { id: syncId };
+        }
+      }
+      if (addReceiptKey) {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${addReceiptKey}, 0))::text`;
+        const receipt = await tx.setting.findUnique({ where: { farmId_key: { farmId: currentFarmId(), key: addReceiptKey } } });
+        if (receipt) {
+          return tx.eggCollection.findUniqueOrThrow({
+            where: { id: receipt.value },
+            include: { batch: true, grades: { include: { inventoryItem: { include: { product: true } } }, orderBy: { grade: "asc" } } },
+          });
         }
       }
       await lockFlockOperations(tx, [batchId]);
@@ -191,6 +230,17 @@ export async function POST(request: Request) {
         include: { grades: { include: { inventoryItem: true } } },
       });
       if (syncId && existing) throw new Error("OFFLINE_EGG_CONFLICT: This flock already has a collection for that date. Review both records online.");
+      if (existing && !mode) throw new CollectionExistsError(existing);
+      if (existing && mode === "EDIT" && existing.updatedAt.toISOString() !== expectedUpdatedAt) {
+        throw new Error("EGG_COLLECTION_CHANGED: Someone changed this day's eggs since you opened them. Check the new figures and edit again.");
+      }
+      // ADD is worked out here, under the flock lock, from the record as it is now (not from what the form showed).
+      const { liveHens: _typedHens, ...entered } = validation.value;
+      const figures = existing && mode === "ADD" ? addEggCollections(existing, entered) : entered;
+      const {
+        totalEggs, saleableEggs, dirtyEggs, crackedEggs, brokenEggs, householdEggs, hatchingEggs,
+        floorEggs, rejectedEggs, averageEggWeightG, notes, grades: gradeCounts,
+      } = figures;
       // Once an egg collection is blocked by a withdrawal, it must never become
       // saleable again merely because a treatment was later marked completed.
       const applicableWithdrawals = withdrawalTreatments.filter((treatment) =>
@@ -210,6 +260,20 @@ export async function POST(request: Request) {
         : await tx.eggCollection.create({
             data: { ...(syncId ? { id: syncId } : {}), farmId: currentFarmId(), batchId, date, liveHens, totalEggs, saleableEggs, dirtyEggs, crackedEggs, brokenEggs, householdEggs, hatchingEggs, floorEggs, rejectedEggs, withdrawalBlocked, withdrawalNotes, averageEggWeightG, notes },
           });
+
+      if (existing) {
+        // The figures before the change are kept, with who changed them, so an addition or edit can be traced.
+        await tx.auditLog.create({
+          data: {
+            farmId: currentFarmId(), userId: session.user!.id,
+            action: mode === "ADD" ? "EGG_COLLECTION_ADDED_TO" : "EGG_COLLECTION_EDITED",
+            entity: "EggCollection", entityId: existing.id,
+            beforeJson: JSON.stringify(collectionSummary(existing)),
+            afterJson: JSON.stringify({ ...figures, ...(mode === "ADD" ? { added: entered } : {}) }),
+          },
+        });
+      }
+      if (addReceiptKey) await tx.setting.create({ data: { farmId: currentFarmId(), key: addReceiptKey, value: collection.id } });
 
       const oldGrades = new Map((existing?.grades ?? []).map((row) => [row.grade as EggGrade, row]));
       for (const row of gradeCounts) {
@@ -323,8 +387,14 @@ export async function POST(request: Request) {
 
     return NextResponse.json(saved, { status: 200 });
   } catch (error) {
+    if (error instanceof CollectionExistsError) {
+      return NextResponse.json({
+        error: "Eggs are already recorded for this flock on that day. Choose Add more eggs or Edit the day's figures.",
+        code: "EGG_COLLECTION_EXISTS", existing: collectionSummary(error.existing),
+      }, { status: 409 });
+    }
     const message = error instanceof Error ? error.message : "Could not save egg collection.";
-    const conflict = message.startsWith("EGG_STOCK_CORRECTION_BLOCKED") || message.startsWith("LAYER_STAGE_CONFLICT") || message.startsWith("OFFLINE_EGG_CONFLICT:") || message.startsWith("LIVE_HENS_UNKNOWN:");
-    return NextResponse.json({ error: message.replace(/^(OFFLINE_EGG_CONFLICT|LIVE_HENS_UNKNOWN): /, "") }, { status: conflict ? 409 : 400 });
+    const conflict = message.startsWith("EGG_COLLECTION_CHANGED") || message.startsWith("EGG_STOCK_CORRECTION_BLOCKED") || message.startsWith("LAYER_STAGE_CONFLICT") || message.startsWith("OFFLINE_EGG_CONFLICT:") || message.startsWith("LIVE_HENS_UNKNOWN:");
+    return NextResponse.json({ error: message.replace(/^(OFFLINE_EGG_CONFLICT|LIVE_HENS_UNKNOWN|EGG_COLLECTION_CHANGED): /, "") }, { status: conflict ? 409 : 400 });
   }
 }

@@ -39,6 +39,11 @@
 .quicklog-hint { margin: 0; font-size: var(--text-sm); color: var(--ds-text-3); }
 .quicklog-missing { margin: 0; font-size: var(--text-sm); color: var(--ds-warning); font-weight: var(--weight-semibold); }
 .quicklog-error { margin: 0; font-size: var(--text-sm); color: var(--ds-danger); }
+/* The day already has eggs: two equal choices, stacked on a phone. */
+.quicklog-eggday { grid-column: 1 / -1; display: grid; gap: var(--space-2); }
+.quicklog-eggday p { margin: 0; font-size: var(--text-sm); }
+.quicklog-eggday-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-2); }
+.quicklog-eggday-actions .button { width: 100%; justify-content: center; text-align: center; }
 p.quicklog-saved { margin: 0; font-size: var(--text-sm); color: var(--ds-success); font-weight: var(--weight-semibold); }
 .quicklog-unread { padding: var(--space-3); border-radius: var(--radius-md); background: var(--ds-warning-soft); font-size: var(--text-sm); }
 .quicklog-unread ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
