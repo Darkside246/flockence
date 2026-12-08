@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CAPTURE_FORMS, captureForm, checkCaptureValues, formsForFarm, saleableEggs, LOSS_KINDS, DISPOSAL_METHODS, FEED_UNITS, WATER_KINDS, EGG_OTHER_KINDS } from "../lib/capture-forms.mjs";
+import { CAPTURE_FORMS, addEggsToDay, captureForm, checkCaptureValues, formsForFarm, saleableEggs, LOSS_KINDS, DISPOSAL_METHODS, FEED_UNITS, WATER_KINDS, EGG_OTHER_KINDS } from "../lib/capture-forms.mjs";
 import { validateEggCollectionInput } from "../lib/poultry-metrics.mjs";
 
 const context = {
@@ -150,4 +150,27 @@ test("the check route warns that a second egg collection replaces the first", ()
   assert.match(route, /ledgerHensOnDate\(/);
   assert.match(route, /validateEggCollectionInput\(/);
   assert.match(route, /isCollectionDateWithinWithdrawal\(/);
+});
+
+test("eggs: adding a later collection sums every count and keeps the size split", () => {
+  const morning = { totalEggs: 180, saleableEggs: 170, crackedEggs: 4, dirtyEggs: 6, grades: [{ grade: "LARGE", quantity: 100 }, { grade: "MEDIUM", quantity: 70 }] };
+  const afternoon = checkCaptureValues(eggs, { batchId: "flock2", date: "2026-12-08", totalEggs: 120, crackedEggs: 2, mode: "add" }, context).values;
+  assert.equal(afternoon.mode, "ADD");
+  const day = addEggsToDay(morning, afternoon);
+  assert.equal(day.totalEggs, 300);
+  assert.equal(day.saleableEggs, 288);
+  assert.equal(day.crackedEggs, 6);
+  assert.equal(day.dirtyEggs, 6);
+  assert.deepEqual(day.grades, [{ grade: "LARGE", quantity: 100 }, { grade: "MEDIUM", quantity: 70 }, { grade: "UNGRADED", quantity: 118 }]);
+  const app = validateEggCollectionInput({ ...day, liveHens: 320 });
+  assert.equal(app.valid, true, app.errors?.join(" "));
+  assert.equal(addEggsToDay(morning, { totalEggs: 5, rejectedEggs: 9 }), null);
+});
+
+test("the check route asks add-or-replace with the numbers and never guesses", () => {
+  const route = readFileSync(new URL("../app/api/integrations/oriya/capture/check/route.ts", import.meta.url), "utf8");
+  assert.match(route, /checked\.missing\.push\("mode"\)/);
+  assert.match(route, /addEggsToDay\(existing, v\)/);
+  assert.match(route, /day total \$\{existing\.totalEggs \+ n\}/);
+  assert.equal(eggs.fields.find((f) => f.key === "mode").default, undefined, "no default: the farmer chooses");
 });

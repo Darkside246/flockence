@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
 import { loadFlockLedger } from "@/lib/flock-ledger";
 import { convertFeed } from "@/lib/feed-entry";
-import { captureForm, checkCaptureValues, saleableEggs } from "@/lib/capture-forms.mjs";
+import { addEggsToDay, captureForm, checkCaptureValues, saleableEggs } from "@/lib/capture-forms.mjs";
 import { validateEggCollectionInput, isCollectionDateWithinWithdrawal } from "@/lib/poultry-metrics.mjs";
 import { ledgerHensOnDate } from "@/lib/egg-live-hens.mjs";
 import { meterUsage, tankUsage } from "@/lib/farm-engine.mjs";
@@ -47,6 +47,8 @@ export async function POST(request: Request) {
     const v = checked.values;
     const farmId = currentFarmId();
     const warnings: string[] = [];
+    let existingRecord: Record<string, unknown> | null = null;
+    let question: { key: string; text: string; options: Array<{ value: string; label: string }> } | null = null;
 
     if (typeof v.batchId === "string" && typeof v.date === "string" && !errors.batchId && !errors.date) {
       const batchId = v.batchId;
@@ -124,31 +126,60 @@ export async function POST(request: Request) {
           const saleable = saleableEggs(v);
           derived.saleableEggs = saleable;
           if (typeof v.totalEggs === "number" && saleable == null) errors.totalEggs = "The other eggs add up to more than the total. Check the numbers.";
-          if (hens.ok && saleable != null) {
-            const result = validateEggCollectionInput({
-              ...v, liveHens: hens.live, totalEggs: v.totalEggs, saleableEggs: saleable,
-              dirtyEggs: v.dirtyEggs, crackedEggs: v.crackedEggs, floorEggs: v.floorEggs, rejectedEggs: v.rejectedEggs,
-              grades: [{ grade: "UNGRADED", quantity: saleable }],
-            });
-            if (!result.valid) errors.totalEggs = result.errors.join(" ");
-            else if (typeof v.totalEggs === "number" && v.totalEggs > hens.live * 2) warnings.push(`${v.totalEggs} eggs from ${hens.live} hens is more than two a hen. Check the total.`);
-            if (typeof v.totalEggs === "number") changes.push({ label: `${batch.name}: eggs that day`, before: null, after: v.totalEggs, unit: "eggs" });
-          }
-          // A second collection for the same flock and day replaces the first in the app, size split included.
+
+          // Eggs already recorded for this flock and day. The app keeps one collection a day, so the farmer chooses:
+          // ADD these to it (size split kept, new saleable eggs Ungraded) or REPLACE it. Never guessed.
           const existing = await tx.eggCollection.findUnique({
             where: { batchId_date: { batchId, date } },
-            select: { totalEggs: true, saleableEggs: true, createdAt: true, grades: { select: { grade: true, quantity: true } } },
+            select: {
+              totalEggs: true, saleableEggs: true, dirtyEggs: true, crackedEggs: true, brokenEggs: true, floorEggs: true,
+              rejectedEggs: true, householdEggs: true, hatchingEggs: true, createdAt: true, updatedAt: true,
+              grades: { select: { grade: true, quantity: true } },
+            },
           });
+          const sized = Boolean(existing?.grades.some((g) => g.grade !== "UNGRADED" && g.quantity > 0));
           if (existing) {
-            const sized = existing.grades.some((g) => g.grade !== "UNGRADED" && g.quantity > 0);
+            existingRecord = { kind: "egg-collection", totalEggs: existing.totalEggs, saleableEggs: existing.saleableEggs, sortedBySize: sized, version: existing.updatedAt.toISOString() };
+            if (v.mode === undefined && !checked.missing.includes("mode")) checked.missing.push("mode");
+          } else if (v.mode !== undefined) {
+            delete v.mode; // nothing to add to or replace: this is the day's first collection
+          }
+          const adding = existing && v.mode === "ADD";
+          const day = adding && typeof v.totalEggs === "number" && saleable != null ? addEggsToDay(existing, v) : null;
+          const dayTotal = adding ? day?.totalEggs ?? null : typeof v.totalEggs === "number" ? v.totalEggs : null;
+          if (adding) { derived.dayTotalEggs = dayTotal; derived.daySaleableEggs = day?.saleableEggs ?? null; }
+
+          if (hens.ok && saleable != null && typeof v.totalEggs === "number") {
+            const figures = day ?? { ...v, totalEggs: v.totalEggs, saleableEggs: saleable, grades: [{ grade: "UNGRADED", quantity: saleable }] };
+            const result = validateEggCollectionInput({
+              ...figures, liveHens: hens.live,
+              dirtyEggs: figures.dirtyEggs ?? 0, crackedEggs: figures.crackedEggs ?? 0, floorEggs: figures.floorEggs ?? 0, rejectedEggs: figures.rejectedEggs ?? 0,
+            });
+            if (!result.valid) errors.totalEggs = result.errors.join(" ");
+            else if (dayTotal != null && dayTotal > hens.live * 2) warnings.push(`${dayTotal} eggs in a day from ${hens.live} hens is more than two a hen. Check the total.`);
+            if (dayTotal != null) changes.push({ label: `${batch.name}: eggs that day`, before: existing?.totalEggs ?? null, after: dayTotal, unit: "eggs" });
+          }
+          if (existing) {
             possibleDuplicates.push({
               kind: "egg-collection", date: isoDate,
               summary: `${existing.totalEggs} eggs (${existing.saleableEggs} saleable)${sized ? ", sorted by size" : ""}`,
               recordedAt: existing.createdAt.toISOString(),
             });
-            const before = changes.find((c) => c.unit === "eggs");
-            if (before) before.before = existing.totalEggs;
-            warnings.push(`Saving REPLACES the ${existing.totalEggs} eggs already recorded for that day${sized ? " and their size split" : ""}. To add more eggs, give the new full-day total.`);
+            const n = typeof v.totalEggs === "number" ? v.totalEggs : null;
+            if (v.mode === undefined) {
+              question = {
+                key: "mode",
+                text: n != null
+                  ? `${existing.totalEggs} eggs are already recorded for ${batch.name} that day. Are these ${n} extra eggs (day total ${existing.totalEggs + n}), or the corrected total for the whole day (${n})?`
+                  : `${existing.totalEggs} eggs are already recorded for ${batch.name} that day. Are you adding more eggs, or correcting the day's total?`,
+                options: [
+                  { value: "ADD", label: n != null ? `Add: day total ${existing.totalEggs + n}` : "Add to the day" },
+                  { value: "REPLACE", label: n != null ? `Replace: day total ${n}` : "Replace the day's figures" },
+                ],
+              };
+            } else if (v.mode === "REPLACE") {
+              warnings.push(`Saving REPLACES the ${existing.totalEggs} eggs already recorded for that day${sized ? " and their size split" : ""}.`);
+            }
           }
           const treatments = await tx.treatment.findMany({
             where: { farmId, batchId, startedAt: { lt: endOfDay }, OR: [{ status: "ACTIVE", withdrawalClearsAt: null }, { withdrawalClearsAt: { gt: date } }] },
@@ -191,7 +222,7 @@ export async function POST(request: Request) {
     const complete = !checked.missing.length && !Object.keys(errors).length;
     return captureRespond({
       version: 1, formId: form.id, formVersion: form.version, values: v, errors, missing: checked.missing, complete,
-      derived, changes, possibleDuplicates, warnings,
+      derived, changes, possibleDuplicates, warnings, existingRecord, question,
       note: possibleDuplicates.length ? "Similar records already exist. Ask whether this is a new one, a correction, or the same thing." : null,
     });
   });

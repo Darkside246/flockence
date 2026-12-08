@@ -196,6 +196,16 @@ Groups are ignored.
 - Drafts expire after 7 days by default; deletion is recorded. Saved records follow Flockence's existing rules.
 - If the save result is unknown (for example a timeout), look it up by the draft id before retrying. Never create
   a second record because an acknowledgement was lost.
+- **Eggs: one collection per flock per day.** When one is already recorded, `capture/check` lists `mode` as missing
+  and returns a `question` with the numbers ("180 already recorded. Are these 120 extra (day total 300), or the
+  corrected total for the whole day (120)?"). Oriya sends that as a two-option poll and never picks for the farmer.
+  ADD sums every count, keeps the existing size split and puts the new saleable eggs under Ungraded; REPLACE warns
+  that the size split is lost.
+  - At save (slice 2), ADD is worked out again inside the flock lock from the record as it is then, not from the
+    preview, so two workers adding at once both count.
+  - `existingRecord.version` (the record's `updatedAt`) is sent back with the save. If the record changed since the
+    check, the farmer sees the new day total again before it is saved.
+  - ADD is not safe to repeat, so the retry key must be claimed in the same transaction as the update.
 - Plan level (owner, 30 November 2026): WhatsApp recording and look-ups are free on **every plan, including Free**. The capture routes therefore have no `premiumFeatureResponse` gate. Pen reports, `/pen check` and the Vision daily report stay on Standard/Premium. Oriya Operator Mode is premium today, so these capture commands need a free tier in Oriya.
 
 ## 9. Order of work

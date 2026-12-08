@@ -8,7 +8,7 @@ TESTING, VERIFIED. VERIFIED needs recorded evidence.
 |---|---|---|---|
 | 0 | Audit and handover | VERIFIED | handover section 3, checked against `main` 79588ef and Oriya b58221c on 2026-12-08 |
 | 1a | `capture/forms` and `capture/check` for mortality and feed usage | TESTING | `tests/capture-forms.test.mjs` 10/10, full `npm test` 680/680, typecheck clean, locally on 2026-12-08; CI on the PR |
-| 1b | Egg collection and water reading definitions and checks | TESTING | `tests/capture-forms.test.mjs` 14/14, full `npm test` 684/684, typecheck clean, locally on 2026-12-08; CI on the PR |
+| 1b | Egg collection and water reading definitions and checks | TESTING | `tests/capture-forms.test.mjs` 16/16, full `npm test` 686/686, typecheck clean, locally on 2026-12-08; CI on the PR |
 | 1c | Daily flock check definition and check | NOT STARTED | |
 | 2 | Shared save functions, `capture/save` | NOT STARTED | |
 | 3 | Draft table, `capture/drafts`, unfinished list in the app | NOT STARTED | |
@@ -33,8 +33,11 @@ TESTING, VERIFIED. VERIFIED needs recorded evidence.
     remainder and are saved as Ungraded (the size split stays in the app).
   - `check` uses the egg route's own rules: the Laying stage on that day, live hens from the flock ledger, and
     `validateEggCollectionInput`. It warns about a medicine withdrawal and about more than two eggs a hen.
-  - **Found:** saving a second collection for the same flock and day REPLACES the first, size split included. `check`
-    lists the existing one and warns that saving replaces it, so Oriya must ask for the full-day total.
+  - **Found:** saving a second collection for the same flock and day REPLACES the first, size split included.
+  - **Solved:** a new `mode` answer (ADD or REPLACE, no default). When the day already has a collection, `check` lists
+    `mode` as missing and returns a two-option `question` with both day totals. ADD (`addEggsToDay`) sums every count,
+    keeps the size split and puts the new saleable eggs under Ungraded; the result passes `validateEggCollectionInput`.
+    Save-time rules for slice 2 are in handover section 8. Tests 16/16, full `npm test` 686/686, typecheck clean.
   - **Water (`water-reading` v1):** the farm's meters and tanks are offered by name (a new name is allowed); top-ups
     and other use only for a tank; the reading time needs its time zone and cannot be in the future. `check` previews
     the litres used since the last reading, with the app's arithmetic, and readings within an hour of the same time.
