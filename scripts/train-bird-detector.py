@@ -42,6 +42,16 @@ ALLOWED = {
     "FARM": "The farm's own labelled pictures",
     "CHICKS4FREEID": "CC BY 4.0 (Chicks4FreeID, D. Kern et al., Animals 15(1):1 (2025), doi:10.57967/hf/2345)",
     "RFPOULTRY": "Public Domain (Roboflow Universe loum/poultry-chicken-ssauy, version 1, licence read from its README.dataset.txt on 8 Dec 2026)",
+    "RFRAKESH": "CC BY 4.0 (Roboflow Universe rakesh-m-wngv4/poultry-6dvtg, version 3; chicken boxes only)",
+    "RFCHICKS": "CC BY 4.0 (Roboflow Universe charan-7q0md/chickens-a4wpd, version 63; chicks of 1 to 4 weeks)",
+    "RFSTRESS": "CC BY 4.0 (Roboflow Universe avitwins02/stress-detection-9jua6, version 2; normal and stressed chickens, both birds)",
+}
+# The categories that are birds, for COCO sets that also box other things. A name missing here keeps every box.
+BIRD_CLASSES = {
+    "RFRAKESH": {"chicken", "coloured"},  # leaves out HUMAN, fan, egg and Machine
+    "RFCHICKS": {"1WOC", "2WOC", "3WOC", "4WOC"},
+    "RFSTRESS": {"Chicken", "Stressed chicken"},
+    "RFPOULTRY": {"Boiler-Chicken", "chicks", "poussin", "Chicken"},
 }
 # Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
 CHICKS_BIRD_CATEGORIES = {0, 2}
@@ -222,11 +232,16 @@ def add_yolo(folder, prefix, work, seed=42):
     return counts
 
 
-def add_coco(annotations, images_dir, prefix, work, seed=42):
-    """Convert a COCO dataset to YOLO labels (one class, bird), with a seeded held-out set."""
+def add_coco(annotations, images_dir, prefix, work, seed=42, keep=None):
+    """Convert a COCO dataset to YOLO labels (one class, bird), with a seeded held-out set. keep, when given, is the
+    set of category names that are birds; boxes of other categories (people, fans, eggs) are left out."""
     data = json.loads(Path(annotations).read_text(encoding="utf-8"))
+    names = {c["id"]: str(c.get("name", "")).strip().lower() for c in data.get("categories", [])}
+    wanted = {n.lower() for n in keep} if keep else None
     by_image = {}
     for a in data.get("annotations", []):
+        if wanted is not None and names.get(a.get("category_id")) not in wanted:
+            continue
         by_image.setdefault(a["image_id"], []).append(a["bbox"])
     train, valid = held_out(data.get("images", []), seed) if data.get("images") else ([], [])
     counts = {"train": 0, "valid": 0}
@@ -249,7 +264,7 @@ def parse_dataset(text, chickenverse_ok):
     if name in NEEDS_LICENCE and not chickenverse_ok:
         raise SystemExit(f"{name} is {NEEDS_LICENCE[name].split(';')[0]}: pass --chickenverse-commercial-licence once the written permission is in hand.")
     if name not in ALLOWED and name not in NEEDS_LICENCE:
-        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY or CHICKENVERSE.")
+        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY, RFRAKESH, RFCHICKS, RFSTRESS or CHICKENVERSE.")
     if rest.startswith("parquet:"):
         folder = rest[len("parquet:"):]
         if not folder:
@@ -305,7 +320,7 @@ def main():
         name, kind, paths = parse_dataset(text, args.chickenverse_commercial_licence)
         counts = (add_yolo(paths[0], name, work) if kind == "yolo"
                   else add_chicks4freeid(paths[0], name, work) if kind == "parquet"
-                  else add_coco(paths[0], paths[1], name, work))
+                  else add_coco(paths[0], paths[1], name, work, keep=BIRD_CLASSES.get(name)))
         credits.append({"dataset": name, "licence": ALLOWED.get(name) or NEEDS_LICENCE[name], **counts})
         print(f"{name}: " + ", ".join(f"{v} {k}" for k, v in counts.items()))
     (work / "data.yaml").write_text("names:\n  - bird\nnc: 1\ntrain: train/images\nval: valid/images\n" + ("test: test/images\n" if (work / "test").exists() else ""), encoding="utf-8")
