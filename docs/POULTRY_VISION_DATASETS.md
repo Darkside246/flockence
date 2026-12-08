@@ -93,6 +93,19 @@ ChickenVerse is CC BY-NC-SA 4.0. The owner approved this test while the commerci
 | PIO | 10.5281/zenodo.16686320 | `cc-by-4.0` | Yes, with credit: "PIO: A Large-Scale Dataset for Broiler Chicken Detection under Real Poultry Farming Conditions, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320, CC BY 4.0". |
 | ChickenVerse | 10.5281/zenodo.20672799 | `cc-by-nc-sa-4.0` | Only with written permission. The owner is writing to the authors (University of Tennessee). Until then it is for measuring only, as approved on 27 Nov. |
 
+### Dead, sick and behaviour datasets (checked 8 Dec 2026)
+
+| Dataset | What it really is | Licence found | May Flockence train on it? |
+| --- | --- | --- | --- |
+| [AIdotyam/ML](https://github.com/AIdotyam/ML) | Code and a MobileNetV2 *classifier* (a whole picture is dead or alive, no boxes) | Code: MIT. Its pictures come from the Roboflow set [hen-v2](https://universe.roboflow.com/v1-tgwsx/hen-v2-dh1mf/dataset/1) (6,292 train / 592 valid / 196 test) | Not yet. The hen-v2 licence decides it, and it is not checked. The model does not mark which bird, so it is a reference only. |
+| [Dead chicken detector](https://universe.roboflow.com/ameer-ali-chandio-l3df5/dead-chicken-detector) | 86 pictures, boxes of dead birds | Not checked: Roboflow shows a bot check to automated visits. The owner can read the licence line on the page. | Not until the licence is read |
+| [Broiler healthy/sick](https://universe.roboflow.com/technicalresearch/broiler-chicken-healthy-and-sick) | Healthy and sick broiler boxes | Not checked (same Roboflow bot check) | Not until the licence is read |
+| [Laying-hen feeder and waterer set](https://doi.org/10.3390/agriculture15181963) (Italiya et al. 2025) | 700 pictures: hen, feeder and waterer boxes | Not published. The paper says the data is available from the authors on request. The paper itself is CC BY 4.0, which does not cover the data. | Only if the authors share it and say how it may be used |
+| [Birds' Eye View](https://arxiv.org/abs/2205.00069) (Joo et al. 2022) | Posture and eating/drinking behaviour | Not published. The abstract says the in-house data "will be made public after the publication"; no link found. | Not available |
+
+The safest source for dead and sick birds is still the farm's own pictures, labelled with the farmer's one-tap answers
+on each marked bird.
+
 ## Bird-count test on PIO
 
 `scripts/pio-count-test.mjs` runs the same test as the ChickenVerse one, on PIO, and writes the same report, so the two can be compared. The report adds a split by commercial and prototype house.
