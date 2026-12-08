@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   birdFactors, heatBriefingItems, heatIndex, heatWindows, learnPenOffset, levelFor, offsetAt, pairReadings, penHours,
-  broodingChecks, nightSummary, wetBulbC, windowText, worstLevel,
+  broodingChecks, nightSummary, skyFor, wetBulbC, windowText, worstLevel,
 } from "../lib/heat-forecast-rules.mjs";
 
 test("wet bulb matches Stull's worked example (20 °C, 50 % gives about 13.7 °C)", () => {
@@ -37,7 +37,7 @@ test("pen readings pair with the nearest outside reading, and far ones are left 
   const outside = [{ at: 12 * H, c: 31, rh: 70 }, { at: 13 * H, c: 32, rh: 66 }];
   const house = [{ at: 12 * H + 10 * 60_000, c: 33, rh: 65 }, { at: 13 * H - 5 * 60_000, c: 34.5, rh: null }, { at: 16 * H, c: 35, rh: 60 }];
   const pairs = pairReadings(house, outside, hourOf);
-  assert.deepEqual(pairs, [{ hour: 12, dC: 2, dRh: -5 }, { hour: 12, dC: 2.5, dRh: null }]);
+  assert.deepEqual(pairs, [{ hour: 12, dC: 2, dRh: -5, sky: null }, { hour: 12, dC: 2.5, dRh: null, sky: null }]);
   assert.deepEqual(pairReadings(house, [], hourOf), []);
 });
 
@@ -51,10 +51,10 @@ test("the pen offset is learned by time of day, needs enough readings, and ignor
   assert.deepEqual(offset.blocks[4], { dC: 2.2, dRh: -5, pairs: 3 });
   assert.equal(offset.blocks[0], undefined, "two readings are not enough for a block");
   assert.equal(offset.allDay.pairs, 6);
-  assert.deepEqual(offsetAt(offset, 13), { dC: 2.2, dRh: -5, basis: "LEARNED" });
+  assert.deepEqual(offsetAt(offset, 13), { dC: 2.2, dRh: -5, basis: "LEARNED", sky: null });
   assert.equal(offsetAt(offset, 1).dC, offset.allDay.dC, "falls back to the all-day offset");
-  assert.deepEqual(offsetAt(learnPenOffset(pairs.slice(0, 2)), 13), { dC: 0, dRh: 0, basis: "OUTSIDE_ONLY" });
-  assert.deepEqual(offsetAt(null, 13), { dC: 0, dRh: 0, basis: "OUTSIDE_ONLY" });
+  assert.deepEqual(offsetAt(learnPenOffset(pairs.slice(0, 2)), 13), { dC: 0, dRh: 0, basis: "OUTSIDE_ONLY", sky: null });
+  assert.deepEqual(offsetAt(null, 13), { dC: 0, dRh: 0, basis: "OUTSIDE_ONLY", sky: null });
 });
 
 test("bird factors: brooding chicks are not rated; crowding or heavy broilers raise the level", () => {
@@ -159,4 +159,38 @@ test("brooding chicks: compared with Cobb's target for their age and humidity, n
   assert.deepEqual(c, { flock: "Chicks", ageDays: 7, time: "2026-12-09 14:00", houseC: 33, houseRh: 70, targetC: 28 });
   assert.deepEqual(broodingChecks(hours.slice(0, 1), [{ name: "Chicks", productionType: "BROILER", ageDays: 6 }]), [], "33 °C is 3 above 30, not more");
   assert.deepEqual(broodingChecks(hours, [{ name: "Grown", productionType: "BROILER", ageDays: 30 }]), []);
+});
+
+test("sky: sunny up to half the sky clouded, by day only", () => {
+  assert.equal(skyFor(50, 9, 12), "SUNNY");
+  assert.equal(skyFor(51, 9, 12), "CLOUDY");
+  assert.equal(skyFor(10, null, 12), "SUNNY", "UV not known: the clock decides it is day");
+  assert.equal(skyFor(10, 0, 12), null, "UV 0: the sun is down or blocked");
+  assert.equal(skyFor(10, 3, 19), null, "night");
+  assert.equal(skyFor(null, 9, 12), null);
+});
+
+test("a pen under a hot roof: learned separately for sunny and cloudy hours, used by the forecast's cloud cover", () => {
+  const pairs = [
+    ...[12, 13, 14, 12].map((hour) => ({ hour, dC: 4, dRh: -8, sky: "SUNNY" })),
+    ...[12, 13, 14].map((hour) => ({ hour, dC: 1, dRh: -2, sky: "CLOUDY" })),
+    ...[2, 3, 4].map((hour) => ({ hour, dC: 0.5, dRh: 0, sky: null })),
+  ];
+  const offset = learnPenOffset(pairs);
+  assert.deepEqual(offsetAt(offset, 13, "SUNNY"), { dC: 4, dRh: -8, basis: "LEARNED", sky: "SUNNY" });
+  assert.deepEqual(offsetAt(offset, 13, "CLOUDY"), { dC: 1, dRh: -2, basis: "LEARNED", sky: "CLOUDY" });
+  assert.equal(offsetAt(offset, 13).sky, null, "no sky known: the block's offset for all weather");
+  assert.equal(offsetAt(offset, 10, "SUNNY").sky, null, "no sunny pairs at 09:00-12:00: falls back");
+
+  const fc = [
+    { time: "2026-12-08 13:00", tempC: 32, humidityPercent: 66, cloudPercent: 20, uv: 9 },
+    { time: "2026-12-08 14:00", tempC: 32, humidityPercent: 66, cloudPercent: 90, uv: 4 },
+  ];
+  const [sunny, cloudy] = penHours({ forecast: fc, offset, fromHour: "2026-12-08 13" });
+  assert.equal(sunny.houseC, 36);
+  assert.equal(sunny.sky, "SUNNY");
+  assert.equal(sunny.offsetSky, "SUNNY");
+  assert.equal(cloudy.houseC, 33);
+  assert.equal(cloudy.offsetSky, "CLOUDY");
+  assert.ok(sunny.index > cloudy.index);
 });

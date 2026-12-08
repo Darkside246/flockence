@@ -14,6 +14,13 @@ page, `#heat-forecast`). Early warning `DRINKING_UP` in `lib/economics-rules.mjs
    reading taken within 40 minutes of it, over the last 21 days. The median difference (temperature and humidity) is
    learned for each 3-hour block of the day (at least 3 pairs), with an all-day median (at least 6 pairs) as the
    fallback. The median is used so that one odd reading (a door left open, a sensor in the sun) does not move it.
+   - **Cloud cover:** a roof in full sun heats the pen. Daytime hours (07:00-18:00, and not when the UV index is 0) are
+     sunny when cloud cover is 50% or less, and cloudy above. WMO cloud amounts: up to 4 oktas is few or scattered
+     cloud, 5 or more is broken or overcast. Each daytime block is also learned separately for sunny and cloudy hours
+     (at least 3 pairs each). The forecast's hourly cloud cover then picks the matching one, falling back to the
+     all-weather offset. The cloud cover at each stored outside reading comes from the same hour of the forecast
+     stored with it (WeatherAPI.com, `cloud` and `uv`, kept since 8 December 2026). Older readings count only for the
+     all-weather offset.
    - The latest thermometer reading from the last 30 minutes is used for the current hour. When a pen has several
      thermometers, the hottest one is used.
    - **Without a thermometer** the pen gets the outside weather, and the screen says so.
@@ -55,7 +62,7 @@ index in still air:
 - **Danger:** on 6 days (4, 5, 6, 10, 22 and 30 September).
 - **Nights:** the pen stayed around 30 °C and 75% humidity, just under the alert line.
 
-**Still to confirm with the owner:** whether the birds showed heat stress on those six days and not on the others.
+**Confirmed by the owner (8 December 2026):** on those six days the birds were seen panting and some were lost. So the danger level matched what happened in that pen. This is one pen and one month. The "forecast against what happened" check below keeps testing it.
 
 ## Known limits, and what to build next to keep it balanced
 

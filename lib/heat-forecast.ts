@@ -7,7 +7,7 @@ import { LAYOUT_KEY, checkLayout } from "@/lib/sensor-trigger-rules.mjs";
 import { HEAT_ACTIONS, HEAT_SOURCE } from "@/lib/heat-stress.mjs";
 import {
   HEAT_INDEX_SOURCE, STILL_AIR_MS, THVI_LIMITS, WET_BULB_SOURCE, birdFactors, broodingChecks, heatBriefingItems, heatWindows,
-  learnPenOffset, nightSummary, pairReadings, penHours, worstLevel, type PenFlock, type PenOffset,
+  learnPenOffset, nightSummary, pairReadings, penHours, skyFor, worstLevel, type PenFlock, type PenOffset,
 } from "@/lib/heat-forecast-rules.mjs";
 import type { FarmWeather, WeatherHour } from "@/lib/weather";
 
@@ -29,6 +29,21 @@ const offsetCache = new Map<string, { at: number; offsets: Map<string, PenOffset
 
 const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: FARM_TIME_ZONE, hour: "2-digit", hourCycle: "h23" });
 const farmHourOf = (ms: number) => Number(hourFormat.format(new Date(ms)));
+const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: FARM_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+/** "YYYY-MM-DD HH" on the farm's clock, the same shape as the start of a forecast hour's time. */
+const farmHourKey = (ms: number) => `${dayFormat.format(new Date(ms))} ${String(farmHourOf(ms)).padStart(2, "0")}`;
+
+/**
+ * The sky (sunny or cloudy) when an outside reading was taken: the cloud cover of the same hour in the forecast stored
+ * with that reading. Readings stored before cloud cover was kept have none, and still count for the all-weather offset.
+ */
+function skyAt(observedAt: Date, forecastJson: string) {
+  try {
+    const key = farmHourKey(observedAt.getTime());
+    const hour = (JSON.parse(forecastJson) as WeatherHour[]).find((h) => typeof h?.time === "string" && h.time.slice(0, 13) === key);
+    return hour ? skyFor(hour.cloudPercent ?? null, hour.uv ?? null, farmHourOf(observedAt.getTime())) : null;
+  } catch { return null; }
+}
 function farmClock(now: Date) {
   const date = calendarDateInTimeZone(now, FARM_TIME_ZONE) ?? now.toISOString().slice(0, 10);
   const hour = farmHourOf(now.getTime());
@@ -77,10 +92,10 @@ async function learnOffsets(farmId: string, sensors: Map<string, string[]>, now:
   if (names.length) {
     const since = new Date(now.getTime() - LEARN_DAYS * DAY);
     const [outside, readings] = await Promise.all([
-      prisma.weatherSnapshot.findMany({ where: { farmId, observedAt: { gte: since } }, select: { observedAt: true, tempC: true, humidityPercent: true }, orderBy: { observedAt: "asc" }, take: 5000 }),
+      prisma.weatherSnapshot.findMany({ where: { farmId, observedAt: { gte: since } }, select: { observedAt: true, tempC: true, humidityPercent: true, forecastJson: true }, orderBy: { observedAt: "asc" }, take: 5000 }),
       prisma.thermometerReading.findMany({ where: { farmId, sensor: { in: names }, readAt: { gte: since } }, select: { sensor: true, readAt: true, temperatureC: true, humidityPercent: true }, take: 200_000 }),
     ]);
-    const out = outside.map((o) => ({ at: o.observedAt.getTime(), c: Number(o.tempC), rh: Number(o.humidityPercent) }));
+    const out = outside.map((o) => ({ at: o.observedAt.getTime(), c: Number(o.tempC), rh: Number(o.humidityPercent), sky: skyAt(o.observedAt, o.forecastJson) }));
     for (const [penId, own] of sensors) {
       const house = readings.filter((r) => own.includes(r.sensor)).map((r) => ({ at: r.readAt.getTime(), c: Number(r.temperatureC), rh: r.humidityPercent == null ? null : Number(r.humidityPercent) }));
       offsets.set(penId, learnPenOffset(pairReadings(house, out, farmHourOf)));
@@ -163,12 +178,16 @@ export async function heatForecast(opts: { now?: Date; weather?: FarmWeather | n
     return {
       id: pen.id, name: pen.name, housingMode: pen.housingMode,
       sensors: sensors.get(pen.id) ?? [], sensorNow: current.get(pen.id) ?? null,
-      learned: offset ? { pairs: offset.pairs, allDay: offset.allDay, blocks: Object.keys(offset.blocks).length } : null,
+      learned: offset ? { pairs: offset.pairs, allDay: offset.allDay, blocks: Object.keys(offset.blocks).length, sunnyMidday: offset.sky.SUNNY[4] ?? null, cloudyMidday: offset.sky.CLOUDY[4] ?? null } : null,
       flocks: flocks.get(pen.name.toLowerCase()) ?? [], factors, hours, windows, nights, brooding,
       level: factors.rated ? worstLevel(windows) : null,
     };
   });
-  return { ok: true as const, generatedAt: now.toISOString(), weatherFetchedAt: weather.fetchedAt, today: clock.date, pens: result, about };
+  // The weather is for the farm's own pinned location (Settings), never a country-wide figure.
+  const place = opts.weather?.location.name
+    ?? (await prisma.setting.findUnique({ where: { farmId_key: { farmId, key: "weather_location_name" } }, select: { value: true } }))?.value?.trim()
+    ?? null;
+  return { ok: true as const, generatedAt: now.toISOString(), weatherFetchedAt: weather.fetchedAt, location: place || "the farm's pinned location", today: clock.date, pens: result, about };
 }
 
 /** Briefing pen windows per farm for 10 minutes: the dashboard and the 10-minute alert round share one calculation. */

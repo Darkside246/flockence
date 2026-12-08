@@ -5,11 +5,11 @@ import type { BirdFactors, BroodingCheck, HeatHour, HeatLevel, HeatNight, HeatWi
 type Pen = {
   id: string; name: string; housingMode: string; sensors: string[];
   sensorNow: { c: number; rh: number | null; sensor: string; readAt: string } | null;
-  learned: { pairs: number; allDay: { dC: number; dRh: number; pairs: number } | null; blocks: number } | null;
+  learned: { pairs: number; allDay: { dC: number; dRh: number; pairs: number } | null; blocks: number; sunnyMidday: { dC: number; pairs: number } | null; cloudyMidday: { dC: number; pairs: number } | null } | null;
   flocks: PenFlock[]; factors: BirdFactors; hours: HeatHour[]; windows: HeatWindow[]; nights: HeatNight[]; brooding: BroodingCheck[]; level: HeatLevel | null;
 };
 type About = { index: string; wetBulb: string; limits: { ALERT: number; DANGER: number; EMERGENCY: number }; airMs: number; actions: { text: string; source: string }[] };
-type Forecast = { ok: true; generatedAt: string; weatherFetchedAt: string; today: string; pens: Pen[]; about: About } | { ok: false; reason: string; about: About };
+type Forecast = { ok: true; generatedAt: string; weatherFetchedAt: string; location: string; today: string; pens: Pen[]; about: About } | { ok: false; reason: string; about: About };
 
 const LABEL: Record<HeatLevel, string> = { OK: "No heat stress expected", ALERT: "Heat alert", DANGER: "Heat danger", EMERGENCY: "Heat emergency" };
 const CHIP: Record<HeatLevel, string> = { OK: "ok", ALERT: "warn", DANGER: "danger", EMERGENCY: "danger heat-emergency" };
@@ -21,7 +21,12 @@ function basisText(p: Pen) {
   if (!p.sensors.length) return "From the outside weather only: no thermometer is linked to this pen. Under a hot roof the pen can be hotter than outside, so link a thermometer (Settings → Devices → Sensors and pens) and the forecast learns how this pen runs.";
   if (!p.learned?.allDay) return `Thermometer ${p.sensors.join(", ")} is linked, but there are not yet enough readings at the same times as the outside weather to learn this pen (${p.learned?.pairs ?? 0} so far). Until then the outside weather is used.`;
   const d = p.learned.allDay.dC;
-  return `Learned from ${p.learned.pairs.toLocaleString()} readings of ${p.sensors.join(", ")} beside the outside weather: this pen runs about ${Math.abs(d)} °C ${d >= 0 ? "hotter" : "cooler"} than outside over the day${p.learned.blocks ? `, worked out separately for ${p.learned.blocks} times of day` : ""}.`;
+  const vs = (x: number) => `${Math.abs(x)} °C ${x >= 0 ? "hotter" : "cooler"}`;
+  const { sunnyMidday: sun, cloudyMidday: cloud } = p.learned;
+  const sky = sun && cloud ? ` Between 12:00 and 15:00 it runs ${vs(sun.dC)} than outside when sunny and ${vs(cloud.dC)} when cloudy, and the forecast's cloud cover picks which one to use.`
+    : sun || cloud ? ` Between 12:00 and 15:00 on ${sun ? "sunny" : "cloudy"} days it runs ${vs((sun ?? cloud)!.dC)} than outside; ${sun ? "cloudy" : "sunny"} days are still being learned.`
+    : " Sunny and cloudy days are still being learned separately.";
+  return `Learned from ${p.learned.pairs.toLocaleString()} readings of ${p.sensors.join(", ")} beside the outside weather: this pen runs about ${vs(d)} than outside over the day${p.learned.blocks ? `, worked out separately for ${p.learned.blocks} times of day` : ""}.${sky}`;
 }
 
 /** The 48-hour heat forecast for each pen: the weather, how each pen runs compared with outside, and the birds in it. */
@@ -43,7 +48,7 @@ export function HeatForecast() {
       : !data ? <p className="muted">Working out the heat forecast…</p>
       : !data.ok ? <div className="ds-empty" role="status">{data.reason}</div>
       : <>
-        <p className="muted heat-made">Forecast made {time(data.generatedAt)} from weather fetched at {time(data.weatherFetchedAt)}.</p>
+        <p className="muted heat-made">Weather, humidity and cloud cover for {data.location}, hour by hour (the farm's pinned location, set in Settings). Forecast made {time(data.generatedAt)} from weather fetched at {time(data.weatherFetchedAt)}.</p>
         <div className="heat-pens">{data.pens.map((p) => <article key={p.id} className="heat-pen">
           <header><h3>{p.name}</h3>
             {p.level ? <span className={`ds-chip ${CHIP[p.level]}`}>{LABEL[p.level]}</span> : <span className="ds-chip plain">Not rated</span>}</header>
@@ -73,7 +78,7 @@ function HourStrip({ hours, today }: { hours: HeatHour[]; today: string }) {
   return <div className="heat-strip-wrap" role="region" aria-label="Hour by hour" tabIndex={0}>
     <ol className="heat-strip">{hours.map((h) => {
       const clock = h.time.slice(11, 13);
-      const label = `${dayWord(h.time.slice(0, 10), today)} ${h.time.slice(11, 16)}: pen about ${h.houseC} °C, ${h.houseRh}% humidity${h.index != null ? `, heat index ${h.index}` : ""}${h.level ? ` (${LABEL[h.level]})` : ""}${h.basis === "SENSOR" ? ", measured now" : ""}`;
+      const label = `${dayWord(h.time.slice(0, 10), today)} ${h.time.slice(11, 16)}: pen about ${h.houseC} °C, ${h.houseRh}% humidity${h.cloudPercent != null ? `, ${h.cloudPercent}% cloud${h.sky ? ` (${h.sky === "SUNNY" ? "sunny" : "cloudy"})` : ""}` : ""}${h.index != null ? `, heat index ${h.index}` : ""}${h.level ? ` (${LABEL[h.level]})` : ""}${h.basis === "SENSOR" ? ", measured now" : ""}`;
       return <li key={h.time} className={`heat-hour lvl-${(h.level ?? "none").toLowerCase()}`} title={label} aria-label={label}>
         <span className="heat-hour-bar" />
         <span className="heat-hour-label">{clock === "00" ? h.time.slice(8, 10) + "th" : Number(clock) % 3 === 0 ? clock : ""}</span>

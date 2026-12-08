@@ -84,6 +84,42 @@ test("learns the pen from its own thermometer, uses it for this hour, and raises
   assert.equal(pen.level, "EMERGENCY");
 });
 
+test("cloud cover: a pen under a hot roof is learned separately for sunny and cloudy hours", async () => {
+  const D = "heatD-" + randomUUID().slice(0, 6);
+  const dayKey = (d) => local(d).text.slice(0, 10);
+  const sunnyDay = (d) => Number(dayKey(d).slice(8, 10)) % 2 === 0;
+  await runUnscoped(() => prisma.farm.create({ data: { id: D, name: "Hot roof farm" } }));
+  try {
+    await runAsFarm(D, async () => {
+      const pen = await prisma.setting.create({ data: { farmId: D, key: `PEN::u1::${D}`, value: JSON.stringify({ name: "Tin roof", housingMode: "OPEN_SIDED_HOT", lengthM: 10, widthM: 10 }) } });
+      await prisma.setting.create({ data: { farmId: D, key: "SENSOR_LAYOUT_V1", value: JSON.stringify({ sensors: { "Roof pen": { penId: pen.id, show: true } } }) } });
+      const rows = [], readings = [];
+      const skyHour = (d) => { const h = local(d).hour, day = h >= 7 && h < 18; return day ? (sunnyDay(d) ? { cloud: 10, uv: 8, off: 4 } : { cloud: 90, uv: 3, off: 1 }) : { cloud: 50, uv: 0, off: 2 }; };
+      for (let h = 72; h >= 1; h -= 1) {
+        const at = new Date(startOfHour.getTime() - h * H), s = skyHour(at), c = 30;
+        rows.push({ farmId: D, provider: "WeatherAPI.com", observedAt: at, fetchedAt: at, latitude: 13.1, longitude: -59.6, tempC: c, feelsLikeC: c, humidityPercent: 65, windKph: 10, precipitationMm: 0, condition: "", heatRisk: "LOW", heatAdvice: "",
+          forecastJson: JSON.stringify([{ time: local(at).text, tempC: c, humidityPercent: 65, cloudPercent: s.cloud, uv: s.uv }]) });
+        readings.push({ farmId: D, sensor: "Roof pen", readAt: new Date(at.getTime() + 5 * 60_000), temperatureC: c + s.off, humidityPercent: 60, source: "TEST" });
+      }
+      const forecast = Array.from({ length: 50 }, (_, h) => { const l = local(new Date(startOfHour.getTime() + h * H)); return { time: l.text, tempC: 30, humidityPercent: 65, cloudPercent: h < 24 ? 10 : 90, uv: l.hour >= 7 && l.hour < 18 ? 6 : 0 }; });
+      rows.push({ ...rows.at(-1), observedAt: startOfHour, fetchedAt: now, forecastJson: JSON.stringify(forecast) });
+      await prisma.weatherSnapshot.createMany({ data: rows });
+      await prisma.thermometerReading.createMany({ data: readings });
+    });
+    const f = await runAsFarm(D, () => heatForecast({ now }));
+    const pen = f.pens[0];
+    assert.equal(pen.learned.sunnyMidday.dC, 4);
+    assert.equal(pen.learned.cloudyMidday.dC, 1);
+    const midday = pen.hours.filter((h) => h.basis !== "SENSOR" && ["12", "13", "14"].includes(h.time.slice(11, 13)));
+    const sunny = midday.filter((h) => h.sky === "SUNNY"), cloudy = midday.filter((h) => h.sky === "CLOUDY");
+    assert.ok(sunny.length && cloudy.length, "the forecast has sunny and cloudy middays");
+    assert.ok(sunny.every((h) => h.offsetSky === "SUNNY" && h.houseC === 34));
+    assert.ok(cloudy.every((h) => h.offsetSky === "CLOUDY" && h.houseC === 31));
+  } finally {
+    await runUnscoped(() => prisma.farm.delete({ where: { id: D } }));
+  }
+});
+
 test("the briefing gives only heat items, and a farm with no weather gets a plain reason", async () => {
   const items = await runAsFarm(A, () => heatBriefing(now));
   assert.ok(items.every((i) => i.id.startsWith(`heat-${penA}-`)));
