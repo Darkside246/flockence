@@ -42,7 +42,7 @@ ALLOWED = {
 }
 # Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
 CHICKS_BIRD_CATEGORIES = {0, 2}
-NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used under the authors' written commercial permission"}
+NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used commercially with the authors' permission and attribution (owner, 8 Dec 2026): \"ChickenVerse: Dataset for Chicken Detection, Segmentation, and Behavior Recognition\", A. Amirivojdan, A. Nasiri, C. Badgujar, S. Hawkins, Y. Zhao and H. Gan (2026), doi:10.5281/zenodo.20672799"}
 SIZES = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium", "large": "RFDETRLarge"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 GROUPS = 13  # RF-DETR trains with 13 query groups (kept as a multiple, as before)
