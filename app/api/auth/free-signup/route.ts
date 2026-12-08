@@ -6,6 +6,8 @@ import { freeSignupEnabled } from "@/lib/free-signup-enabled";
 import { accountClientIp, accountFormOriginResponse, readAccountForm } from "@/lib/account-form-security";
 import { verifySignupCaptcha } from "@/lib/signup-captcha";
 import { sendFreeSignupVerificationEmail, sendWelcomeEmail } from "@/lib/mail";
+import { runAsFarm } from "@/lib/farm-scope";
+import { emailSetupGuideOnce } from "@/lib/setup-guide";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 const reply = (message: string, status: number) =>
@@ -80,6 +82,10 @@ export async function POST(request: Request) {
       } catch {
         console.warn("[auth/free-signup] welcome email unavailable");
       }
+    });
+    // The farmer setup guide: what to set up and record to get the most out of Flockence. Sent once per farm.
+    after(async () => {
+      try { await runAsFarm(owner.farmId, () => emailSetupGuideOnce()); } catch { console.warn("[auth/free-signup] setup guide email unavailable"); }
     });
     return response;
   } catch (error) {
