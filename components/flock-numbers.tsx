@@ -1,4 +1,5 @@
 "use client";
+import { WaterReading, WaterPointsSetup } from "@/components/water-points";
 
 import type { ForecastMethod } from "@/lib/farm-engine.mjs";
 import { formatDateTime, NOT_KNOWN } from "@/lib/ds-format.mjs";
@@ -196,49 +197,22 @@ export function FlockInsightsPanel({ batchId, revision = 0 }: { batchId: string;
 }
 
 
-/** Feed in the store and a water meter or tank reading, without opening the daily check. */
+/** Feed in the store, and water by water point (components/water-points.tsx), without opening the daily check. */
 export function FeedAndWater({ batches }: { batches: Batch[] }) {
   const [store, setStore] = useState<{ inStoreKg: number; boughtKg: number; issuedKg: number; returnedKg: number; spiltKg: number; inHousesKg?: number; farmTotalKg?: number; houses?: { batchId: string; name: string; house: string | null; ok: boolean; inFeedersKg: number | null; status: string; basis?: string; note?: string }[] } | null>(null);
-  const [sources, setSources] = useState<{ source: string; kind: string; last: { readingL: number; readAt: string } }[]>([]);
-  const [batchId, setBatchId] = useState(""), [source, setSource] = useState(""), [kind, setKind] = useState<"METER" | "TANK">("METER");
-  const [reading, setReading] = useState(""), [added, setAdded] = useState(""), [other, setOther] = useState("");
-  const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [rev, setRev] = useState(0);
   useEffect(() => {
     fetch("/api/feed-ledger").then(r => r.ok ? r.json() : null).then(d => d?.store && setStore(d.store)).catch(() => {});
-    fetch("/api/water-readings").then(r => r.ok ? r.json() : null).then(d => Array.isArray(d?.sources) && setSources(d.sources)).catch(() => {});
-  }, [rev]);
-  const last = sources.find(x => x.source === source && x.kind === kind)?.last;
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true); setMsg("");
-    try {
-      const r = await fetch("/api/water-readings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ batchId: batchId || null, source, kind, readingL: Number(reading), addedL: added === "" ? null : Number(added), otherUseL: other === "" ? null : Number(other), submissionId: crypto.randomUUID() }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "That did not save.");
-      setMsg(d.usedSinceLast?.litres != null ? `Saved. ${d.usedSinceLast.litres} L used since the last reading.` : d.usedSinceLast?.note ?? d.note ?? "Saved.");
-      setReading(""); setAdded(""); setOther(""); setRev(v => v + 1);
-    } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
-  }
-  return <form className="card form" onSubmit={submit}>
+  }, []);
+  return <section className="card form" aria-label="Feed and water">
     <h3>Feed and water</h3>
     {store && <p><strong>{store.inStoreKg.toLocaleString()} kg</strong> of feed in the store <span className="muted">(bought {store.boughtKg} kg − put out {store.issuedKg} kg + taken back {store.returnedKg} kg{store.spiltKg ? `; ${store.spiltKg} kg spilt or spoiled` : ""}). Worked out from your records.</span></p>}
     {store?.houses && store.houses.length > 0 && <div className="muted">
       <p><strong>{(store.inHousesKg ?? 0).toLocaleString()} kg</strong> still in the feeders, so <strong>{(store.farmTotalKg ?? store.inStoreKg).toLocaleString()} kg</strong> on the farm in all. Feed put out stays farm stock until a weighed leftover shows it was eaten.</p>
       <ul>{store.houses.map(h => <li key={h.batchId}>{h.name}{h.house ? ` (${h.house})` : ""}: {h.ok && h.inFeedersKg != null ? `${h.inFeedersKg.toLocaleString()} kg${h.status === "MEASURED" ? ", weighed" : ""}` : h.note ?? "Check the feed records"}{h.ok && h.basis ? <span> · {h.basis}</span> : null}</li>)}</ul>
     </div>}
-    <label>Flock (optional)<select value={batchId} onChange={e => setBatchId(e.target.value)}><option value="">Whole farm</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-    <label>Meter or tank<input value={source} onChange={e => setSource(e.target.value)} list="water-sources" placeholder="For example: House 1 meter" maxLength={80} required /></label>
-    <datalist id="water-sources">{[...new Set(sources.map(x => x.source))].map(x => <option key={x} value={x} />)}</datalist>
-    <label>Type<select value={kind} onChange={e => setKind(e.target.value as "METER" | "TANK")}><option value="METER">Meter dial (total litres)</option><option value="TANK">Tank level (litres in the tank)</option></select></label>
-    <label>Reading litres<input type="number" min="0" step="0.1" value={reading} onChange={e => setReading(e.target.value)} required />{last && <span className="muted">Last reading {last.readingL} L on {String(last.readAt).slice(0, 10)}.</span>}</label>
-    {kind === "TANK" && <>
-      <label>Refilled since the last reading litres<input type="number" min="0" step="0.1" value={added} onChange={e => setAdded(e.target.value)} placeholder="0" /></label>
-      <label>Used for other things litres (cleaning, people)<input type="number" min="0" step="0.1" value={other} onChange={e => setOther(e.target.value)} placeholder="0" /></label>
-    </>}
-    {msg && <p className="notice" role="status">{msg}</p>}
-    <button type="submit" className="button button-primary" disabled={busy}>{busy ? "Saving…" : "Save reading"}</button>
-  </form>;
+    <WaterReading batches={batches} />
+    <WaterPointsSetup batches={batches} />
+  </section>;
 }
 
 type Waste = {

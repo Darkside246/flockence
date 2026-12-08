@@ -102,3 +102,16 @@ test("water point set-up is checked before it is saved", () => {
   assert.match(checkWaterPoint({ name: "", method: "METER" }).error, /Name/);
   assert.equal(checkWaterPoint({ name: "Roof tank", method: "AUTO_FILL_TANK", unit: "M3" }).ok, true);
 });
+
+test("the water screen records by water point and keeps the plain litres form as the fallback", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../components/water-points.tsx", import.meta.url), "utf8");
+  assert.match(ui, /waterPoint: point\.name, submissionId, entry:/);
+  assert.match(ui, /Another meter or tank \(type litres\)/);
+  assert.match(ui, /How full were they before you did anything\?/);
+  assert.match(ui, /Did you tip the old water out to clean them\?/);
+  assert.match(ui, /canManage = session\?\.role === "OWNER" \|\| session\?\.role === "MANAGER"/);
+  const card = readFileSync(new URL("../components/flock-numbers.tsx", import.meta.url), "utf8");
+  assert.match(card, /<WaterReading batches=\{batches\} \/>/);
+  assert.match(card, /<WaterPointsSetup batches=\{batches\} \/>/);
+});

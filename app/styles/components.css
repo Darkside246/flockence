@@ -773,3 +773,17 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 
 /* Inventory: the temperature history starts a new part of the card, below the check form (phase 13 review). */
 .temperature-history-head { margin-top: var(--space-5); }
+
+/* Water by water point (components/water-points.tsx). Answer buttons are one equal row; lists and fields line up. */
+.water-reading, .water-points { border-top: 1px solid var(--ds-border, rgba(0,0,0,.1)); padding-top: var(--space-3); }
+.water-reading h4, .water-points h4 { margin: 0; }
+.water-choice { display: grid; gap: 6px; }
+.water-choice-label { font-weight: 600; }
+.water-choice-buttons { display: grid; gap: var(--space-2); }
+.water-choice-buttons .button { width: 100%; min-height: 44px; justify-content: center; padding-inline: 4px; }
+.water-dims { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--space-2) var(--space-3); align-items: end; }
+.water-point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.water-point-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.water-point-list .ds-actions .button, .water-actions .button { min-width: 96px; justify-content: center; }
+.water-flocks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.water-flocks legend { font-weight: 600; margin-bottom: 4px; }
