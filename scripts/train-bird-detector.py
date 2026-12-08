@@ -291,6 +291,8 @@ def main():
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--score", type=float, default=0.25, help="score above which a box counts as a bird when measuring")
     p.add_argument("--chickenverse-commercial-licence", action="store_true")
+    p.add_argument("--start-from", type=Path, default=None,
+                   help="a checkpoint from an earlier run of this script (checkpoint_best_total.pth) to keep training from; use the same --max-birds")
     args = p.parse_args()
     work = args.out / "data"
     if work.exists():
@@ -308,9 +310,11 @@ def main():
     import rfdetr  # on the training machine only
     queries = queries_for(args.max_birds)
     options = {"num_queries": queries, "num_select": queries, **({"resolution": args.resolution} if args.resolution else {})}
-    start = widened_start(args.size, queries, args.out)
+    if args.start_from and not args.start_from.is_file():
+        raise SystemExit(f"{args.start_from} is not a file.")
+    start = args.start_from or widened_start(args.size, queries, args.out)
     if start:
-        # Our own file, made just above from RF-DETR's published weights.
+        # Our own file: an earlier run's result, or made just above from RF-DETR's published weights.
         options.update(pretrain_weights=str(start), trust_checkpoint=True)
     model = getattr(rfdetr, SIZES[args.size])(**options)
     model.train(dataset_dir=str(work), epochs=args.epochs, batch_size="auto", lr=args.lr, output_dir=str(args.out / "train"))
@@ -318,15 +322,19 @@ def main():
     best = args.out / "train" / "checkpoint_best_total.pth"
     trained = rfdetr.RFDETR.from_checkpoint(str(best), trust_checkpoint=True)  # this run's own result
     from PIL import Image
-    measured = {}
+    measured, by_dataset = {}, {}
     for split in ("valid", "test"):
-        pairs = []
+        pairs, named = [], {}
         for image in sorted((work / split / "images").glob("*")) if (work / split).exists() else []:
             real = len(yolo_bird_lines((work / split / "labels" / (image.stem + ".txt")).read_text(encoding="utf-8")))
             found = trained.predict(Image.open(image).convert("RGB"), threshold=args.score, include_source_image=False)
             pairs.append((len(found.xyxy), real))
+            named.setdefault(image.stem.split("_", 1)[0], []).append((len(found.xyxy), real))
         measured[split] = count_errors(pairs)
+        # Each dataset's own pictures scored apart, so runs with different datasets can be compared on the same ones.
+        by_dataset[split] = {name: count_errors(rows) for name, rows in sorted(named.items())} if named else None
     report = {"model": f"RF-DETR {args.size} (Apache 2.0)", "maxBirds": queries, "datasets": credits, "birdCount": measured,
+              "birdCountByDataset": by_dataset, "startedFrom": str(start) if start else "RF-DETR published weights",
               "scoreThreshold": args.score, "weights": str(best)}
     (args.out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
