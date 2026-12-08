@@ -254,10 +254,9 @@ Do not treat a transfer as an ordinary within-farm house move.
 
 #### F2. Transport event - `POST /api/transport-events`
 
-**Required:** event type and departure time. Allowed types: CHICK_DELIVERY, LIVE_BIRD_TO_PROCESSOR, LIVE_BIRD_MARKET, PROCESSED_MEAT, EGG_DELIVERY, OTHER.  
-**Conditional:** for live birds to processor, flock, linked slaughter event, arrival time, birds loaded and birds arriving alive are required. Dead-on-arrival count and all related numbers are reconciled against the slaughter record.  
-**Optional:** arrival time for other transport types, crate count, distance and the additional fields accepted by the current route.  
-Finalise the full optional-field mapping from the latest route and form before enabling every transport-event branch.
+**Required:** type and departure date/time. Accepted types: CHICK_DELIVERY, LIVE_BIRD_TO_PROCESSOR, LIVE_BIRD_MARKET, PROCESSED_MEAT, EGG_DELIVERY and OTHER.  
+**Conditional for LIVE_BIRD_TO_PROCESSOR:** flock, linked slaughter event, arrival time, birds loaded and birds arriving alive. Dead-on-arrival count is reconciled against the slaughter event. Only one processor trip may be linked to a slaughter dispatch.  
+**Optional:** arrival time, origin, destination, carrier, vehicle, driver name, crate count, loaded / arrived / dead-on-arrival counts where valid, distance, journey duration if arrival is not entered, ambient temperature, feed-withdrawal hours, water availability, welfare-check result, sanitation result and notes. When arrival is entered, journey duration is calculated.
 
 #### F3. Transport expense - `POST /api/transport`
 
@@ -298,7 +297,7 @@ Feed purchases are in C2. Transport expenses are in F3. Any bedding, utilities, 
 
 #### H2. Supplier
 
-Supplier reference form captures name and may capture contact name, phone, WhatsApp, email, location, what the supplier supplies and notes. This is not an activity event. Make this manager-only, validate the full `/api/suppliers` form first and confirm before creating a new supplier to avoid duplicate suppliers.
+Supplier reference form requires a name. Optional fields are category, phone, WhatsApp, email, business name, contact person, location, products supplied and notes. It uses `SETTINGS_ROLES`, not generic worker permission. An existing supplier with the same name is returned instead of duplicated. Confirm whether the user intended to select or update the existing supplier before creating or editing anything.
 
 #### H3. New flock setup
 
@@ -444,6 +443,6 @@ Release blockers:
 
 The current `docs/flockence-modernization/FORM_AUDIT.md` is the baseline for the December 3 form audit. The current source routes were also inspected for mortality, feed purchases, water readings, egg collection, bird movements, slaughter, processing, health observations, health cases, diagnostic tests, manure, tasks, transport, storage temperature, inventory and sales.
 
-The following still need an exact latest-component-to-route field parity pass before their WhatsApp form is enabled: full egg packing, the remaining optional transport-event fields, every sale-item variant, supplier maintenance, flock creation, layer stage changes and any finance / equipment / biosecurity forms not in the baseline activity audit. The API endpoint list is broader than the current activity audit. A form must remain hidden until its required-field schema, permission and side effects have all been checked.
+The following still need an exact latest-component-to-route field parity pass before their WhatsApp form is enabled: every sale-item variant, supplier maintenance, flock creation, any unreviewed transport UI details, and finance / equipment / biosecurity forms not in the baseline activity audit. The API endpoint list is broader than the current activity audit. A form must remain hidden until its required-field schema, permission and side effects have all been checked. Egg packing and layer-stage route requirements have since been checked directly in their current API handlers; retain component-level acceptance tests before turning those workflows on.
 
 The December 3 audit also records two existing duplication hazards that must be surfaced before saving: mortality may be entered through more than one form on the same day, and daily feed-use can replace an existing same-day record. The WhatsApp workflow must query existing records and ask the user to review, not choose automatically between append, replace or correction. The current expense route is OWNER / MANAGER only. The layer stage, treatment, slaughter, processing, sale, inventory and new-flock routes also apply explicit role restrictions; supplier maintenance uses SETTINGS_ROLES.
