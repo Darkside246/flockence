@@ -68,21 +68,21 @@ Dates default to the farm's current local date, but remain editable where the ex
 #### A1. Daily flock check - `POST /api/daily-flock-check`
 
 **Required answers**
-- Flock / batch (lookup; required).
-- Check date (default today).
-- Birds died: whole-number count, default 0.
-- Birds culled: whole-number count, default 0.
+- Flock / batch (farm-scoped lookup).
+- Check date (defaults to today; historical date allowed by the route).
 
-**Optional answers**
-- Reason for deaths / culling.
+**Optional observations (never prefilled as farm facts)**
+- Birds died: whole-number count, defaults to zero; if more than zero, optional reason.
+- Birds culled: whole-number count, defaults to zero.
 - Disposal method: buried, burned, composted, rendered or collected.
-- Physical live-bird count, only when someone actually counted the birds.
-- Feed put into feeders: amount and unit, or the farm's saved measure.
-- Feed remaining, spilt and returned, when weighed.
-- Water used in litres, or meter / tank reading details.
-- Water source, meter / tank type, refill and other use when relevant.
+- Physical live-bird count, only when the worker actually counted the birds.
+- Feed put into feeders: amount and unit, or a saved farm measure. The entered amount is not prefilled.
+- Feed remaining, spilt and returned, only when physically weighed.
+- Water used in litres, or a water meter / tank reading. If using a reading, ask for the source name; tank readings may include refill and other use.
 - Average weight and number of birds weighed.
 - Temperature, humidity, ammonia, litter condition, panting, wing-spreading and notes.
+
+Counts for deaths and culling default to zero in the screen, but should be asked as a confirmation ("Any birds died or culled?") rather than represented as mandatory observations.
 
 **Lookup / derived**
 - Current flock and house.
