@@ -24,8 +24,8 @@ This handoff records the production release, what was verified, and where to res
   - Because `local-postgresql.conf` was edited by hand, it now matches neither the legacy nor the current version. Running the helper will stop with "A different startup policy is already installed".
   - To move to the helper's policy, first restore the backup above (the legacy file) and remove `zzz-database.conf`, then run the helper.
 - **Oriya push cron (root crontab, line 24).** The job still ran `cd /opt/flockence-release-ca1d464/app && node scripts/oriya-push.mjs auto`, an old release.
-  - The proposed change reads the live folder each minute instead: `cd "$(systemctl show flockence -p WorkingDirectory --value)"`. The release script copies the `.env` files into each release, so the push script has its settings there.
-  - Not yet confirmed as applied. The backup is `/root/crontab-backup-2026-12-08`.
+  - The change reads the live folder each minute instead: `cd "$(systemctl show flockence -p WorkingDirectory --value)"`. The release script copies the `.env` files into each release, so the push script has its settings there.
+  - Applied and confirmed on December 8: line 24 now starts `cd "$(systemctl show flockence -p WorkingDirectory --value)"`, and `/var/log/flockence-oriya.log` shows runs against `http://127.0.0.1:3002` answering `{"status":200,...}`. The backup is `/root/crontab-backup-2026-12-08` (undo: `crontab /root/crontab-backup-2026-12-08`).
 - **Access.** SSH listens on port 22022; port 22 is closed. The agent's key is still refused (`Permission denied (publickey)`), so the operator runs server commands.
 - **Firewall log.** `[UFW BLOCK]` lines are internet-wide port scans dropped by the firewall. They need no action.
 
