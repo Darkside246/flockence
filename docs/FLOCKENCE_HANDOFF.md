@@ -1,10 +1,33 @@
 # Flockence engineering handoff
 
-_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026._
+_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" was added December 8, 2026._
 
 This handoff records the production release, what was verified, and where to resume. Use GitHub for source and the Spaceship VPS for deployment and staging. Production is [flockence.com](https://flockence.com). The Flockence repository is `Darkside246/flockence` and the deployment source is `main`. Keep work in Flockence. Changes to the Oriya repository, its deployment, and its Operator configuration are outside the current instructions. Use its existing contracts for compatibility checks.
 
 ## Production state
+
+### Outage and fix, December 8, 2026
+
+- **Live release.** `flockence.service` runs from `/opt/flockence-release-64222d1/app`, which is PR #174 (Flockence 2.0 modernization). The journal shows it started on December 5 at 02:42 UTC and ran normally. Today the operator confirmed the working directory and the journal. The checkout's `git rev-parse` was not read today, so read it before the next release.
+- **What happened.** On December 8, unattended-upgrades upgraded `postgresql-16`, `postgresql-client-16` and `libpq5`, starting at 06:10:58 UTC.
+  - When the database was restarted, systemd stopped Flockence too. The operator's drop-in `flockence.service.d/local-postgresql.conf` said `Requires=postgresql@16-main.service`, and Requires passes a stop on to the dependent service.
+  - The final stop came at 06:11:33 with exit status 143 (SIGTERM). `Restart=on-failure` does not cover a stop passed on from another unit, so the app stayed down.
+  - Caddy answered https://flockence.com with HTTP 502 until the operator ran `systemctl start flockence` at about 12:20 UTC.
+  - Disk (44%) and memory were fine. There were no SSH sessions at the time.
+- **Fix applied by the operator (root, on the VPS).**
+  - In `local-postgresql.conf`, `Requires=` was changed to `Wants=`; `After=` is unchanged. The original was saved to `/root/local-postgresql.conf.backup-2026-12-08`.
+  - A new drop-in, `flockence.service.d/zzz-database.conf`, adds `Wants=postgresql@16-main.service` and `RestartSec=5`.
+  - The check afterwards showed `Requires=system.slice -.mount sysinit.target` with no database, PostgreSQL under `Wants` and `After`, `RestartUSec=5s`, and the service `active`. Locally, `/login` answered 200, and so did https://flockence.com/login.
+  - A blank `Requires=` in a later drop-in does not remove a dependency set in an earlier one; systemd cannot reset dependency lists that way. The line has to change in the file that sets it.
+  - To undo: `cp -p /root/local-postgresql.conf.backup-2026-12-08 /etc/systemd/system/flockence.service.d/local-postgresql.conf && rm /etc/systemd/system/flockence.service.d/zzz-database.conf && systemctl daemon-reload`.
+- **Startup helper.** The VPS had the older drop-in that `ops/systemd/enable-local-stack.sh` treats as "legacy". The current helper already writes `Wants=` with `Restart=always` and a `pg_isready` check.
+  - Because `local-postgresql.conf` was edited by hand, it now matches neither the legacy nor the current version. Running the helper will stop with "A different startup policy is already installed".
+  - To move to the helper's policy, first restore the backup above (the legacy file) and remove `zzz-database.conf`, then run the helper.
+- **Oriya push cron (root crontab, line 24).** The job still ran `cd /opt/flockence-release-ca1d464/app && node scripts/oriya-push.mjs auto`, an old release.
+  - The change reads the live folder each minute instead: `cd "$(systemctl show flockence -p WorkingDirectory --value)"`. The release script copies the `.env` files into each release, so the push script has its settings there.
+  - Applied and confirmed on December 8: line 24 now starts `cd "$(systemctl show flockence -p WorkingDirectory --value)"`, and `/var/log/flockence-oriya.log` shows runs against `http://127.0.0.1:3002` answering `{"status":200,...}`. The backup is `/root/crontab-backup-2026-12-08` (undo: `crontab /root/crontab-backup-2026-12-08`).
+- **Access.** SSH listens on port 22022; port 22 is closed. The agent's key is still refused (`Permission denied (publickey)`), so the operator runs server commands.
+- **Firewall log.** `[UFW BLOCK]` lines are internet-wide port scans dropped by the firewall. They need no action.
 
 - **Live application revision** `a30b4ab57332b3d94fae17136775bcdbe7e1d31a`, deployed November 27, 2026. It runs from `/opt/flockence-release-a30b4ab/app`. The prior live release was `33322ad` in `/opt/flockence-release-33322ad.ZErkKC/app`; keep that directory until the new release has been checked, because the undo uses it.
 - **a30b4ab deployment** The operator ran `ops/release/switch-release.sh` ([guide](DEPLOY_RELEASE.md)).
