@@ -20,6 +20,8 @@ anything without one gets a seeded 15% held out. Licences decide what may be use
                 ducks are left out)
   CHICKENVERSE  CC BY-NC-SA 4.0: only with --chickenverse-commercial-licence (pass it once the authors' written
                 permission is in hand)
+  RFPOULTRY     Public Domain: allowed (Roboflow loum/poultry-chicken-ssauy v1; 640x640 pictures; broilers, chicks
+                and poussins all count as birds). Use its train/_annotations.coco.json with the train folder.
 Other names are refused.
 
 RF-DETR (Roboflow) is Apache 2.0 for the Nano, Small, Medium and Large sizes used here. It starts from its COCO
@@ -39,6 +41,7 @@ ALLOWED = {
     "PIO": "CC BY 4.0 (PIO, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320)",
     "FARM": "The farm's own labelled pictures",
     "CHICKS4FREEID": "CC BY 4.0 (Chicks4FreeID, D. Kern et al., Animals 15(1):1 (2025), doi:10.57967/hf/2345)",
+    "RFPOULTRY": "Public Domain (Roboflow Universe loum/poultry-chicken-ssauy, version 1, licence read from its README.dataset.txt on 8 Dec 2026)",
 }
 # Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
 CHICKS_BIRD_CATEGORIES = {0, 2}
@@ -246,7 +249,7 @@ def parse_dataset(text, chickenverse_ok):
     if name in NEEDS_LICENCE and not chickenverse_ok:
         raise SystemExit(f"{name} is {NEEDS_LICENCE[name].split(';')[0]}: pass --chickenverse-commercial-licence once the written permission is in hand.")
     if name not in ALLOWED and name not in NEEDS_LICENCE:
-        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID or CHICKENVERSE.")
+        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY or CHICKENVERSE.")
     if rest.startswith("parquet:"):
         folder = rest[len("parquet:"):]
         if not folder:
