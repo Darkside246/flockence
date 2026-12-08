@@ -106,6 +106,19 @@ ChickenVerse is CC BY-NC-SA 4.0. The owner approved this test while the commerci
 The safest source for dead and sick birds is still the farm's own pictures, labelled with the farmer's one-tap answers
 on each marked bird.
 
+### Repositories the owner collected (checked 8 Dec 2026)
+
+The licence was read from each repository's own LICENSE file and from GitHub. A repository with no licence gives no
+right to copy its code or data: read it for ideas only.
+
+| Repository | What it is | Licence | Use for Flockence |
+| --- | --- | --- | --- |
+| ezinne359/AI4D-Poultry-Dataset | Code and an Android app for sorting dropping (faecal) photos from 34 Tanzanian farms into healthy, coccidiosis, Newcastle and salmonella | Code: none. **Data: CC BY 4.0** on Zenodo [10.5281/zenodo.4628934](https://doi.org/10.5281/zenodo.4628934), "Machine Learning Dataset for Poultry Diseases Diagnostics": about 11 GB of photos in 4 classes, plus segmentation and YOLO box files | The data may be used with credit. A possible "photo of the droppings" check on WhatsApp: "these look abnormal, call your vet", never a diagnosis. Not for camera counting. |
+| amirivojdan/ChickenVerse (zip) | Notebooks, figures and statistics only; the pictures are on Zenodo | CC BY-NC-SA 4.0 | Only with the authors' written permission, recorded in this file |
+| amrhkm/POULTRY-POSE-DEEPLABCUT | Thesis: body keypoints (centre, head, tail, legs) with DeepLabCut; data on a university OneDrive | None | Ideas only: posture keypoints could tell a bird lying on its side from one sitting. Data only with the author's permission. |
+| oualidrouabah/poultry-disease-detection(-app) | Flutter app with a DenseNet TFLite model for dropping photos | None (empty LICENSE file; GitHub: no assertion) | Ideas only. Its model and app are not used, and its APK is never installed. The CC BY 4.0 Zenodo set above is the usable data. |
+| Smart_Poultry | Full-stack farm management app (React, Express, Prisma) | None found | Ideas only, for comparing features; no code copied |
+
 ## Bird-count test on PIO
 
 `scripts/pio-count-test.mjs` runs the same test as the ChickenVerse one, on PIO, and writes the same report, so the two can be compared. The report adds a split by commercial and prototype house.
