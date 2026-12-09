@@ -201,7 +201,7 @@ There is no ready-made chicken counter that Flockence may simply download and se
 
 All on public pictures. Check on the farm's own pictures before relying on any of them.
 
-## Droppings check (script ready, not trained yet)
+## Droppings check (trained 9 December 2026)
 
 `scripts/train-droppings-classifier.py` trains a picture classifier (MobileNetV3-Large, torchvision, BSD) on the AI4D
 droppings photos (CC BY 4.0, credit Machuve et al.): four classes (healthy, coccidiosis, Newcastle, salmonella),
@@ -209,3 +209,9 @@ split the same way every run, with the smaller classes weighted up. Its report c
 pictures it called normal. In Flockence it would only ever say "looks normal" or "looks abnormal, show your vet",
 never name a disease. Photos from one farm visit can look alike, so held-back scores may read higher than real use;
 it needs the farm's own droppings photos to confirm before use.
+
+**Result (model `droppings-2026-12-09`, 10 rounds, 3 minutes on the GPU; all six AI4D files matched Zenodo's md5).**
+On 682 held-back photos: 97.7% right overall (healthy 97.6%, coccidiosis 99.5%, Newcastle 97.4%, salmonella 96.1%).
+The mistake that matters: **4 of 476 abnormal photos called normal** (all salmonella); 5 of 206 healthy photos called
+abnormal. Newcastle has only 377 photos, so its figure is the least certain. The photos come from 34 Tanzanian farms
+and one farm visit's photos look alike, so real use will score lower: check on the farm's own droppings photos first.
