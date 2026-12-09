@@ -1,14 +1,21 @@
 # Flockence engineering handoff
 
-_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" was added December 8, 2026. "Release 2a7e80b" and "Releases c6dbe91 and 9b0385c, and the bird counter" were added December 9, 2026._
+_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" was added December 8, 2026. "Release 2a7e80b" and "Releases c6dbe91 and 9b0385c, and the bird counter" and "Release 787180d" were added December 9, 2026._
 
 This handoff records the production release, what was verified, and where to resume. Use GitHub for source and the Spaceship VPS for deployment and staging. Production is [flockence.com](https://flockence.com). The Flockence repository is `Darkside246/flockence` and the deployment source is `main`. Keep work in Flockence. Changes to the Oriya repository, its deployment, and its Operator configuration are outside the current instructions. Use its existing contracts for compatibility checks.
 
 ## Production state
 
+### Release 787180d, December 9, 2026
+
+- **Live release.** `/opt/flockence-release-787180d/app`, `main` at `787180da64d7605e8e3c38164321de0e571708c4`. It adds PR #198 (Heat watch in the app's own look) and PR #199 (bird size from the camera, phase 1: daily box sizes per camera, nothing shown). `1d6b590` was not released on its own.
+- **Backup** `/var/backups/flockence-before-787180d-20261209T230257Z.dump`. **Undo:** `sudo cp -p /var/backups/flockence-zz-release-before-787180d.conf /etc/systemd/system/flockence.service.d/zz-release.conf && sudo systemctl daemon-reload && sudo systemctl restart flockence.service`.
+- The script reported running revision `787180d` and HTTP 200 from https://flockence.com/login. The detector was not changed.
+- **Still to do.** Signed-in check of Heat watch at phone and computer widths.
+
 ### Releases c6dbe91 and 9b0385c, and the bird counter, December 9, 2026
 
-- **Live release.** `/opt/flockence-release-9b0385c/app`, `main` at `9b0385c83e0ffd400cd04c08caa000d9af1cf2a6` (PR #197). Before it: `c6dbe91` (PR #196, backup `/var/backups/flockence-before-c6dbe91-20261209T204104Z.dump`) and `2a7e80b` (below). Backup before 9b0385c: `/var/backups/flockence-before-9b0385c-20261209T213703Z.dump`. Undo: `sudo cp -p /var/backups/flockence-zz-release-before-9b0385c.conf /etc/systemd/system/flockence.service.d/zz-release.conf && sudo systemctl daemon-reload && sudo systemctl restart flockence.service`.
+- **Release.** `/opt/flockence-release-9b0385c/app`, `main` at `9b0385c83e0ffd400cd04c08caa000d9af1cf2a6` (PR #197). Before it: `c6dbe91` (PR #196, backup `/var/backups/flockence-before-c6dbe91-20261209T204104Z.dump`) and `2a7e80b` (below). Backup before 9b0385c: `/var/backups/flockence-before-9b0385c-20261209T213703Z.dump`. Undo: `sudo cp -p /var/backups/flockence-zz-release-before-9b0385c.conf /etc/systemd/system/flockence.service.d/zz-release.conf && sudo systemctl daemon-reload && sudo systemctl restart flockence.service`.
 - **Bird counter running.** `flockence-detector.service` on 127.0.0.1:8090, CPU only (no graphics card), installed by `ops/systemd/enable-detector.sh`. Code, models and Python are in `/opt/flockence-detector`; settings in `/etc/flockence/detector.env` (root:flockence 640). Models: birds-mix (sha256 1d3f97f9f4c6), panting (540a40db23df), eggs (efd7fed2c2a7), cracked eggs (cb34a91a7e12). The app's `.env` got `VISION_DETECTOR`, `DETECTOR_URL` and `DETECTOR_TOKEN` (backup `/var/backups/flockence-env-before-detector-20261209T211746Z`); the release script carries them into each new release.
 - **Measured on the VPS.** A three-picture check takes 3.8 s with birds only and 5.9 s with all four models (13 s before PR #197). The models load in 14 s after a restart. The counter uses about 1.2 GB, and about 2.2 GB of the server stays free.
 - **After a release that changes `services/detector`**, run `enable-detector.sh` again without a folder; it copies the code and keeps the token and the models.
