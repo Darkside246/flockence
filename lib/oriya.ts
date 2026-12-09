@@ -16,6 +16,8 @@ import { farmLinkConfig } from "@/lib/oriya-farm-link";
 import { camerasBelongToThisFarm } from "@/lib/camera-guard";
 import { birdBalance } from "@/lib/farm-engine.mjs";
 import { PROJECTION_PREFIX, toBirdEvents } from "@/lib/flock-ledger";
+import { createHash } from "node:crypto";
+import { createOnce, SubmissionRepeated } from "@/lib/submission";
 
 /**
  * Flockence's side of "Oriya is the brain" (docs/ORIYA_LINK.md). Flockence collects the farm numbers and Blink
@@ -238,12 +240,17 @@ export async function keepAlerts(answer: OriyaAnswer, source: string) {
   const alerts = Array.isArray(answer.alertDetails) ? answer.alertDetails.slice(0, 20) : [];
   for (const alert of alerts) {
     if (typeof alert?.kind !== "string" || !/^[A-Z_]{3,40}$/.test(alert.kind) || typeof alert.text !== "string") continue;
-    await prisma.healthObservation.create({
+    // Inventory fix 2: Oriya's answers carry no id, so the key is the source, the alert and the 10-minute slot (Oriya
+    // checks at most every 10 minutes). The same answer handled twice keeps one observation; a later check is a new one.
+    const observedAt = new Date();
+    const details = { source, kind: alert.kind, urgent: Boolean(alert.urgent), text: alert.text.slice(0, 300) };
+    const key = `oriya:${createHash("sha256").update(JSON.stringify(details)).digest("hex").slice(0, 32)}:${Math.floor(observedAt.getTime() / 600_000)}`;
+    await createOnce(key, "HealthObservation", details, (tx) => tx.healthObservation.create({
       data: {
-        farmId: currentFarmId(), observedAt: new Date(), category: `ORIYA:${alert.kind}`, symptom: alert.text.slice(0, 300),
+        farmId: currentFarmId(), observedAt, category: `ORIYA:${alert.kind}`, symptom: details.text,
         severity: alert.urgent ? "URGENT" : "MODERATE", affectedCount: 1, notes: `From Oriya (${source}).`,
       },
-    });
+    })).catch((error) => { if (!(error instanceof SubmissionRepeated)) throw error; });
   }
   return alerts.length;
 }

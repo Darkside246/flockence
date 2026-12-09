@@ -6,6 +6,7 @@ import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-
 import { recordInventoryMovement } from "@/lib/inventory-ledger";
 import { buildEggPackingPlan, isCalendarDateNotFuture, isCollectionDateWithinWithdrawal } from "@/lib/poultry-metrics.mjs";
 import { lockFlockOperations } from "@/lib/poultry-lock";
+import { claimSubmission, createOnce, earlierSubmission, keepSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 
 const gradeLabels = {
   SMALL: "Small",
@@ -114,6 +115,9 @@ export async function POST(request: Request) {
   try {
     await ensureFarm();
     const input = await request.json();
+    // Inventory fix 2: every save carries a retry key; a resend gets the first record back, never a second one.
+    const submission = requireSubmissionKey(input); if (submission.response) return submission.response;
+    const earlier = await earlierSubmission(submission.key, "EggPackRun", input); if (earlier) return earlier;
     const grade = String(input.grade || "").toUpperCase() as EggGrade;
     const date = parseDate(input.date);
     const packSize = qty(input.packSize);
@@ -151,6 +155,7 @@ export async function POST(request: Request) {
     const packedAt = new Date();
 
     const result = await prisma.$transaction(async (tx) => {
+      await claimSubmission(tx, submission.key, "EggPackRun", input);
       const rawLots = await tx.eggCollectionGrade.findMany({
         where: {
           grade,
@@ -304,6 +309,7 @@ export async function POST(request: Request) {
         notes: `Produced ${packCount} cartons of ${packSize} ${gradeLabels[grade]} eggs. Cost basis remains unallocated.`,
       });
 
+      await keepSubmission(tx, submission.key, "EggPackRun", packRun.id, input);
       return tx.eggPackRun.findUniqueOrThrow({
         where: { id: packRun.id },
         include: {
@@ -316,6 +322,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
+    const keyed = submissionErrorResponse(error); if (keyed) return keyed; 
     const message = error instanceof Error ? error.message : "Could not record egg packing.";
     const status = message.includes("STOCK_SHORT") || message.includes("STOCK_CONFLICT") || message.includes("WITHDRAWAL_BLOCKED") ? 409 : 400;
     return NextResponse.json({ error: message.replace(/^PACKING_[A-Z_]+: /, "") }, { status });

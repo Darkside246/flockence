@@ -1,4 +1,5 @@
 import { offlineEventId } from "@/lib/offline-event";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
@@ -68,7 +69,9 @@ export async function POST(request: Request) {
     }
     const disposal = ["BURIED", "BURNED", "COMPOSTED", "RENDERED", "COLLECTED"].includes(String(input.disposal)) ? String(input.disposal) : null;
     const diedReason = typeof input.diedReason === "string" && input.diedReason.trim() ? input.diedReason.trim().slice(0, 120) : null;
-    const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? input.submissionId : null;
+    const submissionId = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? input.submissionId : null;
+    // Inventory fix 2: deaths, culls, feed and water saved with the check are keyed, so a resend never counts them twice.
+    if (!submissionId && !syncId) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 });
     const dateText = String(input.date || "");
     if (!batchId || !dateText || (counted && (!Number.isSafeInteger(countedLive) || countedLive! < 0))) {
       return NextResponse.json({ error: "Batch and date are required, and a counted live bird number must be a whole number of 0 or more." }, { status: 400 });

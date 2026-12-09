@@ -1,4 +1,5 @@
 "use client";
+import { postEvent } from "@/lib/submission-key";
 import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { useEffect, useMemo, useState } from "react";
@@ -117,7 +118,7 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
     if (!batchId || !selectedEvent || !outputs.length) { setStatus("Select a batch, a slaughter event and at least one processing output."); return; }
     if (withdrawalBlocked) { setStatus("Processing is blocked while this flock has an uncleared withdrawal hold."); return; }
     try {
-      const response = await fetch("/api/processing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ batchId, slaughterEventId: selectedEvent.id, outputs }) });
+      const response = await postEvent("/api/processing", { batchId, slaughterEventId: selectedEvent.id, outputs });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not record processing.");
       setStatus("Processing outputs saved. Existing lines are protected from duplicate inventory.");

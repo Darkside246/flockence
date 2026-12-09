@@ -1,5 +1,6 @@
 "use client";
 
+import { postEvent } from "@/lib/submission-key";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
 import { LayerOpsNav } from "@/components/layer-ops-nav";
@@ -128,10 +129,7 @@ export default function EggPackingPage() {
     }
     setSaving(true);
     try {
-      const result = await readJson(await fetch("/api/egg-packs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const result = await readJson(await postEvent("/api/egg-packs", {
           batchId: batchId || null,
           grade,
           date,
@@ -141,9 +139,9 @@ export default function EggPackingPage() {
           useByDate: useByDate || null,
           storageLocationId: storageLocationId || null,
           notes,
-        }),
-      }));
-      setMessage(`${result.packCount} cartons recorded. ${result.totalEggs} ${gradeLabels[grade].toLowerCase()} eggs moved into lot ${result.packCode}.`);
+        }));
+      if (result.repeated) setMessage("These cartons were already recorded.");
+      else setMessage(`${result.packCount} cartons recorded. ${result.totalEggs} ${gradeLabels[grade].toLowerCase()} eggs moved into lot ${result.packCode}.`);
       setPackCount("1");
       setNotes("");
       await load();

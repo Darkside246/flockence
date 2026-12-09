@@ -1,4 +1,5 @@
 "use client";
+import { postEvent } from "@/lib/submission-key";
 import { Unit } from "@/components/ds";
 import { formatDate } from "@/lib/ds-format.mjs";
 import { compareToBaseline } from "@/lib/farm-engine.mjs";
@@ -290,11 +291,9 @@ export default function LayersPage() {
     setStageError("");
     setStageMessage("");
     try {
-      const saved = await readJson(await fetch("/api/layer-stage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ batchId: selectedBatch.id, toStage: nextStage, reason: stageReason, notes: stageNotes }),
-      }));
+      const saved = await readJson(await postEvent("/api/layer-stage", { batchId: selectedBatch.id, toStage: nextStage, reason: stageReason, notes: stageNotes }));
+      // A resend of a change already saved (the first answer was lost): show what is recorded.
+      if (saved.repeated) { setStageMessage("This stage change was already recorded."); await loadData(); return; }
       setBatches((current) => current.map((batch) => batch.id === selectedBatch.id
         ? { ...batch, layerStage: saved.batch.layerStage, status: saved.batch.status }
         : batch));

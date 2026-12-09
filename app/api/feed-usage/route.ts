@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
@@ -34,7 +35,8 @@ export async function POST(request: Request) {
   if (penDenied) return penDenied;
   const date = parseCalendarDate(String(input.date || ""));
   if (!batchId || !date || !isCalendarDateNotFuture(date)) return NextResponse.json({ error: "Choose the flock and a date that is today or earlier." }, { status: 400 });
-  const id = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "use:" + input.submissionId : undefined;
+  const id = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "use:" + input.submissionId : undefined;
+  if (!id) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2: a retry key is required
   try {
     const result = await prisma.$transaction(async tx => {
       const batch = await tx.batch.findFirst({ where: { id: batchId, farmId }, select: { id: true, name: true, startDate: true } });

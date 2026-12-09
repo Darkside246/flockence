@@ -1,4 +1,5 @@
 "use client";
+import { postEvent } from "@/lib/submission-key";
 import { formatDateTime } from "@/lib/ds-format.mjs";
 import { tabListKeys } from "@/lib/tab-keys.mjs";
 
@@ -27,7 +28,8 @@ const DISCREPANCY = [["DIED_IN_TRANSIT", "Died on the way"], ["REJECTED_RETURNED
 const STATE_LABEL: Record<string, string> = { IN_TRANSIT: "In transit", RECEIVED: "Received", PARTIAL: "Partly received", REJECTED: "Refused", CANCELLED: "Cancelled", EXTERNAL: "Outside Flockence", PENDING: "In transit" };
 
 async function send<T = Record<string, unknown>>(url: string, method: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, { method, cache: "no-store", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  // Saves that record an event carry a retry key (inventory fix 2); a reversal (PATCH) is not a new event.
+  const r = method === "POST" && body ? await postEvent(url, body as object, { cache: "no-store" }) : await fetch(url, { method, cache: "no-store", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d as { error?: string }).error || "That did not save.");
   return d as T;
