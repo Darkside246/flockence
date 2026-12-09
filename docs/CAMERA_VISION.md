@@ -531,7 +531,8 @@ No graphics card is needed. `ops/systemd/enable-detector.sh` sets it up on the V
    - installs `flockence-detector.service` on 127.0.0.1:8090, at lower priority than the site, with at most 1.5 CPUs
      and a 2.2 GB memory ceiling;
    - loads the four models once and times a three-picture check, birds only and with all four models (the app waits
-     12 s);
+     12 s for birds only, 6 s more on heat checks and 10 s more on egg cameras). Measured on the VPS, 9 Dec 2026:
+     3.8 s birds only, 13 s with all four; the counter used 1651 MB with about 2 GB of the server still free;
    - adds `VISION_DETECTOR`, `DETECTOR_URL` and `DETECTOR_TOKEN` to the app's `.env`, backing it up first, and
      restarts the site only if that changed.
 4. Switch the counter on for the farm on Farm Vision. Then `rm -r ~/models` (the script keeps its own copy).
