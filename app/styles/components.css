@@ -781,7 +781,6 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .climate-chip { min-height: 40px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
 .climate-chip.on { border-color: var(--ds-accent); background: color-mix(in srgb, var(--ds-accent) 14%, var(--ds-surface)); font-weight: 600; }
 .climate-hint { margin: 8px 0; }
-.climate-table-wrap { overflow-x: auto; }
 .climate-table td { white-space: nowrap; }
 .climate-diff { margin-left: 6px; font-size: 12px; font-weight: 600; }
 .climate-diff.up { color: var(--ds-danger, #b42318); }

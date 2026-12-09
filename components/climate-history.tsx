@@ -55,12 +55,12 @@ export function ClimateHistory() {
         </div>
       </div>
       <p className="muted climate-hint">{info.hint}</p>
-      <div className="climate-table-wrap"><table className="data-table climate-table">
-        <thead><tr><th scope="col">Month</th>{years.map((y) => <th key={y} scope="col">{y}</th>)}</tr></thead>
+      <div className="ds-table-wrap"><table className="ds-table climate-table">
+        <thead><tr><th scope="col">Month</th>{years.map((y) => <th key={y} scope="col" className="num">{y}</th>)}</tr></thead>
         <tbody>{monthsShown.map((mo) => <tr key={mo}><th scope="row">{MONTH(mo)}</th>{years.map((y, i) => {
           const c = cell(y, mo), v = c?.[measure] ?? null, prev = i ? cell(years[i - 1], mo)?.[measure] ?? null : null;
           const diff = v != null && prev != null ? Math.round((v - prev) * 10) / 10 : null;
-          return <td key={y} title={c ? `${c.days} full days of readings` : undefined}>
+          return <td key={y} className="num" title={c ? `${c.days} full days of readings` : undefined}>
             {v == null ? <span className="muted">—</span> : <><strong>{v}{info.unit}</strong>{diff != null && diff !== 0 && <span className={"climate-diff" + (diff > 0 ? " up" : " down")}>{diff > 0 ? "+" : ""}{diff}</span>}</>}
             {c && c.days < 20 && v != null && <span className="muted climate-few"> ({c.days} days)</span>}
           </td>;
