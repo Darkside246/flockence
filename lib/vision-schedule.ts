@@ -1,3 +1,4 @@
+import { recordEggs } from "@/lib/egg-watch";
 import { unlink } from "node:fs/promises";
 import { heatFocus, heatIntervalMinutes, heatStatus } from "@/lib/heat-watch-rules.mjs";
 import { heatLevelNow } from "@/lib/heat-forecast";
@@ -160,7 +161,7 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
         const result = await runVisionInspection({
           category: entry.category as never, batchId: null, notes: "", camera,
           video: entry.mode === "video" && visionLiveEnabled(), automatic: true,
-          ...(focus ? { focus } : {}), heat: heat.active,
+          ...(focus ? { focus } : {}), heat: heat.active, eggs: entry.eggs === true,
         }).catch(() => ({ ok: false as const, status: 500, error: "The inspection failed unexpectedly." }));
         const line = recordAttempt(state.cameras[entry.name], new Date(), result.ok
           ? { ok: true, summary: result.analysis.summary, observationId: result.observation.id, severity: result.observation.severity }
@@ -168,6 +169,12 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
         if (result.ok) {
           line.birdsVisible = result.analysis.birdCount?.visible ?? null;
           if (result.panting) (line as typeof line & { panting?: unknown }).panting = result.panting;
+          // Egg watch: eggs in view, and a message when they have waited two checks (lib/egg-watch-rules.mjs).
+          if (entry.eggs && result.eggs != null) {
+            (line as typeof line & { eggs?: number }).eggs = result.eggs;
+            if (result.cracked) (line as typeof line & { cracked?: number }).cracked = result.cracked;
+            await recordEggs(camera.name, result.pen?.name ?? null, result.eggs, result.capturedAt, schedule.eggWatch, result.cracked ?? null);
+          }
           line.questions = [
             ...(result.analysis.stillBirds ?? []).map((b) => `Possible dead or down bird ${b.where}. Please check it.`),
             ...(result.analysis.questions ?? []),

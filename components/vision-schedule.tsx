@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth-gate";
 
 type Camera = { name: string; source: "blink" | "rtsp" | "wyze"; liveSampling?: boolean; pen?: { id: string; name: string } | null };
-type CameraPlan = { everyHours: number; mode: "video" | "still"; category: string };
+type CameraPlan = { everyHours: number; mode: "video" | "still"; category: string; eggs?: boolean };
+type EggWatch = { minEggs: number; remindHours: number };
+const EGG_DEFAULT: EggWatch = { minEggs: 6, remindHours: 2 };
 type HeatWatch = { enabled: boolean; hotStart: string; hotEnd: string; triggerC: number | null; source: "HOUSE" | "OUTSIDE" | "EITHER"; useForecast?: boolean; everyMinutes: number; extraPerDay: number };
-type Schedule = { enabled: boolean; cameras: Record<string, CameraPlan>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: HeatWatch };
+type Schedule = { enabled: boolean; cameras: Record<string, CameraPlan>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: HeatWatch; eggWatch?: EggWatch };
 const HEAT_DEFAULT: HeatWatch = { enabled: false, hotStart: "09:00", hotEnd: "16:00", triggerC: 30, source: "EITHER", useForecast: true, everyMinutes: 20, extraPerDay: 24 };
 type CameraState = {
   lastRunAt?: string; lastResult?: "ok" | "failed"; lastMessage?: string; failures?: number; needsAttention?: boolean;
-  birdsVisible?: number | null; questions?: string[]; lastSeverity?: string | null;
+  birdsVisible?: number | null; questions?: string[]; lastSeverity?: string | null; eggs?: number; cracked?: number;
   oriya?: { sent: boolean; reason?: string; alerts?: number; birdsVisible?: number | null; whatsapp?: boolean } | null;
 };
 type Limits = { automatic: boolean; maxCameras: number; minIntervalHours: number; dailyCap: number; manualPerMonth: number; monthlyBudgetUsd: number };
@@ -114,10 +116,11 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
           {camera.liveSampling && <select aria-label={`Type for ${camera.name}`} value={plan.mode} onChange={e => setCamera(camera, { ...plan, mode: e.target.value as "video" | "still" })}>
             <option value="video">Short live video (best)</option><option value="still">Single picture (less battery)</option>
           </select>}
+          <label className="check-line vision-egg-toggle"><input type="checkbox" checked={plan.eggs === true} onChange={e => setCamera(camera, { ...plan, eggs: e.target.checked })} /> Watch for eggs</label>
         </span>}
         {st?.lastRunAt && <span className={"vision-auto-status" + (st.needsAttention ? " is-warn" : "")}>
           {st.needsAttention ? `Needs attention: ${st.lastMessage}` : st.lastResult === "ok"
-            ? `Last check ${when(st.lastRunAt)}: ${st.lastMessage || "done"}${(st.birdsVisible ?? st.oriya?.birdsVisible) != null ? ` · about ${st.birdsVisible ?? st.oriya?.birdsVisible} birds in view` : ""}${st.oriya?.sent ? ` · sent to Oriya${st.oriya.whatsapp ? " (WhatsApp sent)" : ""}` : ""}`
+            ? `Last check ${when(st.lastRunAt)}: ${st.lastMessage || "done"}${(st.birdsVisible ?? st.oriya?.birdsVisible) != null ? ` · about ${st.birdsVisible ?? st.oriya?.birdsVisible} birds in view` : ""}${st.oriya?.sent ? ` · sent to Oriya${st.oriya.whatsapp ? " (WhatsApp sent)" : ""}` : ""}${plan?.eggs && st.eggs != null ? ` · ${st.eggs} egg${st.eggs === 1 ? "" : "s"} in view${st.cracked ? ` (${st.cracked} may be cracked)` : ""}` : ""}`
             : `Last try ${when(st.lastRunAt)} failed: ${st.lastMessage}`}
           {st.questions?.length ? <em> Question: {st.questions[0]}</em> : null}
         </span>}
@@ -129,6 +132,8 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
     {draft.recordings && data.recordings?.missing && Object.entries(data.recordings.missing).some(([, parts]) => parts.length > 0) && <p className="muted">
       No recording in the last 24 hours for: {Object.entries(data.recordings.missing).filter(([, parts]) => parts.length).map(([cam, parts]) => `${cam} (${parts.join(", ")})`).join("; ")}. Those parts of the day could not be checked.
     </p>}
+
+    {Object.values(draft.cameras).some(c => c.eggs) && <EggWatchSettings egg={draft.eggWatch ?? EGG_DEFAULT} onChange={(eggWatch) => setDraft({ ...draft, eggWatch })} />}
 
     <HeatWatchSettings heat={draft.heat ?? HEAT_DEFAULT} cameras={Object.keys(draft.cameras).length} hotHours={data?.heatHours ?? null} onChange={(heat) => setDraft({ ...draft, heat })} />
 
@@ -156,6 +161,26 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
  * temperature, the scheduled cameras are checked more often and each check looks for heat stress. A hot spell also
  * overrides quiet hours. Extra checks have their own daily allowance, within the plan.
  */
+/** Egg watch: shown once a camera has "Watch for eggs" on. Two numbers, as buttons. */
+function EggWatchSettings({ egg, onChange }: { egg: EggWatch; onChange: (e: EggWatch) => void }) {
+  return <fieldset className="vision-heat vision-eggs">
+    <legend><strong>Egg watch</strong></legend>
+    <p className="muted">Cameras with &quot;Watch for eggs&quot; count the eggs they can see at each check. You get a message when eggs are seen in two checks in a row, one reminder if they are still there later, and nothing more until they are picked up. Eggs inside covered nest boxes cannot be seen. Needs the bird counter with the egg model.</p>
+    <div className="heat-every" role="radiogroup" aria-label="Eggs before a message">
+      <span>Message at</span>
+      <div className="heat-every-chips">
+        {[1, 3, 6, 10, 15, 20].map((n) => <button key={n} type="button" role="radio" aria-checked={egg.minEggs === n} className={`heat-chip${egg.minEggs === n ? " on" : ""}`} onClick={() => onChange({ ...egg, minEggs: n })}>{n} egg{n === 1 ? "" : "s"}</button>)}
+      </div>
+    </div>
+    <div className="heat-every" role="radiogroup" aria-label="Remind after">
+      <span>Remind after</span>
+      <div className="heat-every-chips">
+        {[1, 2, 3, 4, 6, 8].map((h) => <button key={h} type="button" role="radio" aria-checked={egg.remindHours === h} className={`heat-chip${egg.remindHours === h ? " on" : ""}`} onClick={() => onChange({ ...egg, remindHours: h })}>{h} h</button>)}
+      </div>
+    </div>
+  </fieldset>;
+}
+
 function HeatWatchSettings({ heat, cameras, hotHours, onChange }: { heat: HeatWatch; cameras: number; hotHours: HotHours | null; onChange: (h: HeatWatch) => void }) {
   const set = (patch: Partial<HeatWatch>) => onChange({ ...heat, ...patch });
   const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));

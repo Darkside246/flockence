@@ -76,3 +76,27 @@ export async function alertOnFindings(findings: RecordedFinding[], now = new Dat
   await writeJson(prisma, LOG_KEY, [entry, ...log].slice(0, LOG_SIZE)).catch(() => undefined);
   return entry;
 }
+
+/** Add one entry to the alert log shown in Farm Vision (also used by the egg watch). */
+export async function logAlert(entry: AlertLogEntry) {
+  const log = await recentAlerts();
+  await writeJson(prisma, LOG_KEY, [entry, ...log].slice(0, LOG_SIZE));
+}
+
+/** Email owners and managers who ticked "Farm alerts". Returns how many were sent. */
+export async function emailFarmAlert(subject: string, text: string, key: string, send = sendVisionAlertEmail) {
+  const farmId = currentFarmId();
+  const people = await prisma.user.findMany({ where: { farmId, role: { in: ["OWNER", "MANAGER"] } }, select: { id: true, email: true } });
+  let link = "/vision";
+  try { link = new URL("/vision", process.env.APP_URL ?? "").href; } catch { /* relative if APP_URL is unset */ }
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+  const message = { subject, text: `${text}
+
+${link}`, html: `<p>${esc(text)}</p><p><a href="${esc(link)}">Open Farm Vision</a></p>` };
+  let sent = 0;
+  for (const p of people) {
+    if (p.email.endsWith(".invalid") || !(await accountPreferences(farmId, p.id)).farmAlertEmail) continue;
+    if (await send(p.email, message, `${key}-${p.id}`.slice(0, 256), farmId).catch(() => false)) sent += 1;
+  }
+  return sent;
+}
