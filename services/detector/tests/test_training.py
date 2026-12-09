@@ -8,6 +8,10 @@ SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "train-bird-detector.
 spec = importlib.util.spec_from_file_location("train_bird_detector", SCRIPT)
 train = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(train)
+DROP = Path(__file__).resolve().parents[3] / "scripts" / "train-droppings-classifier.py"
+dspec = importlib.util.spec_from_file_location("train_droppings", DROP)
+droppings = importlib.util.module_from_spec(dspec)
+dspec.loader.exec_module(droppings)
 
 
 class TrainingTests(unittest.TestCase):
@@ -108,6 +112,21 @@ class TrainingTests(unittest.TestCase):
         self.assertIsNone(train.count_errors([]))
         self.assertEqual(train.count_errors([(95, 100), (110, 100), (0, 0)]),
                          {"pictures": 3, "meanMiss": 5.0, "meanMissPercent": 7.5, "within10Percent": 100, "bias": 1.7})
+
+
+class DroppingsTests(unittest.TestCase):
+    def test_split_is_per_class_fixed_and_never_overlaps(self):
+        files = {c: [f"{c}/{i}.jpg" for i in range(50)] for c in droppings.CLASSES}
+        a, b = droppings.split(files), droppings.split(files)
+        self.assertEqual(a, b)
+        self.assertEqual([len(a[k]) for k in ("train", "valid", "test")], [160, 20, 20])
+        seen = [p for k in a for p, _ in a[k]]
+        self.assertEqual(len(seen), len(set(seen)))
+
+    def test_summary_counts_abnormal_called_normal(self):
+        s = droppings.summary([("healthy", "healthy"), ("cocci", "healthy"), ("salmo", "ncd"), ("healthy", "salmo")])
+        self.assertEqual((s["abnormalCalledNormal"], s["abnormal"], s["normalCalledAbnormal"], s["normal"]), (1, 2, 1, 2))
+        self.assertEqual(s["accuracy"], 0.25)
 
 
 if __name__ == "__main__":

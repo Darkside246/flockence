@@ -190,3 +190,22 @@ There is no ready-made chicken counter that Flockence may simply download and se
 - The PIO test has not been run on the VPS yet. A local dry run stopped because the PC's disk was full, so it was not verified end to end; the file pairing and counting are unit-tested on PIO's real layout.
 - The licences above are as listed on their pages and are not legal advice.
 - The new checklist, earlier-picture comparison and still-bird flag have not yet been measured on real farm pictures.
+
+## Cut-offs measured on held-back pictures (9 December 2026)
+
+| Model | Best cut-off | Miss at best | At 0.25 |
+|---|---|---|---|
+| Birds (combined) | 0.40 | 5.5% PIO, 3.8% ChickenVerse | 10.9%, 7.3% (double guesses) |
+| Panting (open beaks) | 0.40 | 3.1%, 95% of pictures exactly right | 4.0% |
+| Eggs | 0.35 to 0.40 | 1.4%, 95% exactly right | 2.4% |
+
+All on public pictures. Check on the farm's own pictures before relying on any of them.
+
+## Droppings check (script ready, not trained yet)
+
+`scripts/train-droppings-classifier.py` trains a picture classifier (MobileNetV3-Large, torchvision, BSD) on the AI4D
+droppings photos (CC BY 4.0, credit Machuve et al.): four classes (healthy, coccidiosis, Newcastle, salmonella),
+split the same way every run, with the smaller classes weighted up. Its report counts above all how many abnormal
+pictures it called normal. In Flockence it would only ever say "looks normal" or "looks abnormal, show your vet",
+never name a disease. Photos from one farm visit can look alike, so held-back scores may read higher than real use;
+it needs the farm's own droppings photos to confirm before use.
