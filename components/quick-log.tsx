@@ -23,13 +23,29 @@ type RecognitionCtor = new () => Recognition;
 export const TITLES: Record<Entry["type"], string> = { MORTALITY: "Bird losses", EGGS: "Egg collection", FEED: "Feed put out", WEIGHT: "Weight sample", EXPENSE: "Expense" };
 export const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 export const num = (v: unknown) => (v === "" || v == null ? null : Number(v));
-export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random());
+export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : (String(Date.now()) + Math.random()).replace(".", ""));
+
+/** The day's collection already recorded for a flock, as the egg route returns it when a save would overwrite it. */
+export type EggDay = { totalEggs: number; saleableEggs: number; grades: Array<{ grade: string; quantity: number }> };
+class SaveError extends Error {
+  readonly code?: string;
+  readonly existing?: EggDay;
+  constructor(message: string, code?: string, existing?: EggDay) { super(message); this.code = code; this.existing = existing; }
+}
 
 async function post(url: string, body: object) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof d?.error === "string" ? d.error : "Flockence could not save this record.");
+  if (!r.ok) throw new SaveError(typeof d?.error === "string" ? d.error : "Flockence could not save this record.", typeof d?.code === "string" ? d.code : undefined, d?.existing);
   return d;
+}
+
+/**
+ * After a failed save: when the flock already has eggs recorded for that day, the card keeps them so it can offer
+ * "add these eggs to the day" (or editing on the egg page). Never overwritten silently.
+ */
+export function entryAfterError(e: Entry, err: unknown): Entry {
+  return err instanceof SaveError && err.code === "EGG_COLLECTION_EXISTS" && err.existing && e.type === "EGGS" ? { ...e, eggDay: err.existing } : e;
 }
 
 /** Saves one checked proposal through the authoritative route for that record. */
@@ -56,6 +72,8 @@ export async function saveEntry(e: Entry, submissionId: string) {
         batchId: e.flockId, date: e.date, liveHens: d.live, totalEggs: num(e.totalEggs), saleableEggs: saleable,
         dirtyEggs: num(e.dirtyEggs) ?? 0, crackedEggs: num(e.crackedEggs) ?? 0, floorEggs: num(e.floorEggs) ?? 0, rejectedEggs: num(e.rejectedEggs) ?? 0, brokenEggs: num(e.brokenEggs) ?? 0,
         householdEggs: 0, hatchingEggs: 0, averageEggWeightG: null, notes, grades: [{ grade: "UNGRADED", quantity: saleable }],
+        // Only when the person chose to add these eggs to a day already recorded; the retry key stops a double add.
+        ...(e.eggMode === "ADD" ? { mode: "ADD", submissionId } : {}),
       });
     }
   }
@@ -104,6 +122,18 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
         <NumberField label="Cracked" value={e.crackedEggs} onChange={set("crackedEggs")} />
         <NumberField label="Dirty" value={e.dirtyEggs} onChange={set("dirtyEggs")} />
         <NumberField label="Floor" value={e.floorEggs} onChange={set("floorEggs")} />
+        {(() => {
+          const day = e.eggDay as EggDay | undefined;
+          if (!day) return null;
+          const adding = e.eggMode === "ADD";
+          return <div className="quicklog-eggday" role="group" aria-label="Eggs already recorded for this day">
+            <p><strong>{day.totalEggs.toLocaleString()} eggs are already recorded for this flock that day.</strong> {adding ? `Saving adds these ${Number(num(e.totalEggs) ?? 0).toLocaleString()} eggs: day total ${(day.totalEggs + Number(num(e.totalEggs) ?? 0)).toLocaleString()}. Sizes already recorded are kept.` : "Add these eggs to the day, or correct the day's figures on the egg page."}</p>
+            <div className="ds-actions quicklog-eggday-actions">
+              <button type="button" className={"button" + (adding ? " button-primary" : "")} aria-pressed={adding} onClick={() => onChange({ ...e, eggMode: "ADD" })}>Add these eggs to the day</button>
+              <a className="button" href="/layers#collection">Edit on the egg page</a>
+            </div>
+          </div>;
+        })()}
         <p className="quicklog-hint">Saleable eggs: {saleableFromProposal({ totalEggs: num(e.totalEggs), brokenEggs: num(e.brokenEggs) ?? 0, crackedEggs: num(e.crackedEggs) ?? 0, dirtyEggs: num(e.dirtyEggs) ?? 0, floorEggs: num(e.floorEggs) ?? 0, rejectedEggs: num(e.rejectedEggs) ?? 0 }) ?? "check the numbers"}, saved as ungraded. Hens come from the flock record.</p>
       </>}
       {e.type === "FEED" && <>
@@ -124,7 +154,7 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
     {extra}
     {card.state === "open" && missing.length > 0 && <p className="quicklog-missing">Still needed: {missing.join(", ")}.</p>}
     {blocked && <p className="quicklog-missing">Expenses are recorded by the owner or a supervisor.</p>}
-    {card.error && <p className="quicklog-error" role="alert">{card.error}</p>}
+    {card.error && !(e.eggDay && e.eggMode === "ADD") && <p className="quicklog-error" role="alert">{card.error}</p>}
     {card.state === "saved" && <p className="quicklog-saved" role="status">Saved.</p>}
     {card.state === "skipped" && <p className="quicklog-hint">{e.source === "form" ? "Cancelled" : "Skipped"}. Nothing was saved.</p>}
     {(card.state === "open" || card.state === "saving") && <div className="ds-actions">
@@ -190,7 +220,7 @@ export function QuickLogPanel({ canExpense }: { canExpense: boolean }) {
   async function save(card: Card) {
     update(card.key, { state: "saving", error: "" });
     try { await saveEntry(card.entry, card.submissionId); update(card.key, { state: "saved" }); }
-    catch (err) { update(card.key, { state: "open", error: err instanceof Error ? err.message : "Could not save." }); }
+    catch (err) { update(card.key, { state: "open", entry: entryAfterError(card.entry, err), error: err instanceof Error ? err.message : "Could not save." }); }
   }
   function reset() { setText(""); setReply(null); setCards([]); setError(""); }
 
