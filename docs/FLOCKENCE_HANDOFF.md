@@ -105,12 +105,13 @@ All of this is on GitHub as **draft PRs, not merged and not deployed**. None of 
 - Wastage is set by the farmer and never assumed.
 - Downloads of the reference guides are approved.
 - The setup guide email stays on by default (9 December 2026).
+- Database fixes approved (9 December 2026). Fix 1 approach: an append-only revision table plus an explicit Add or Edit choice on a second save.
 
 ### Pending: to build, in order
 
 1. **Review the drafts:** #177 (WhatsApp capture contract), #178 (eggs: no silent overwrite), #180, #181 and #183.
 2. **Inventory fix 9, no schema change.** Done as draft [PR #187](https://github.com/Darkside246/flockence/pull/187) (branch `fix/assumed-openings`), awaiting review. Feed store and feeder stock should start from the latest stock count, or say "from an assumed empty start". Bird-days and hen-day % should leave out days with an unknown bird count instead of counting them as zero (`lib/feed-ledger.ts:16-25,98`, `lib/layer-planning.mjs:79`, `lib/farm-engine.mjs:174,505,535`).
-3. **Inventory fix 1:** keep earlier values when the daily check, weights and egg collections are saved again (eggs are in #178). Needs a SQL plan if a revision table is used.
+3. **Inventory fix 1:** done as draft [PR #188](https://github.com/Darkside246/flockence/pull/188), stacked on #178 (merge #178 first, then retarget #188 to `main`). It adds the append-only `RecordRevision` table, the additive SQL `ops/postgres/add-record-revisions.sql` (release step 14), and an Add or Edit choice on a second daily check or weighing. Tested on a throwaway PostgreSQL 18 database.
 4. **Inventory fix 2:** required retry keys on every route that creates an event, so WhatsApp resends cannot duplicate. SQL plan.
 5. **Inventory fix 3:** record who entered each record, and the channel (WEB, OFFLINE, OPERATOR_WHATSAPP, DEVICE…), on core observations. SQL plan.
 6. **Inventory fixes 4–8 and 10–12**, as listed in DATA_INVENTORY.md §7.
@@ -132,7 +133,7 @@ All of this is on GitHub as **draft PRs, not merged and not deployed**. None of 
 
 - Download the Cobb 500 broiler performance guide in a browser (the site refused automated fetches) so its values can be checked.
 - Send the CIMH permission email (rcc@cimh.edu.bb) about commercial use of the climate outlooks.
-- Approve the SQL plan for each schema change above before it is applied.
+- Database fixes approved by the owner on 9 December 2026. Each still ships with its reviewed SQL plan in its PR.
 - Find a source for water ratios by drinker type (Ross 2025 gives only 1.6–1.8 overall).
 
 ## Other open work and dependencies
