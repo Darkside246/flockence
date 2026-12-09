@@ -96,7 +96,7 @@ All of this is on GitHub as **draft PRs, not merged and not deployed**. None of 
 | --- | --- | --- |
 | [#180](https://github.com/Darkside246/flockence/pull/180) | `docs/data-foundation/DATA_INVENTORY.md`: read-only audit of 73 models, the routes that write them, calculations, overwrite and duplicate risks, missing values stored as 0, free text, source tracking, and **12 prioritised fixes** (§7). | Documentation only. |
 | [#181](https://github.com/Darkside246/flockence/pull/181) | `docs/projection-engine/DESIGN.md`: reference library, flock and house profile, feed, water and growth models, projection records that are never overwritten, the three levels, validation and build order (§9). The owner decisions are recorded in §10. `REFERENCE_VALUES.md` gains the checked Ross 308 and Ross 308 AP 2022 day-42 values and the Ross 2025 handbook water and weighing figures. | Documentation only. |
-| [#183](https://github.com/Darkside246/flockence/pull/183) | Farmer setup guide. Each step says why and how, and is ticked against the farm's records. The email goes once per farm to owners at signup or on the first Oriya fetch (never to `@oriya.invalid`). WhatsApp goes through Oriya's signed pull, `POST /api/integrations/oriya/setup-guide` (`flockence.setup-guide.v1`). It also adds `GET`/`POST /api/setup-guide`. | `npm test` 676 passed; `tsc --noEmit` clean. |
+| [#183](https://github.com/Darkside246/flockence/pull/183) | Farmer setup guide. Each step says why and how, and is ticked against the farm's records. The email goes once per farm to owners at signup or on the first Oriya fetch (never to `@oriya.invalid`). WhatsApp goes through Oriya's signed pull, `POST /api/integrations/oriya/setup-guide` (`flockence.setup-guide.v1`). It also adds `GET`/`POST /api/setup-guide`, and the **Guide & help** page (`/guide`): the checklist plus searchable "How do I…" help. | `npm test` 679 passed; `tsc --noEmit` clean. |
 
 **Owner decisions, December 8, 2026** (recorded in DESIGN.md §10):
 - Breed is usually unknown. Keep it optional ("Not known"), and use the span of the held curves when it is missing.
@@ -104,11 +104,12 @@ All of this is on GitHub as **draft PRs, not merged and not deployed**. None of 
 - Ranges are 80 %.
 - Wastage is set by the farmer and never assumed.
 - Downloads of the reference guides are approved.
+- The setup guide email stays on by default (9 December 2026).
 
 ### Pending: to build, in order
 
 1. **Review the drafts:** #177 (WhatsApp capture contract), #178 (eggs: no silent overwrite), #180, #181 and #183.
-2. **Inventory fix 9, no schema change.** Card proposed, not started. Feed store and feeder stock should start from the latest stock count, or say "from an assumed empty start". Bird-days and hen-day % should leave out days with an unknown bird count instead of counting them as zero (`lib/feed-ledger.ts:16-25,98`, `lib/layer-planning.mjs:79`, `lib/farm-engine.mjs:174,505,535`).
+2. **Inventory fix 9, no schema change.** Started 9 December 2026 in its own session (branch and PR to follow). Feed store and feeder stock should start from the latest stock count, or say "from an assumed empty start". Bird-days and hen-day % should leave out days with an unknown bird count instead of counting them as zero (`lib/feed-ledger.ts:16-25,98`, `lib/layer-planning.mjs:79`, `lib/farm-engine.mjs:174,505,535`).
 3. **Inventory fix 1:** keep earlier values when the daily check, weights and egg collections are saved again (eggs are in #178). Needs a SQL plan if a revision table is used.
 4. **Inventory fix 2:** required retry keys on every route that creates an event, so WhatsApp resends cannot duplicate. SQL plan.
 5. **Inventory fix 3:** record who entered each record, and the channel (WEB, OFFLINE, OPERATOR_WHATSAPP, DEVICE…), on core observations. SQL plan.
@@ -124,13 +125,12 @@ All of this is on GitHub as **draft PRs, not merged and not deployed**. None of 
    8. risk, litter and processing models.
 8. **Setup guide follow-ups:**
    - Oriya sends the guide when a farm is linked and on the "guide" command. This work is in the Oriya repository, outside these instructions.
-   - A setup guide page in the app (`GET /api/setup-guide` is ready).
+   - Done in #183: the Guide & help page. Still to do: add help topics as new screens arrive, and show a link to the guide on the dashboard until set-up is complete.
 
 ### Pending: owner actions
 
 - Download the Cobb 500 broiler performance guide in a browser (the site refused automated fetches) so its values can be checked.
 - Send the CIMH permission email (rcc@cimh.edu.bb) about commercial use of the climate outlooks.
-- Decide whether the setup guide email stays on by default. Set `FLOCKENCE_SETUP_GUIDE_EMAIL=off` before deploying #183 to turn it off.
 - Approve the SQL plan for each schema change above before it is applied.
 - Find a source for water ratios by drinker type (Ross 2025 gives only 1.6–1.8 overall).
 
