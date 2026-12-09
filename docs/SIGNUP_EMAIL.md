@@ -18,8 +18,8 @@ When an owner account is created (password signup or verified Free signup), or t
 guide over the farm link, Flockence emails the farm's owners a guide to getting the most out of the software: each set-up
 and daily-recording step, why it matters, how to do it, and a link into the farm's Flockence. It is sent once per farm
 (the `setup_guide.emailed_at` setting records it) and never to `@oriya.invalid` placeholder addresses. Its wording is
-editable in Settings > Email as "Setup guide". Set `FLOCKENCE_SETUP_GUIDE_EMAIL="off"` to stop the automatic email.
-A signed-in user can also read the guide with `GET /api/setup-guide` and email it to themselves with `POST /api/setup-guide`.
+editable in Settings > Email as "Setup guide". It is on by default (owner decision, 9 December 2026); set `FLOCKENCE_SETUP_GUIDE_EMAIL="off"` to stop it.
+Farmers can open the same guide at any time on the **Guide & help** page (`/guide`, in Settings & administration), with plain "How do I…" help (`lib/help-topics.mjs`) and an "Email me this guide" button (`POST /api/setup-guide`).
 
 ## Account form protection
 

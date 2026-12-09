@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+
 import { buildSetupGuide, LEARNING_NOTE, SETUP_STEPS, setupGuideEmail, setupGuideWhatsAppText } from "../lib/setup-guide-rules.mjs";
 
 test("an empty farm has every required step to do and the first three as next", () => {
@@ -49,4 +49,32 @@ test("the guide never says waste is assumed and keeps breed optional", () => {
   const all = SETUP_STEPS.map((s) => [s.why, ...s.how].join(" ")).join(" ");
   assert.match(all, /never assume/i);
   assert.match(all, /not known/i);
+});
+
+test("hidden steps are neither shown nor counted", () => {
+  const all = buildSetupGuide({});
+  const g = buildSetupGuide({}, { hidden: ["STOCK_COUNT"] });
+  assert.ok(!g.steps.some((s) => s.id === "STOCK_COUNT"));
+  assert.equal(g.total, all.total - 1);
+});
+
+test("the WhatsApp text and the email point to Guide & help", () => {
+  const g = buildSetupGuide({});
+  assert.match(setupGuideWhatsAppText(g, "F", "https://flockence.com"), /https:\/\/flockence\.com\/guide/);
+  const m = setupGuideEmail(g, "F", "https://flockence.com");
+  assert.ok(m.text.includes("https://flockence.com/guide") && m.html.includes('href="https://flockence.com/guide"'));
+});
+
+test("every guide step and help topic links to a page that exists", async () => {
+  const { existsSync } = await import("node:fs");
+  const { HELP_GROUPS, HELP_TOPICS } = await import("../lib/help-topics.mjs");
+  const page = (where) => new URL(`../app${where.split("#")[0]}/page.tsx`, import.meta.url);
+  for (const s of SETUP_STEPS) assert.ok(existsSync(page(s.where)), "no page for " + s.where);
+  assert.equal(new Set(HELP_TOPICS.map((t) => t.id)).size, HELP_TOPICS.length);
+  for (const t of HELP_TOPICS) {
+    assert.ok(existsSync(page(t.where)), "no page for " + t.where);
+    assert.ok(HELP_GROUPS.includes(t.group), t.id);
+    assert.ok(t.steps.length > 0 && t.q.endsWith("?"), t.id);
+  }
+  assert.ok(HELP_GROUPS.every((g) => HELP_TOPICS.some((t) => t.group === g)), "an empty help group");
 });

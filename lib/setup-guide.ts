@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/farm-scope";
+import { agridataEnabled } from "@/lib/agridata";
 import { buildSetupGuide, setupGuideEmail, type SetupGuide, type SetupState } from "@/lib/setup-guide-rules.mjs";
 
 /**
@@ -65,7 +66,9 @@ export async function farmSetupGuide(now = new Date()): Promise<{ guide: SetupGu
     loadSetupState(now),
     prisma.farm.findUnique({ where: { id: currentFarmId() }, select: { name: true } }),
   ]);
-  return { guide: buildSetupGuide(state), farmName: farm?.name ?? "your farm" };
+  // Feed counts live on Movements, which needs the server's AgriData switch; without it the step cannot be done.
+  const hidden = agridataEnabled() ? [] : (["STOCK_COUNT"] as const);
+  return { guide: buildSetupGuide(state, { hidden }), farmName: farm?.name ?? "your farm" };
 }
 
 /** The farm's public address for links in the guide, or null when APP_URL is not a plain https address. */

@@ -7,6 +7,6 @@ export interface SetupStep { id: SetupStepId; title: string; why: string; how: s
 export interface SetupGuide { version: string; steps: SetupStep[]; doneCount: number; total: number; next: SetupStepId[] }
 export const SETUP_STEPS: readonly SetupStepDefinition[];
 export const LEARNING_NOTE: string;
-export function buildSetupGuide(state?: SetupState): SetupGuide;
+export function buildSetupGuide(state?: SetupState, options?: { hidden?: readonly SetupStepId[] }): SetupGuide;
 export function setupGuideWhatsAppText(guide: SetupGuide, farmName: string, appUrl?: string | null): string;
 export function setupGuideEmail(guide: SetupGuide, farmName: string, appUrl?: string | null): { subject: string; text: string; html: string };
