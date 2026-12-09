@@ -194,3 +194,22 @@ test("a pen under a hot roof: learned separately for sunny and cloudy hours, use
   assert.equal(cloudy.offsetSky, "CLOUDY");
   assert.ok(sunny.index > cloudy.index);
 });
+
+test("a pen thermometer in direct sun is shown but not trusted (owner's sensors 2 and 3, 21 July: 44 °C beside 33 °C)", () => {
+  const forecast = [{ time: "2026-07-21 10:00", tempC: 30, humidityPercent: 70, cloudPercent: 20, uv: 9 }];
+  const pairs = [];
+  for (let d = 0; d < 6; d++) for (const hour of [9, 10, 11]) pairs.push({ hour, dC: 3, dRh: -5, sky: "SUNNY" });
+  const offset = learnPenOffset(pairs);
+  const sunny = penHours({ forecast, offset, fromHour: "2026-07-21 10", sensorNow: { c: 44.3, rh: 36 } })[0];
+  assert.equal(sunny.basis, "LEARNED");
+  assert.equal(sunny.houseC, 33);
+  assert.deepEqual(sunny.sensorSuspect, { c: 44.3, expectedC: 33 });
+  // A believable reading is still used as measured, even when it is hotter than the learned value.
+  const real = penHours({ forecast, offset, fromHour: "2026-07-21 10", sensorNow: { c: 35.5, rh: 62 } })[0];
+  assert.equal(real.basis, "SENSOR");
+  assert.equal(real.houseC, 35.5);
+  assert.equal(real.sensorSuspect, null);
+  // With nothing learned yet there is no yardstick, so the reading is used.
+  const fresh = penHours({ forecast, offset: null, fromHour: "2026-07-21 10", sensorNow: { c: 44.3, rh: 36 } })[0];
+  assert.equal(fresh.basis, "SENSOR");
+});

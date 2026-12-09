@@ -784,6 +784,7 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .heat-pen p { margin: 0; }
 .heat-windows, .heat-nights { display: grid; gap: 4px; font-size: var(--text-sm); }
 .heat-notes, .heat-basis, .heat-now { font-size: var(--text-sm); }
+.heat-suspect { font-size: var(--text-sm); color: var(--ds-warning); background: var(--ds-warning-soft); border-left: 3px solid var(--ds-warning); padding: 6px 10px; border-radius: 6px; }
 .heat-basis { margin-top: auto !important; }
 .ds-chip.heat-emergency { background: var(--ds-danger); color: #fff; }
 .heat-strip-wrap { overflow-x: auto; padding-bottom: 2px; }

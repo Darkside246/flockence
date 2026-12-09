@@ -64,6 +64,36 @@ index in still air:
 
 **Confirmed by the owner (8 December 2026):** on those six days the birds were seen panting and some were lost. So the danger level matched what happened in that pen. This is one pen and one month. The "forecast against what happened" check below keeps testing it.
 
+### Four months and three thermometers (checked 9 December 2026)
+
+The owner's exports, one reading a minute: sensor 1 from 11 July to 1 November 2026, sensors 2 and 3 from 11 July
+to 11 August. Hourly averages were run through the same index. The raw files stay with the owner, not in the
+repository.
+
+- **The message rule is balanced on this pen.** "At least one danger hour" caught all 6 confirmed September days
+  and flagged no other September day. Looser rules raise false alarms: "index above 36.5" added 2 days, and
+  "8 or more alert hours" added 13. Over the four months, danger was reached on 8 days.
+- **Daily shape.** The pen is coolest at 06:00 (28.3 °C on average) and hottest at 12:00–13:00 (32.7 °C). Alert
+  hours start about 09:00 and end about 16:00, warming about 0.8 °C an hour after 07:00. Cooling has to be running
+  by 09:00 on hot days, not at noon.
+- **Nights give little relief, but rarely reach alert.** The night average stays near 29 °C with a dew point
+  near 24.5 °C. Only 4 nights in four months had 3 or more alert hours, so the hot-night message stays rare.
+- **Moisture builds up during the day.** Water in the air rises from about 22 g/m³ at night to 24–25 g/m³ at
+  midday, and rose from July to October as the rainy season came. Wetter air makes panting less effective, which
+  is why the index weighs humidity.
+- **A morning reading alone does not predict danger well enough.** A pen at 31 °C or more at 08:00 caught 7 of
+  8 danger days, but also 11 days that stayed safe. The weather forecast stays the basis for warnings.
+- **Pens differ by time of day.** Sensor 1's pen was 1.3–1.6 °C warmer than the other two at night and about the
+  same at 09:00–11:00. The forecast learns each pen's own difference.
+- **A thermometer in direct sun.** On 20–22 July, sensors 2 and 3 jumped by 3–4 °C in ten minutes, reaching 44 °C
+  between 09:30 and 11:50, while sensor 1 in the same house read 33 °C. That is sunlight on the sensor, not the
+  air the birds breathe. Since then, a live reading more than 4 °C above the pen's learned value for that hour is
+  shown, but the forecast does not use it, and the card asks for the thermometer to be hung in the shade at bird
+  height. Learned offsets are medians, so a few sunny mornings do not move them.
+- **Gaps.** All three sensors stopped together for 1¾ hours on 14 July (a hub or Wi-Fi drop). Sensor 1 was off
+  for 10½ hours on 6 October, and sensor 3 for 3 days from 23 July. The forecast uses a reading only if it is less
+  than 30 minutes old, so a gap falls back to the learned estimate.
+
 ## Known limits, and what to build next to keep it balanced
 
 - **Air speed.** Still air makes the index cautious. Fans that move air over the birds lower the real risk, but a
