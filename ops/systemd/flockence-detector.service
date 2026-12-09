@@ -1,0 +1,28 @@
+[Unit]
+Description=Flockence bird counter (detector: birds, panting, eggs, cracked eggs)
+After=network.target
+
+[Service]
+User=flockence
+Group=flockence
+# Installed by ops/systemd/enable-detector.sh. Code, models and Python live outside the release folders, so a release
+# switch does not stop it; run the script again after a release that changes services/detector.
+WorkingDirectory=/opt/flockence-detector/app
+EnvironmentFile=/etc/flockence/detector.env
+ExecStart=/opt/flockence-detector/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8090 --workers 1
+Restart=on-failure
+RestartSec=10
+# The web site comes first on this small server: the counter gets lower priority, at most 1.5 of the 2 CPUs and a
+# memory ceiling (it is restarted rather than slowing PostgreSQL and the site).
+Nice=10
+CPUQuota=150%
+MemoryHigh=1800M
+MemoryMax=2200M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

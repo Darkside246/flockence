@@ -517,6 +517,28 @@ uvicorn app:app --host 127.0.0.1 --port 8090
 The web app then needs `VISION_DETECTOR=on`, `DETECTOR_URL` (http on the same machine, https otherwise) and the same
 `DETECTOR_TOKEN`, and the farm's own detector switch on Farm Vision.
 
+### On the flockence.com VPS (owner, 9 Dec 2026)
+
+No graphics card is needed. `ops/systemd/enable-detector.sh` sets it up on the VPS's CPU:
+
+1. From the owner's computer, copy the four model folders (about 550 MB):
+   `scp -P 22022 -r D:\Flockence\modelsirds-mix-2026-12-09 D:\Flockence\models\panting-2026-12-09 D:\Flockence\models\eggs-2026-12-09 D:\Flockence\models\cracked-eggs-2026-12-09 flockadmin@flockence.com:models/`
+2. On the VPS as `flockadmin`, run the script from the live release, giving it that folder:
+   `sudo bash "$(systemctl show flockence.service -p WorkingDirectory --value)/ops/systemd/enable-detector.sh" /home/flockadmin/models`
+3. It stops without changing anything when fewer than 1500 MB of memory or 3000 MB of disk are free. Otherwise it:
+   - puts code, models and a CPU-only Python in `/opt/flockence-detector`;
+   - writes the token and model paths to `/etc/flockence/detector.env` (root and `flockence` only);
+   - installs `flockence-detector.service` on 127.0.0.1:8090, at lower priority than the site, with at most 1.5 CPUs
+     and a 2.2 GB memory ceiling;
+   - loads the four models once and times a three-picture check, birds only and with all four models (the app waits
+     12 s);
+   - adds `VISION_DETECTOR`, `DETECTOR_URL` and `DETECTOR_TOKEN` to the app's `.env`, backing it up first, and
+     restarts the site only if that changed.
+4. Switch the counter on for the farm on Farm Vision. Then `rm -r ~/models` (the script keeps its own copy).
+
+Run it again after a release that changes `services/detector`; it keeps the token and the models. Stop it with
+`sudo systemctl disable --now flockence-detector.service`.
+
 - **Bird cut-off 0.25** (`DETECTOR_MIN_SCORE`, owner, 9 Dec 2026): on two hand-checked pictures from the farm's own
   pen camera it found 67 of 69 and 53 of 63 visible birds (91%) with 3 false boxes, against 79% and 1 false box at
   0.40. The birds still missed are hidden behind feeders, posts and the fan. (On public held-out pictures 0.40 was
