@@ -126,3 +126,22 @@
 .vision-egg-toggle { white-space: nowrap; }
 .vision-eggs .heat-every > span { min-width: 104px; }
 .vision-eggs .heat-every + .heat-every { margin-top: 8px; }
+
+/* Heat watch in the app's own look (owner, 9 Dec 2026): a plain white card like the camera rows above it, the title
+   inside the card, and the theme's green for what is chosen (as the selected tab). Only the heat shading stays warm,
+   because it shows how hot each hour has been. */
+.vision-heat-watch { gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.vision-heat-watch > legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; }
+.vision-heat-watch > legend + * { clear: both; }
+.vision-heat-watch > legend .check-line { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: var(--text-md, 16px); }
+.vision-heat-watch .heat-hours-strip { gap: 4px; }
+.vision-heat-watch .heat-hour { min-height: 40px; border-radius: var(--radius-md); align-items: center; padding-bottom: 0; font-size: var(--text-xs, 12px);
+  background: color-mix(in srgb, var(--status-warning) calc(var(--heat-share) * 45%), var(--ds-surface)); }
+.vision-heat-watch .heat-hour:hover { border-color: var(--ds-border-strong, var(--ds-accent)); }
+.vision-heat-watch .heat-hour.on { border-color: var(--ds-accent); box-shadow: none; color: var(--ds-accent); font-weight: 700;
+  background: color-mix(in srgb, var(--status-warning) calc(var(--heat-share) * 45%), var(--ds-accent-soft)); }
+.vision-heat-watch .heat-hour.picking { outline: 2px solid var(--ds-accent); }
+.vision-heat-watch .heat-hour:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-accent)); }
+.vision-heat-watch .heat-chip { min-height: 40px; border-radius: var(--radius-lg); font-weight: 600; color: var(--ds-text, inherit); }
+.vision-heat-watch .heat-chip:hover { border-color: var(--ds-border-strong, var(--ds-accent)); }
+.vision-heat-watch .heat-chip.on { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-accent); }

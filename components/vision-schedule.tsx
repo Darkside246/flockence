@@ -200,7 +200,7 @@ function HeatWatchSettings({ heat, cameras, hotHours, onChange }: { heat: HeatWa
   };
   const share = (h: number) => hotHours?.shareByHour?.[h] ?? 0;
   const suggested = hotHours?.hotStart && hotHours.hotEnd && (hotHours.hotStart !== heat.hotStart || hotHours.hotEnd !== heat.hotEnd) ? hotHours : null;
-  return <fieldset className="vision-heat">
+  return <fieldset className="vision-heat vision-heat-watch">
     <legend><label className="check-line"><input type="checkbox" checked={heat.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> <strong>Heat watch</strong></label></legend>
     <p className="muted">Check the birds more often when it is hot, and look for heat stress: panting, wings held out, crowding at water and fans, birds lying flat.</p>
     {heat.enabled && <>
