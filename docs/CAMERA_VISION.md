@@ -406,6 +406,13 @@ Farm Vision check the scheduled cameras more often then, and makes each of those
 - **When it's active:**
   - **Hot hours:** a daily window in farm time, whatever the temperature. The default is 09:00 to 16:00: the owner's
     pen thermometers (July to October 2026) put alert-level hours at about 09:00 to 16:00, peaking at 12:00–13:00.
+    Each farm sets its own on a 24-hour strip (tap the first hot hour, then the last). The strip is shaded by how
+    often each hour reached heat alert in that farm's own pens over the last 30 days (`farmHotHours` in
+    `lib/heat-hours.ts`, cached per farm, never shared). After a week of readings it offers "Use my thermometers",
+    with the hours that got hot on at least 30% of days. The median across a farm's thermometers is used, so a brooder
+    thermometer (hot on purpose) does not make every hour look hot. On the owner's files this gave 09:00–17:00 for
+    September, 09:00–16:00 for October and 10:00–15:00 for another pen in July–August.
+  - **Check every:** six buttons (15, 20, 30, 60, 90 or 120 minutes).
   - **Temperature trigger:** whenever it reaches the set temperature, at any time of day. The temperature is the
     hottest house reading in the last 45 minutes (connected sensors), the outside temperature in the last 2 hours
     (weather at the farm's pinned location), or the hotter of the two.

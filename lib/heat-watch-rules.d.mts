@@ -8,3 +8,7 @@ export function heatStatus(heat: HeatWatch | null | undefined, clock: string, ho
 export function heatIntervalMinutes(heat: HeatWatch, minIntervalHours?: number): number;
 export function heatFocus(status: HeatStatus): string;
 export function heatChecksPerDay(heat: HeatWatch | null | undefined, cameras: number, minIntervalHours?: number): number;
+export const SUGGEST_MIN_DAYS: number;
+export const SUGGEST_HOT_SHARE: number;
+export type HotHoursSuggestion = { days: number; shareByHour: number[]; hotStart: string | null; hotEnd: string | null };
+export function suggestHotHours(readings: { sensor: string; hour: string; c: number; rh: number | null }[], options?: { minDays?: number; share?: number }): HotHoursSuggestion | null;

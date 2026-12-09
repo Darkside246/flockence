@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HEAT_DEFAULTS, heatChecksPerDay, heatFocus, heatIntervalMinutes, heatStatus, normaliseHeatWatch } from "../lib/heat-watch-rules.mjs";
+import { HEAT_DEFAULTS, heatChecksPerDay, heatFocus, heatIntervalMinutes, heatStatus, normaliseHeatWatch, suggestHotHours } from "../lib/heat-watch-rules.mjs";
 import { camerasToRun, normaliseSchedule } from "../lib/vision-schedule-rules.mjs";
 
 const watch = (over = {}) => ({ ...HEAT_DEFAULTS, enabled: true, ...over });
@@ -69,4 +69,24 @@ test("the settings screen can show how many extra checks the hot hours add", () 
   assert.equal(heatChecksPerDay(watch({ ...threeHours, everyMinutes: 30, extraPerDay: 12 }), 2), 12, "3 hours ÷ 30 min × 2 cameras = 12");
   assert.equal(heatChecksPerDay(watch({ ...threeHours, everyMinutes: 60, extraPerDay: 12 }), 2), 6);
   assert.equal(heatChecksPerDay(watch({ everyMinutes: 20, extraPerDay: 72 }), 1), 21, "the default 09:00-16:00 every 20 minutes is 21 checks for one camera");
+});
+
+test("each farm's own hot hours come from its thermometers; a brooder does not make every hour hot", () => {
+  const readings = [];
+  for (let d = 1; d <= 8; d++) {
+    const day = `2026-09-${String(d).padStart(2, "0")}`;
+    for (let h = 0; h < 24; h++) {
+      const hour = `${day} ${String(h).padStart(2, "0")}`;
+      const hot = h >= 10 && h < 15;
+      readings.push({ sensor: "pen A", hour, c: hot ? 33.5 : 28.5, rh: 70 });
+      readings.push({ sensor: "pen B", hour, c: hot ? 33.2 : 28.2, rh: 72 });
+      readings.push({ sensor: "brooder", hour, c: 35, rh: 60 });
+    }
+  }
+  const s = suggestHotHours(readings);
+  assert.equal(s.days, 8);
+  assert.equal(s.hotStart, "10:00");
+  assert.equal(s.hotEnd, "15:00");
+  assert.equal(s.shareByHour[3], 0, "the brooder alone does not count");
+  assert.equal(suggestHotHours(readings.filter((r) => r.hour < "2026-09-07")), null, "under a week: no suggestion");
 });
