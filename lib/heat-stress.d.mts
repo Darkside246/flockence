@@ -14,6 +14,7 @@ export const OPEN_SIDED_BROODING_ENDS_DAY: number;
 export const WATER_RISE_PER_C: number;
 export const WATER_BASE_C: number;
 export const OPEN_SIDED_MAX_LIVE_KG: number;
+export const HEAT_ACTIONS: ReadonlyArray<{ text: string; page: string }>;
 export function extraWaterPercent(tempC: number | null | undefined): number | null;
 export function usesHeatStressGuidance(input: { housingMode: string; ageDays: number | null | undefined }): boolean;
 export function heatStressGuidance(input?: {

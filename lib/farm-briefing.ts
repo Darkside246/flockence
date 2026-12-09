@@ -6,6 +6,7 @@ import { ageOn } from "./flock-insights";
 import { SCHEDULE_KEY, STATE_KEY, readSchedule, readState } from "./vision-schedule-rules.mjs";
 import { FARM_TIME_ZONE } from "./poultry-metrics.mjs";
 import { prisma } from "./prisma";
+import { heatBriefing } from "./heat-forecast";
 
 type Tx = Prisma.TransactionClient;
 const DAY = 86400000;
@@ -147,11 +148,14 @@ export async function farmBriefing(tx: Tx, farmId: string, today: Date, operatio
  * dashboard route and the farm alert emails (lib/farm-alerts.ts) so both always say the same thing.
  */
 export async function farmBriefingToday(farmId: string, today: Date) {
-  return prisma.$transaction(async (tx) => {
+  // Heat danger from the pen heat forecast comes first (lib/heat-forecast.ts); it never stops the rest of the briefing.
+  const heat = await heatBriefing();
+  const items = await prisma.$transaction(async (tx) => {
     // Broiler-only farms see no egg lines and layer-only farms no slaughter-age lines, judged from the active flocks.
     const active = await tx.batch.findMany({ where: { farmId, status: "ACTIVE" }, select: { productionType: true, species: true } });
     const layers = active.filter(b => b.productionType === "LAYER" || String(b.species).toUpperCase() === "LAYER").length;
     const op = active.length && !layers ? "broilers" : active.length && layers === active.length ? "layers" : null;
     return farmBriefing(tx, farmId, today, op);
   });
+  return [...heat, ...items];
 }

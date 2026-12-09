@@ -83,3 +83,16 @@ test("on a split, the source's costs to date follow the birds, and nothing is cr
   assert.equal(d.src, -50000);
   assert.equal(d.src + d.kid, 0);
 });
+
+test("early warnings: more water per kg of feed is an early heat sign; growth alone is not", () => {
+  const hot = earlyWarnings(flockDays([{ waterL: 200, feedIssuedKg: 100 }, { waterL: 210, feedIssuedKg: 105 }, { waterL: 220, feedIssuedKg: 110 }, { waterL: 260, feedIssuedKg: 100 }]));
+  const w = hot.find((x) => x.kind === "DRINKING_UP");
+  assert.ok(w, "2.6 L/kg against 2.0 L/kg is a 30% rise");
+  assert.match(w.text, /2\.6 L of water per kg of feed, 30% more than the 2 L\/kg/);
+  assert.match(w.why, /Ross 2025 p\. 56/);
+  // Water and feed both growing 5% a day keeps the ratio flat: no warning.
+  const growing = earlyWarnings(flockDays([{ waterL: 200, feedIssuedKg: 100 }, { waterL: 210, feedIssuedKg: 105 }, { waterL: 220, feedIssuedKg: 110 }, { waterL: 231, feedIssuedKg: 115.5 }]));
+  assert.equal(growing.some((x) => x.kind === "DRINKING_UP"), false);
+  // Days without feed are left out rather than read as zero.
+  assert.equal(earlyWarnings(flockDays([{ waterL: 200 }, { waterL: 210 }, { waterL: 220 }, { waterL: 300 }])).some((x) => x.kind === "DRINKING_UP"), false);
+});

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { Nav } from "@/components/nav";
 import { HousePlan } from "@/components/house-plan";
+import { HeatForecast } from "@/components/heat-forecast";
 import { penOccupancy, occupancyFor, type OccupancyInputFlock } from "@/lib/occupancy.mjs";
 import { feederPanRange, floorAreaM2, nippleRange, stockingDensityKgM2, stockingLimitKgM2, chainFeederRange } from "@/lib/house-advisor";
 
@@ -33,6 +34,7 @@ export default function HousingPage(){
  const issues=useMemo(()=>{const r:string[]=[];if(birdsForCheck>0){if(density>limit)r.push(`Stocking density is ${density.toFixed(1)} kg/m², above the ${limit} kg/m² planning ceiling.`);else if(density>limit*.9)r.push(`Stocking density is ${density.toFixed(1)} kg/m² and close to the ${limit} kg/m² ceiling.`);if(pen.feederPans<pan.upper)r.push(`Plan for about ${pan.upper} feeder pans; ${pan.conservative} is the more conservative count.`);if(pen.nipples<nip.required)r.push(`Plan for about ${nip.required} drinking points at ${nip.perNipple} birds per point.`);}if(pen.fans===0&&pen.housingMode!=="CONTROLLED")r.push("Define an airflow plan for naturally ventilated housing.");if(pen.heatSources>0)r.push("Keep feed and water accessible without placing them directly under the main heat source.");return r;},[birdsForCheck,density,limit,pan,nip,pen]);
  const gain=n(currentBirds)*n(currentWeight)-n(prevBirds)*n(prevWeight),fcr=n(feed)>0&&gain>0?n(feed)/gain:null;
  return <div className="shell"><header className="topbar"><div className="brand"><div><h1>Houses &amp; pens</h1><p>Each pen's size and equipment, checked against the birds in it. Saved pens stay with your account; a quick check tries a layout without saving.</p></div></div></header><Nav/><main id="main" tabIndex={-1} className="main">
+  <HeatForecast />
   <section className="card occupancy" aria-labelledby="occupancy-title"><div className="section-head"><div><h2 id="occupancy-title">Occupancy</h2><p>Birds in each house now, from the flock records. Record a move on the flock to change it.</p></div><a className="button" href="/batches">Flocks →</a></div>
    {flocksError?<p className="notice" role="alert">{flocksError}</p>:occupancy===null?<p className="muted">Loading the flock records…</p>:occupancy.length===0?<div className="ds-empty" role="status">No saved pens and no active flocks yet.</div>:<div className="ds-table-wrap" role="region" aria-label="Occupancy" tabIndex={0}><table className="ds-table"><caption className="visually-hidden">Birds in each house from the flock records</caption><thead><tr><th scope="col">House or pen</th><th scope="col" className="num">Live birds</th><th scope="col">Flocks</th></tr></thead><tbody>{occupancy.map(r=><tr key={r.name}>
     <th scope="row"><strong>{r.name}</strong>{!r.saved&&<span className="muted">{r.name==="Not assigned to a house"?"Set the house on the flock or record a move":"Named on a flock, not saved as a pen"}</span>}</th>

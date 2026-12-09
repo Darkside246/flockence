@@ -7,6 +7,9 @@ export interface WeatherHour {
   tempC: number;
   humidityPercent: number;
   rainChancePercent: number;
+  /** Cloud cover (%) and UV index for the hour; missing in forecasts stored before 8 Dec 2026. */
+  cloudPercent?: number | null;
+  uv?: number | null;
   precipitationMm: number;
   windKph: number;
   heatRisk: HeatRisk;
@@ -102,7 +105,7 @@ export async function getFarmWeather(): Promise<{ configured: false; reason: str
     .slice(0, 72)
     .map((hour) => {
       const tempC = asNumber(hour?.temp_c), humidityPercent = asNumber(hour?.humidity);
-      return { time: String(hour?.time ?? ""), tempC, humidityPercent, rainChancePercent: asNumber(hour?.chance_of_rain), precipitationMm: asNumber(hour?.precip_mm), windKph: asNumber(hour?.wind_kph), heatRisk: heatRisk(tempC, humidityPercent) };
+      return { time: String(hour?.time ?? ""), tempC, humidityPercent, rainChancePercent: asNumber(hour?.chance_of_rain), cloudPercent: hour?.cloud == null ? null : asNumber(hour.cloud), uv: hour?.uv == null ? null : asNumber(hour.uv), precipitationMm: asNumber(hour?.precip_mm), windKph: asNumber(hour?.wind_kph), heatRisk: heatRisk(tempC, humidityPercent) };
     });
 
   const currentTemp = asNumber(payload.current.temp_c), currentHumidity = asNumber(payload.current.humidity);

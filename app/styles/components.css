@@ -773,3 +773,29 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 
 /* Inventory: the temperature history starts a new part of the card, below the check form (phase 13 review). */
 .temperature-history-head { margin-top: var(--space-5); }
+
+/* Heat forecast for each pen (components/heat-forecast.tsx) */
+.heat-forecast .heat-made { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+.heat-pens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-3); align-items: stretch; }
+.heat-pen { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
+.heat-pen header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.heat-pen h3 { margin: 0; font-size: var(--text-md, 1rem); }
+.heat-pen ul { margin: 0; padding-left: 1.1em; }
+.heat-pen p { margin: 0; }
+.heat-windows, .heat-nights { display: grid; gap: 4px; font-size: var(--text-sm); }
+.heat-notes, .heat-basis, .heat-now { font-size: var(--text-sm); }
+.heat-suspect { font-size: var(--text-sm); color: var(--ds-warning); background: var(--ds-warning-soft); border-left: 3px solid var(--ds-warning); padding: 6px 10px; border-radius: 6px; }
+.heat-basis { margin-top: auto !important; }
+.ds-chip.heat-emergency { background: var(--ds-danger); color: #fff; }
+.heat-strip-wrap { overflow-x: auto; padding-bottom: 2px; }
+.heat-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9px, 1fr); gap: 2px; min-width: 432px; margin: 0; padding: 0; list-style: none; }
+.heat-hour { display: grid; grid-template-rows: 22px 14px; gap: 2px; }
+.heat-hour-bar { border-radius: 2px; background: var(--ds-surface-2); border: 1px solid var(--ds-border); }
+.heat-hour.lvl-ok .heat-hour-bar { background: var(--ds-success-soft); border-color: color-mix(in srgb, var(--ds-success) 35%, var(--ds-border)); }
+.heat-hour.lvl-alert .heat-hour-bar { background: var(--ds-warning); border-color: var(--ds-warning); }
+.heat-hour.lvl-danger .heat-hour-bar { background: var(--ds-danger); border-color: var(--ds-danger); opacity: .75; }
+.heat-hour.lvl-emergency .heat-hour-bar { background: var(--ds-danger); border-color: var(--ds-danger); }
+.heat-hour-label { font-size: 10px; line-height: 14px; color: var(--ds-text-3); white-space: nowrap; overflow: visible; }
+.heat-actions, .heat-about { margin-top: var(--space-3); font-size: var(--text-sm); }
+.heat-actions ul { margin: var(--space-2) 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.heat-about p { margin: var(--space-2) 0 0; }
