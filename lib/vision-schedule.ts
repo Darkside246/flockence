@@ -160,13 +160,14 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
         const result = await runVisionInspection({
           category: entry.category as never, batchId: null, notes: "", camera,
           video: entry.mode === "video" && visionLiveEnabled(), automatic: true,
-          ...(focus ? { focus } : {}),
+          ...(focus ? { focus } : {}), heat: heat.active,
         }).catch(() => ({ ok: false as const, status: 500, error: "The inspection failed unexpectedly." }));
         const line = recordAttempt(state.cameras[entry.name], new Date(), result.ok
           ? { ok: true, summary: result.analysis.summary, observationId: result.observation.id, severity: result.observation.severity }
           : { ok: false, error: result.error });
         if (result.ok) {
           line.birdsVisible = result.analysis.birdCount?.visible ?? null;
+          if (result.panting) (line as typeof line & { panting?: unknown }).panting = result.panting;
           line.questions = [
             ...(result.analysis.stillBirds ?? []).map((b) => `Possible dead or down bird ${b.where}. Please check it.`),
             ...(result.analysis.questions ?? []),

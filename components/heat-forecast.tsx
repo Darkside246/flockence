@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { BirdFactors, BroodingCheck, HeatHour, HeatLevel, HeatNight, HeatWindow, PenFlock } from "@/lib/heat-forecast-rules.mjs";
+import type { BirdFactors, BroodingCheck, ForecastCheck, HeatHour, HeatLevel, HeatNight, HeatWindow, PenFlock } from "@/lib/heat-forecast-rules.mjs";
 
 type Pen = {
   id: string; name: string; housingMode: string; sensors: string[];
   sensorNow: { c: number; rh: number | null; sensor: string; readAt: string } | null;
   learned: { pairs: number; allDay: { dC: number; dRh: number; pairs: number } | null; blocks: number; sunnyMidday: { dC: number; pairs: number } | null; cloudyMidday: { dC: number; pairs: number } | null } | null;
   flocks: PenFlock[]; factors: BirdFactors; hours: HeatHour[]; windows: HeatWindow[]; nights: HeatNight[]; brooding: BroodingCheck[]; level: HeatLevel | null;
+  check?: ForecastCheck | null;
 };
 type About = { index: string; wetBulb: string; limits: { ALERT: number; DANGER: number; EMERGENCY: number }; airMs: number; actions: { text: string; source: string }[] };
 type Forecast = { ok: true; generatedAt: string; weatherFetchedAt: string; location: string; today: string; pens: Pen[]; about: About } | { ok: false; reason: string; about: About };
@@ -16,6 +17,15 @@ const CHIP: Record<HeatLevel, string> = { OK: "ok", ALERT: "warn", DANGER: "dang
 const nextDay = (d: string) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
 const dayWord = (date: string, today: string) => (date === today ? "Today" : date === nextDay(today) ? "Tomorrow" : date);
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** How the forecast did against this pen's own thermometer (danger or worse, the level that sends a message). */
+function checkText(c: ForecastCheck) {
+  const day = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+  const short = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  const parts = [`Checked against this pen's thermometer over the last ${day(c.days)}: danger forecast on ${day(c.forecastDanger)}, measured on ${day(c.measuredDanger)}.`];
+  if (c.measuredDanger || c.forecastDanger) parts.push(`Caught ${c.caught} of ${c.measuredDanger}${c.missed ? `, missed ${c.missed} (${c.misses.map(short).join(", ")})` : ""}${c.falseAlarms ? `, ${c.falseAlarms} false alarm${c.falseAlarms === 1 ? "" : "s"} (${c.falseDays.map(short).join(", ")})` : ", no false alarms"}.`);
+  return parts.join(" ");
+}
 
 function basisText(p: Pen) {
   if (!p.sensors.length) return "From the outside weather only: no thermometer is linked to this pen. Under a hot roof the pen can be hotter than outside, so link a thermometer (Settings → Devices → Sensors and pens) and the forecast learns how this pen runs.";
@@ -64,6 +74,7 @@ export function HeatForecast() {
           <HourStrip hours={p.hours} today={data.today} />
           {[...p.factors.reasons, ...p.factors.notes].length > 0 && <ul className="heat-notes">{p.factors.reasons.map((r) => <li key={r}><strong>Raised one level:</strong> {r}</li>)}{p.factors.notes.map((n) => <li key={n} className="muted">{n}</li>)}</ul>}
           <p className="muted heat-basis">{basisText(p)}</p>
+          {p.check && p.check.days > 0 && <p className="muted heat-basis">{checkText(p.check)}</p>}
         </article>)}</div>
         {hot && <details className="heat-actions" open><summary>Get ready before the hot hours</summary><ul>{data.about.actions.map((a) => <li key={a.text}>{a.text} <span className="muted">({a.source})</span></li>)}</ul></details>}
       </>}

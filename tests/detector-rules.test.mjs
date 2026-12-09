@@ -39,3 +39,15 @@ test("the summary: the count in the clearest frame, and where the still birds ar
   assert.equal(s.still[0].where, "lower left");
   assert.equal(s.model, "birds-v1");
 });
+
+test("panting share: open beaks against the birds in the same clearest frame, only with enough birds", async () => {
+  const { pantingShare, summariseDetections } = await import("../lib/detector-rules.mjs");
+  const b = (i) => [0.01 * i, 0.5, 0.01 * i + 0.008, 0.52, 0.9];
+  const birds = Array.from({ length: 40 }, (_, i) => b(i));
+  const beaks = Array.from({ length: 10 }, (_, i) => b(i));
+  assert.deepEqual(pantingShare(birds, beaks), { panting: 10, birds: 40, share: 0.25 });
+  assert.equal(pantingShare(birds.slice(0, 5), beaks), null, "too few birds to say");
+  const s = summariseDetections([birds.slice(0, 30), birds], "birds", [beaks.slice(0, 2), beaks]);
+  assert.deepEqual(s.panting, { panting: 10, birds: 40, share: 0.25 }, "from the frame with the most birds");
+  assert.equal(summariseDetections([birds], "birds").panting, null, "no panting model, no share");
+});

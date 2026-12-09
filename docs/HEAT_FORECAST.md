@@ -105,10 +105,17 @@ repository.
   pen setting for air speed at bird level is not built yet.
 - **Outside the tested range.** The index was tested at 35–41 °C air temperature. Below that it is extrapolated.
 - **Outside-only pens.** These are only as good as the forecast and may miss how hot a tin roof makes the pen.
-- **Not built yet: checking forecasts against what happened.** This is needed before anyone relies on the alerts.
-  - Past forecasts are already stored hourly (`WeatherSnapshot.forecastJson`).
-  - The next step compares, for each pen and day, the predicted level against the thermometer readings, the daily
-    check's panting and wing-spreading boxes, losses, and Farm Vision findings.
-  - It would then show hits, misses and false alarms per pen, and adjust only that pen, never other farms'.
+- **Checking forecasts against what happened (built 9 Dec 2026).** Each pen with a thermometer shows, on its card,
+  how the forecast did over the last 14 farm days: danger forecast on how many days, measured on how many, caught,
+  missed and false alarms, with the dates.
+  - The forecast for a day is the one stored at 06:00 (what a morning message used), worked out with the pen's
+    current learned difference, so it checks the method as it is today.
+  - The measured level is that pen's own thermometer, hour by hour, with the same index (the hottest thermometer if
+    there are several). A day needs at least 18 hours of readings.
+  - Still to add: camera panting share, the daily check's panting box and losses beside the thermometer, and using
+    the misses and false alarms to adjust that pen alone.
+- **Camera cross-check.** In heat checks, the detector's panting model counts open beaks against the birds counted
+  in the same picture (at least 10 birds), and the check is told the share panting (`pantingShare` in
+  `lib/detector-rules.mjs`). It is the measured check on the forecast: danger forecast and birds panting together.
 - **Thermometer history.** It is learned only where outside weather was stored at the same times. An imported
   thermometer export from before the farm's weather was set up cannot be paired yet.

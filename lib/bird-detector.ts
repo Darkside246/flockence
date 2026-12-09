@@ -58,7 +58,7 @@ export async function setDetectorForFarm(on: boolean) {
 const isBox = (b: unknown): b is number[] => Array.isArray(b) && b.length >= 5 && b.slice(0, 5).every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1.0001);
 
 /** Count the birds in up to 3 pictures (JPEG). Returns null when the counter is off, busy, slow or gives a bad answer. */
-export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch) {
+export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch, { panting = false }: { panting?: boolean } = {}) {
   if (!frames.length || !(await detectorOnForFarm())) return null;
   if (inFlight >= MAX_IN_FLIGHT) return null;   // never queue behind a slow detector; the check goes on without it
   inFlight += 1;
@@ -67,13 +67,15 @@ export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch
     const response = await fetcher(new URL("/detect", process.env.DETECTOR_URL).href, {
       method: "POST", signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error",
       headers: { authorization: `Bearer ${process.env.DETECTOR_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify({ images: frames.slice(0, 3).map((f) => f.toString("base64")) }),
+      body: JSON.stringify({ images: frames.slice(0, 3).map((f) => f.toString("base64")), ...(panting ? { panting: true } : {}) }),
     });
     if (!response.ok) return null;
-    const data = await response.json() as { model?: unknown; frames?: { boxes?: unknown[] }[] };
+    const data = await response.json() as { model?: unknown; frames?: { boxes?: unknown[]; panting?: unknown[] }[] };
     if (!Array.isArray(data.frames) || data.frames.length !== Math.min(3, frames.length)) return null;
     const boxes = data.frames.map((f) => (Array.isArray(f?.boxes) ? f.boxes.filter(isBox).slice(0, 5000) : []));
-    return summariseDetections(boxes, typeof data.model === "string" ? data.model.slice(0, 80) : "detector");
+    // Open-beak boxes from the panting model, only when the service ran it for every frame.
+    const beaks = data.frames.every((f) => Array.isArray(f?.panting)) ? data.frames.map((f) => (f.panting as unknown[]).filter(isBox).slice(0, 5000)) : null;
+    return summariseDetections(boxes, typeof data.model === "string" ? data.model.slice(0, 80) : "detector", beaks);
   } catch {
     return null;
   } finally {

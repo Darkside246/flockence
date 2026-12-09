@@ -8,6 +8,7 @@ import { HEAT_ACTIONS, HEAT_SOURCE } from "@/lib/heat-stress.mjs";
 import {
   HEAT_INDEX_SOURCE, STILL_AIR_MS, THVI_LIMITS, WET_BULB_SOURCE, birdFactors, broodingChecks, heatBriefingItems, heatWindows,
   learnPenOffset, nightSummary, pairReadings, penHours, skyFor, worstLevel, type PenFlock, type PenOffset,
+  CHECK_MIN_HOURS, LEVELS, forecastCheck, measuredDayLevels, type HeatLevel,
 } from "@/lib/heat-forecast-rules.mjs";
 import type { FarmWeather, WeatherHour } from "@/lib/weather";
 
@@ -153,6 +154,56 @@ async function latestForecast(farmId: string): Promise<{ forecast: WeatherHour[]
   try { return { forecast: JSON.parse(snap.forecastJson) as WeatherHour[], fetchedAt: snap.fetchedAt.toISOString() }; } catch { return null; }
 }
 
+const CHECK_DAYS = 14;
+const checkCache = new Map<string, { at: number; checks: Map<string, ReturnType<typeof forecastCheck>> }>();
+
+/** "YYYY-MM-DD HH" in farm time. */
+const farmStamp = (d: Date) => `${calendarDateInTimeZone(d, FARM_TIME_ZONE) ?? d.toISOString().slice(0, 10)} ${String(farmHourOf(d.getTime())).padStart(2, "0")}`;
+
+/**
+ * For each pen with a thermometer: the last 14 farm days, the forecast as it stood at 06:00 (the latest stored
+ * forecast fetched by then, which is what a morning message used) against what the pen's own thermometer measured.
+ * Uses each pen's current learned offset, so it checks the method as it is today. Cached per farm for 3 hours.
+ */
+async function forecastChecks(farmId: string, pens: Pen[], sensors: Map<string, string[]>, offsets: Map<string, PenOffset>, now: Date) {
+  const cached = checkCache.get(farmId);
+  if (cached && now.getTime() - cached.at < OFFSET_CACHE_MS && now.getTime() >= cached.at) return cached.checks;
+  const checks = new Map<string, ReturnType<typeof forecastCheck>>();
+  const names = [...new Set([...sensors.values()].flat())];
+  if (names.length) {
+    const since = new Date(now.getTime() - (CHECK_DAYS + 1) * DAY);
+    const [snaps, readings] = await Promise.all([
+      prisma.weatherSnapshot.findMany({ where: { farmId, fetchedAt: { gte: new Date(since.getTime() - DAY), lte: now } }, select: { fetchedAt: true, forecastJson: true }, orderBy: { fetchedAt: "asc" }, take: 2000 }),
+      prisma.thermometerReading.findMany({ where: { farmId, sensor: { in: names }, readAt: { gte: since, lte: now } }, select: { sensor: true, readAt: true, temperatureC: true, humidityPercent: true }, take: 150_000 }),
+    ]);
+    const stamped = snaps.map((x) => ({ stamp: farmStamp(x.fetchedAt), json: x.forecastJson }));
+    const today = farmClock(now).date;
+    const dates = [...new Set(readings.map((r) => farmStamp(r.readAt).slice(0, 10)))].filter((d) => d < today).sort().slice(-CHECK_DAYS);
+    for (const pen of pens) {
+      const own = sensors.get(pen.id);
+      if (!own?.length) continue;
+      const measured = measuredDayLevels(readings.filter((r) => own.includes(r.sensor)).map((r) => ({
+        sensor: r.sensor, hour: farmStamp(r.readAt), c: Number(r.temperatureC), rh: r.humidityPercent == null ? null : Number(r.humidityPercent),
+      })));
+      const days = [];
+      for (const date of dates) {
+        if (!measured[date]) continue;
+        const morning = [...stamped].reverse().find((x) => x.stamp <= `${date} 06`);
+        if (!morning) continue;
+        let forecast: WeatherHour[];
+        try { forecast = JSON.parse(morning.json) as WeatherHour[]; } catch { continue; }
+        const hours = penHours({ forecast, offset: offsets.get(pen.id) ?? null, fromHour: `${date} 00`, hours: 48 }).filter((h) => h.time.slice(0, 10) === date);
+        if (hours.length < CHECK_MIN_HOURS) continue;
+        const level = hours.reduce((w, h) => (h.level && LEVELS.indexOf(h.level) > LEVELS.indexOf(w) ? h.level : w), "OK" as HeatLevel);
+        days.push({ date, forecast: level, measured: measured[date] });
+      }
+      checks.set(pen.id, forecastCheck(days));
+    }
+  }
+  checkCache.set(farmId, { at: now.getTime(), checks });
+  return checks;
+}
+
 export async function heatForecast(opts: { now?: Date; weather?: FarmWeather | null } = {}) {
   const now = opts.now ?? new Date();
   const farmId = currentFarmId();
@@ -168,6 +219,7 @@ export async function heatForecast(opts: { now?: Date; weather?: FarmWeather | n
 
   const sensors = await sensorsByPen(farmId, pens);
   const [offsets, current, flocks] = await Promise.all([learnOffsets(farmId, sensors, now), sensorsNow(farmId, sensors, now), flocksByPen(farmId, now)]);
+  const checks = await forecastChecks(farmId, pens, sensors, offsets, now).catch(() => new Map<string, ReturnType<typeof forecastCheck>>());
   const result = pens.map((pen) => {
     const factors = birdFactors({ flocks: flocks.get(pen.name.toLowerCase()) ?? [], housingMode: pen.housingMode, areaM2: pen.areaM2 });
     const offset = offsets.get(pen.id) ?? null;
@@ -181,6 +233,7 @@ export async function heatForecast(opts: { now?: Date; weather?: FarmWeather | n
       learned: offset ? { pairs: offset.pairs, allDay: offset.allDay, blocks: Object.keys(offset.blocks).length, sunnyMidday: offset.sky.SUNNY[4] ?? null, cloudyMidday: offset.sky.CLOUDY[4] ?? null } : null,
       flocks: flocks.get(pen.name.toLowerCase()) ?? [], factors, hours, windows, nights, brooding,
       level: factors.rated ? worstLevel(windows) : null,
+      check: checks.get(pen.id) ?? null,
     };
   });
   // The weather is for the farm's own pinned location (Settings), never a country-wide figure.

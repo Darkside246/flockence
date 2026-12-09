@@ -220,3 +220,24 @@ test("a reading far above the pen's usual is flagged, not used alone (owner's se
   assert.equal(hot.houseC, 44.3);
   assert.equal(hot.sensorSuspect, null);
 });
+
+test("each day's measured level comes from the pen's own thermometer, and short days are left out", async () => {
+  const { measuredDayLevels, forecastCheck } = await import("../lib/heat-forecast-rules.mjs");
+  const readings = [];
+  for (const [date, peak] of [["2026-09-04", 35.2], ["2026-09-05", 33.0]]) {
+    for (let h = 0; h < 24; h++) readings.push({ sensor: "S1", hour: `${date} ${String(h).padStart(2, "0")}`, c: h >= 11 && h <= 13 ? peak : 29, rh: 64 });
+  }
+  for (let h = 0; h < 10; h++) readings.push({ sensor: "S1", hour: `2026-09-06 ${String(h).padStart(2, "0")}`, c: 36, rh: 64 });
+  const levels = measuredDayLevels(readings);
+  assert.equal(levels["2026-09-04"], "DANGER");
+  assert.equal(levels["2026-09-05"], "ALERT");
+  assert.equal(levels["2026-09-06"], undefined, "10 hours of readings is not a day");
+
+  const check = forecastCheck([
+    { date: "2026-09-04", forecast: "DANGER", measured: "DANGER" },
+    { date: "2026-09-05", forecast: "DANGER", measured: "ALERT" },
+    { date: "2026-09-06", forecast: "ALERT", measured: "EMERGENCY" },
+    { date: "2026-09-07", forecast: "OK", measured: "OK" },
+  ]);
+  assert.deepEqual(check, { days: 4, caught: 1, missed: 1, falseAlarms: 1, forecastDanger: 2, measuredDanger: 2, misses: ["2026-09-06"], falseDays: ["2026-09-05"] });
+});
