@@ -1,5 +1,5 @@
-export type ScheduleCamera = { everyHours: number; mode: "video" | "still"; category: "PEN" | "FLOCK" | "FEED" | "WATER" | "EQUIPMENT" | "OTHER" };
-export type Schedule = { enabled: boolean; cameras: Record<string, ScheduleCamera>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: import("./heat-watch-rules.mjs").HeatWatch };
+export type ScheduleCamera = { everyHours: number; mode: "video" | "still"; category: "PEN" | "FLOCK" | "FEED" | "WATER" | "EQUIPMENT" | "OTHER"; eggs?: boolean };
+export type Schedule = { enabled: boolean; cameras: Record<string, ScheduleCamera>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: import("./heat-watch-rules.mjs").HeatWatch; eggWatch?: import("./egg-watch-rules.mjs").EggWatch };
 export type CameraState = {
   lastRunAt?: string; lastResult?: "ok" | "failed"; lastMessage?: string; lastObservationId?: string | null;
   lastSeverity?: string | null; failures?: number; needsAttention?: boolean;

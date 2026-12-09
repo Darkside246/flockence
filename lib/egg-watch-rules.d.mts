@@ -1,0 +1,10 @@
+export type EggWatch = { minEggs: number; remindHours: number };
+export type EggWatchState = { streak?: number; lastAt?: number; alertedAt?: number | null; remindedAt?: number | null; count?: number };
+export const EGG_DEFAULTS: Readonly<EggWatch>;
+export const EGG_REMIND_HOURS: readonly number[];
+export const EGG_MIN_SCORE: number;
+export function normaliseEggWatch(input: unknown): { ok: true; eggWatch: EggWatch } | { ok: false; error: string };
+export function eggsSeen(eggFrames: number[][][] | null | undefined, minScore?: number): number | null;
+export function pickedUpAt(minEggs: number): number;
+export function nextEggWatch(state: EggWatchState | null | undefined, check: { count: number; at: number }, settings?: Partial<EggWatch>): { state: EggWatchState; send: null | "EGGS" | "REMINDER"; pickedUp: boolean };
+export function eggMessage(send: "EGGS" | "REMINDER", info: { count: number; penName: string | null; cameraName: string; sinceLabel?: string | null }): string;

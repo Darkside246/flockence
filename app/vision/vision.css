@@ -122,3 +122,7 @@
 .heat-chip { min-height: 36px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
 .heat-chip.on { border-color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 18%, var(--ds-surface)); font-weight: 600; }
 @media (max-width: 520px) { .heat-every-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } .heat-hours-strip { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; } .heat-hour { min-height: 40px; } }
+/* Egg watch (owner, 9 Dec 2026): the per-camera switch sits in the plan row; the two settings reuse the heat chips. */
+.vision-egg-toggle { white-space: nowrap; }
+.vision-eggs .heat-every > span { min-width: 104px; }
+.vision-eggs .heat-every + .heat-every { margin-top: 8px; }

@@ -519,3 +519,25 @@ The web app then needs `VISION_DETECTOR=on`, `DETECTOR_URL` (http on the same ma
 - The panting model runs only on heat checks (the request says `panting: true`), so ordinary checks cost no more.
 - Every score so far is on public pictures. Before relying on either model, compare its counts with hand counts on
   30 to 50 of the farm's own pictures.
+
+## Egg watch: eggs waiting to be picked up (owner, 9 Dec 2026)
+
+Each camera in Automatic inspections has a **Watch for eggs** switch, for cameras that can see where hens lay (open
+nests or the floor; eggs inside covered nest boxes cannot be seen). On those cameras' automatic checks the detector
+also runs the egg model (`EGG_WEIGHTS`, model `eggs-2026-12-09`, cut-off 0.40: 1.4% miss on held-out pictures) and
+the number of eggs in view is shown on the camera's line and told to the vision check.
+
+When to send a message (`lib/egg-watch-rules.mjs`, state per camera in its own Setting row, per farm):
+
+- eggs at or above the farm's number (**Message at**: 1, 3, 6, 10, 15 or 20; default 6) in **two checks in a row**;
+- **one reminder** if they are still there after **Remind after** (1 to 8 hours; default 2), then nothing more;
+- when the count falls to a third of that number or fewer, the eggs count as picked up and the next lot can send a
+  message again; a gap of over 6 hours between checks starts again.
+
+Messages go by email to owners and managers with "Farm alerts" ticked, and to the Farm Vision alert log. WhatsApp
+waits for Oriya's vision message type, as for other vision alerts.
+
+Limits: the egg model was trained on public pictures of eggs; it treats broken and whole eggs as one, so it does not
+yet say which are cracked. It needs the bird counter (detector service) running with `EGG_WEIGHTS`; without it the
+switch does nothing. Check it on the farm's own camera pictures before relying on it. How often eggs are seen depends
+on how often the camera is checked (its interval, or the heat watch's).
