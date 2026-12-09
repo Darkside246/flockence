@@ -45,6 +45,10 @@ ALLOWED = {
     "RFRAKESH": "CC BY 4.0 (Roboflow Universe rakesh-m-wngv4/poultry-6dvtg, version 3; chicken boxes only)",
     "RFCHICKS": "CC BY 4.0 (Roboflow Universe charan-7q0md/chickens-a4wpd, version 63; chicks of 1 to 4 weeks)",
     "RFSTRESS": "CC BY 4.0 (Roboflow Universe avitwins02/stress-detection-9jua6, version 2; normal and stressed chickens, both birds)",
+    # Not birds: for the separate panting and egg models (--label open-beak / egg).
+    "RFPANTING": "CC BY 4.0 (Roboflow Universe kltn-hi8uu/heat-stress-wuyw9, version 1; open beaks only)",
+    "RFEGGS": "CC BY 4.0 (Roboflow Universe detel/eggs-0yyby, version 18; whole and broken eggs)",
+    "RFEGGS2": "Public Domain (Roboflow Universe 2024-2ndsem-castisimo-khobee-3b/eggs-zf0pb, version 2)",
 }
 # The categories that are birds, for COCO sets that also box other things. A name missing here keeps every box.
 BIRD_CLASSES = {
@@ -52,7 +56,12 @@ BIRD_CLASSES = {
     "RFCHICKS": {"1WOC", "2WOC", "3WOC", "4WOC"},
     "RFSTRESS": {"Chicken", "Stressed chicken"},
     "RFPOULTRY": {"Boiler-Chicken", "chicks", "poussin", "Chicken"},
+    "RFPANTING": {"open-mouth"},  # a panting bird; the share panting is open beaks / birds counted
+    "RFEGGS": {"Eggs", "-Break"},
+    "RFEGGS2": {"egg"},
 }
+# What each non-bird dataset boxes; a run takes only datasets whose label matches --label.
+DATASET_LABEL = {"RFPANTING": "open-beak", "RFEGGS": "egg", "RFEGGS2": "egg"}
 # Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
 CHICKS_BIRD_CATEGORIES = {0, 2}
 NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used commercially with the authors' permission and attribution (owner, 8 Dec 2026): \"ChickenVerse: Dataset for Chicken Detection, Segmentation, and Behavior Recognition\", A. Amirivojdan, A. Nasiri, C. Badgujar, S. Hawkins, Y. Zhao and H. Gan (2026), doi:10.5281/zenodo.20672799"}
@@ -264,7 +273,7 @@ def parse_dataset(text, chickenverse_ok):
     if name in NEEDS_LICENCE and not chickenverse_ok:
         raise SystemExit(f"{name} is {NEEDS_LICENCE[name].split(';')[0]}: pass --chickenverse-commercial-licence once the written permission is in hand.")
     if name not in ALLOWED and name not in NEEDS_LICENCE:
-        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY, RFRAKESH, RFCHICKS, RFSTRESS or CHICKENVERSE.")
+        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY, RFRAKESH, RFCHICKS, RFSTRESS, CHICKENVERSE, RFPANTING, RFEGGS or RFEGGS2.")
     if rest.startswith("parquet:"):
         folder = rest[len("parquet:"):]
         if not folder:
@@ -308,6 +317,7 @@ def main():
     p.add_argument("--max-birds", type=int, default=1000, help="most birds the model may find in one picture")
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--score", type=float, default=0.25, help="score above which a box counts as a bird when measuring")
+    p.add_argument("--label", default="bird", help="what the model finds: bird (default), or open-beak / egg for the panting and egg models")
     p.add_argument("--chickenverse-commercial-licence", action="store_true")
     p.add_argument("--start-from", type=Path, default=None,
                    help="a checkpoint from an earlier run of this script (checkpoint_best_total.pth) to keep training from; use the same --max-birds")
@@ -318,12 +328,14 @@ def main():
     credits = []
     for text in args.dataset:
         name, kind, paths = parse_dataset(text, args.chickenverse_commercial_licence)
+        if DATASET_LABEL.get(name, "bird") != args.label:
+            raise SystemExit(f"{name} boxes {DATASET_LABEL.get(name, 'bird')}, not {args.label}: it cannot go in this run.")
         counts = (add_yolo(paths[0], name, work) if kind == "yolo"
                   else add_chicks4freeid(paths[0], name, work) if kind == "parquet"
                   else add_coco(paths[0], paths[1], name, work, keep=BIRD_CLASSES.get(name)))
         credits.append({"dataset": name, "licence": ALLOWED.get(name) or NEEDS_LICENCE[name], **counts})
         print(f"{name}: " + ", ".join(f"{v} {k}" for k, v in counts.items()))
-    (work / "data.yaml").write_text("names:\n  - bird\nnc: 1\ntrain: train/images\nval: valid/images\n" + ("test: test/images\n" if (work / "test").exists() else ""), encoding="utf-8")
+    (work / "data.yaml").write_text(f"names:\n  - {args.label}\nnc: 1\ntrain: train/images\nval: valid/images\n" + ("test: test/images\n" if (work / "test").exists() else ""), encoding="utf-8")
 
     import rfdetr  # on the training machine only
     queries = queries_for(args.max_birds)
@@ -353,7 +365,7 @@ def main():
         by_dataset[split] = {name: count_errors(rows) for name, rows in sorted(named.items())} if named else None
     report = {"model": f"RF-DETR {args.size} (Apache 2.0)", "maxBirds": queries, "datasets": credits, "birdCount": measured,
               "birdCountByDataset": by_dataset, "startedFrom": str(start) if start else "RF-DETR published weights",
-              "scoreThreshold": args.score, "weights": str(best)}
+              "label": args.label, "scoreThreshold": args.score, "weights": str(best)}
     (args.out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     print(f"\nSet DETECTOR_WEIGHTS={best} on the detector machine.")
