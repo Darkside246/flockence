@@ -517,8 +517,12 @@ uvicorn app:app --host 127.0.0.1 --port 8090
 The web app then needs `VISION_DETECTOR=on`, `DETECTOR_URL` (http on the same machine, https otherwise) and the same
 `DETECTOR_TOKEN`, and the farm's own detector switch on Farm Vision.
 
-- **Bird cut-off 0.40** (`DETECTOR_MIN_SCORE`): on held-out pictures, 5.5% miss on PIO and 3.8% on ChickenVerse,
-  neither over nor under on average. At 0.25 it counted weak double guesses.
+- **Bird cut-off 0.25** (`DETECTOR_MIN_SCORE`, owner, 9 Dec 2026): on two hand-checked pictures from the farm's own
+  pen camera it found 67 of 69 and 53 of 63 visible birds (91%) with 3 false boxes, against 79% and 1 false box at
+  0.40. The birds still missed are hidden behind feeders, posts and the fan. (On public held-out pictures 0.40 was
+  better: 5.5% miss on PIO and 3.8% on ChickenVerse.) The service reports its cut-off and the app counts at it, so
+  this is the one place to change it. The camera sees about two thirds of a pen of 100 at a time; the estimate
+  learnt from real counts covers the rest.
 - **Panting cut-off 0.40** (`PANTING_MIN_SCORE`): the best on held-out pictures (3.1% miss, 95% of pictures exactly
   right; 4.0% at 0.25). Still check it on the farm's own heat pictures.
 - The panting model runs only on heat checks (the request says `panting: true`), so ordinary checks cost no more.

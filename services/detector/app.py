@@ -8,9 +8,10 @@ Env:
   DETECTOR_TOKEN    shared secret, 32+ characters (the app sends it as a Bearer token)
   DETECTOR_WEIGHTS  the trained RF-DETR checkpoint (checkpoint_best_total.pth from scripts/train-bird-detector.py);
                     without it the service says so
-  DETECTOR_MIN_SCORE (optional, default 0.40: on the held-out PIO and ChickenVerse pictures the combined model of
-                    9 Dec 2026 missed 5.5% and 3.8% of birds at 0.40, against 10.9% and 7.3% at 0.25, where it
-                    counted weak double guesses)
+  DETECTOR_MIN_SCORE (optional, default 0.25: on the farm's own camera, two hand-checked pictures of 9 Dec 2026, it
+                    found 120 of 132 visible birds at 0.25 against 104 at 0.40, with 3 false boxes against 1; the
+                    misses are birds behind feeders, posts and the fan. On public held-out pictures 0.40 was better.
+                    The app counts at whatever cut-off the service reports.)
   PANTING_WEIGHTS   (optional) the panting model (open beaks; scripts/train-bird-detector.py --label open-beak). When
                     set, a request with "panting": true also returns open-beak boxes per picture.
   PANTING_MIN_SCORE (optional, default 0.40; tune on the farm's own pictures)
@@ -38,7 +39,7 @@ from detector_core import boxes_from, decode_images
 
 TOKEN = os.environ.get("DETECTOR_TOKEN", "")
 WEIGHTS = os.environ.get("DETECTOR_WEIGHTS", "")
-MIN_SCORE = float(os.environ.get("DETECTOR_MIN_SCORE", "0.40"))
+MIN_SCORE = float(os.environ.get("DETECTOR_MIN_SCORE", "0.25"))
 PANTING_WEIGHTS = os.environ.get("PANTING_WEIGHTS", "")
 PANTING_MIN_SCORE = float(os.environ.get("PANTING_MIN_SCORE", "0.40"))
 EGG_WEIGHTS = os.environ.get("EGG_WEIGHTS", "")
@@ -121,6 +122,6 @@ def detect(body: DetectRequest):
             found_cracked = cracked.predict(image, threshold=CRACKED_MIN_SCORE, include_source_image=False)
             frame["cracked"] = boxes_from(found_cracked.xyxy.tolist(), found_cracked.confidence.tolist(), image.width, image.height, CRACKED_MIN_SCORE)
         frames.append(frame)
-    return {"model": os.path.basename(WEIGHTS)[:80], "frames": frames, "ms": round((time.time() - started) * 1000),
+    return {"model": os.path.basename(WEIGHTS)[:80], "minScore": MIN_SCORE, "frames": frames, "ms": round((time.time() - started) * 1000),
             **({"pantingModel": os.path.basename(PANTING_WEIGHTS)[:80]} if panting is not None else {}),
             **({"eggModel": os.path.basename(EGG_WEIGHTS)[:80]} if eggs is not None else {})}
