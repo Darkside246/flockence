@@ -104,7 +104,7 @@ export const FARM_MODELS = new Set([
   "EggPackRun", "Equipment", "Expense", "FarmTask", "FeedPurchase", "HealthCase", "HealthCaseEvent", "VisionFinding", "CameraPenLink", "BirdMovement", "WaterReading", "FeedProduct", "FeedProductSupplier", "FeedMeasure", "HealthObservation", "InventoryMovement",
   "LayerStageEvent", "ManureRecord", "Product", "ProductionPlan", "RecurringExpense", "Sale", "Setting", "StorageLocation",
   "StorageTemperatureLog", "Supplier", "ThermometerReading", "TransportEvent", "TransportationExpense", "Treatment", "User",
-  "VisionMedia", "WeatherSnapshot", "VoidedRecord",
+  "VisionMedia", "WeatherSnapshot", "VoidedRecord", "RecordRevision",
   "FlockLineage", "FarmTransfer", "FeedStockCount", "SharingConsent", "FlockDayFact",
 ]);
 

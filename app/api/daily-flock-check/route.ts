@@ -9,6 +9,16 @@ import { meterUsage, tankUsage } from "@/lib/farm-engine.mjs";
 import { convertFeed } from "@/lib/feed-entry";
 import { closeIfEmpty, liveBirdsOn, loadFlockLedger } from "@/lib/flock-ledger";
 import { penRecordDenied } from "@/lib/pen-access";
+import { mergeDailyCheck, mergeWeight, type CheckConflict, type SaveMode } from "@/lib/record-revision-rules.mjs";
+import { recordRevision } from "@/lib/record-revisions";
+
+/** The day already has a check and some typed readings differ from it: the person chooses (inventory fix 1). */
+class CheckConflictError extends Error {
+  existing: { id: string; updatedAt: string };
+  conflicts: CheckConflict[];
+  constructor(existing: { id: string; updatedAt: string }, conflicts: CheckConflict[]) { super("DAILY_CHECK_CONFLICT"); this.existing = existing; this.conflicts = conflicts; }
+}
+const CLEARABLE = ["temperatureC", "humidityPercent", "ammoniaPpm", "litterCondition", "waterLiters", "avgWeightKg", "pantingObserved", "wingSpreadingObserved", "notes"];
 
 function invalidNumber(value: unknown, min = 0) {
   return value !== "" && value != null && validNumber(value, min) === null;
@@ -69,6 +79,13 @@ export async function POST(request: Request) {
     const disposal = ["BURIED", "BURNED", "COMPOSTED", "RENDERED", "COLLECTED"].includes(String(input.disposal)) ? String(input.disposal) : null;
     const diedReason = typeof input.diedReason === "string" && input.diedReason.trim() ? input.diedReason.trim().slice(0, 120) : null;
     const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? input.submissionId : null;
+    // A second save for the same day (inventory fix 1): none = fill and add, refused if a reading differs; ADD = keep the
+    // recorded reading where they differ; EDIT = replace it (needs the version the person opened). Blank = unchanged.
+    const mode: SaveMode | null = input.mode === "ADD" || input.mode === "EDIT" ? input.mode : null;
+    if (input.mode != null && !mode) return NextResponse.json({ error: "Choose whether to keep the recorded readings or replace them." }, { status: 400 });
+    const expectedUpdatedAt = typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null;
+    if (mode === "EDIT" && !expectedUpdatedAt) return NextResponse.json({ error: "Open the day's check again before replacing its readings." }, { status: 400 });
+    const clear = Array.isArray(input.clear) ? input.clear.filter((f: unknown): f is string => typeof f === "string" && CLEARABLE.includes(f)) : [];
     const dateText = String(input.date || "");
     if (!batchId || !dateText || (counted && (!Number.isSafeInteger(countedLive) || countedLive! < 0))) {
       return NextResponse.json({ error: "Batch and date are required, and a counted live bird number must be a whole number of 0 or more." }, { status: 400 });
@@ -176,6 +193,31 @@ export async function POST(request: Request) {
         }
       }
 
+      // 0. Before anything is written: does this save fit the day's check as it is now? (inventory fix 1)
+      const existingCheck = syncId ? null : await tx.dailyFlockCheck.findUnique({ where: { batchId_date: { batchId, date } } });
+      const dayWeight = avgWeightKg != null || existingCheck
+        ? await tx.weightRecord.findFirst({ where: { batchId, date, scope: "SAMPLE", liveOrDressed: "LIVE" }, orderBy: { createdAt: "desc" } })
+        : null;
+      // The day's weight is the weight record when there is one (it may have come from the weights page).
+      const recordedForMerge = existingCheck || dayWeight ? {
+        ...(existingCheck ?? {}),
+        avgWeightKg: dayWeight ? Number(dayWeight.avgWeightKg) : existingCheck?.avgWeightKg ?? null,
+        weightSampleQuantity: dayWeight ? dayWeight.quantity : existingCheck?.weightSampleQuantity ?? null,
+      } : null;
+      const typed = {
+        temperatureC, humidityPercent, ammoniaPpm, litterCondition: input.litterCondition ? String(input.litterCondition) : null,
+        waterLiters, waterFromMeter: waterReadingL != null && waterLiters == null, feedKg, avgWeightKg, weightSampleQuantity,
+        pantingObserved: Boolean(input.pantingObserved), wingSpreadingObserved: Boolean(input.wingSpreadingObserved),
+        notes: input.notes ? String(input.notes) : null,
+      };
+      if (recordedForMerge) {
+        const check = mergeDailyCheck(recordedForMerge, typed, mode, { clear });
+        if (check.conflicts.length && !mode) throw new CheckConflictError({ id: existingCheck?.id ?? "", updatedAt: (existingCheck?.updatedAt ?? dayWeight?.updatedAt ?? new Date()).toISOString() }, check.conflicts);
+        if (mode === "EDIT" && existingCheck && existingCheck.updatedAt.toISOString() !== expectedUpdatedAt) {
+          throw new Error("DAILY_CHECK_CHANGED: Someone changed this day's check since you opened it. Check the new figures and save again.");
+        }
+      }
+
       // 1. Losses first: found dead, then culled (removed on purpose). Each is its own record so they are never mixed.
       // A repeat of the same submission (a retry after a dropped connection) is recognised and not counted twice.
       const losses: Array<[kind: "DIED" | "CULLED", count: number, prefix: string, reason: string | null]> = [["DIED", diedCount, "daily-died:", diedReason], ["CULLED", culledCount, "daily-culled:", null]];
@@ -220,31 +262,24 @@ export async function POST(request: Request) {
         throw new Error("Weight sample quantity cannot exceed the live bird count for that day.");
       }
 
-      const weightRecord = avgWeightKg != null
-        ? await tx.weightRecord.findFirst({
-            where: { batchId, date, scope: "SAMPLE", liveOrDressed: "LIVE" },
-            orderBy: { createdAt: "desc" },
-          })
-        : null;
-
-      const check = await tx.dailyFlockCheck.upsert({
-        where: { batchId_date: { batchId, date } },
-        create: {
-          ...(syncId ? { id: syncId } : {}), farmId: currentFarmId(), batchId, date, liveCount, feedKg, waterLiters, avgWeightKg,
-          weightSampleQuantity, temperatureC, humidityPercent, ammoniaPpm,
-          litterCondition: input.litterCondition ? String(input.litterCondition) : null,
-          pantingObserved: Boolean(input.pantingObserved),
-          wingSpreadingObserved: Boolean(input.wingSpreadingObserved),
-          notes: input.notes ? String(input.notes) : null,
-        },
-        update: {
-          liveCount, feedKg, waterLiters, avgWeightKg, weightSampleQuantity,
-          temperatureC, humidityPercent, ammoniaPpm,
-          litterCondition: input.litterCondition ? String(input.litterCondition) : null,
-          pantingObserved: Boolean(input.pantingObserved),
-          wingSpreadingObserved: Boolean(input.wingSpreadingObserved),
-          notes: input.notes ? String(input.notes) : null,
-        },
+      // The check's own figures: new, or merged into the day's check as chosen. Water worked out from a meter reading
+      // above is now known, so it is merged here (litres since the last reading add to the day's water).
+      const merged = mergeDailyCheck(recordedForMerge, { ...typed, waterLiters, waterFromMeter: waterReadingL != null && typed.waterLiters == null }, mode, { clear });
+      const v = merged.values;
+      const action = existingCheck ? (mode === "EDIT" ? "EDIT" : "ADD") : "CREATE";
+      const channel = syncId ? "OFFLINE" as const : input.source === "quick-log" ? "QUICK_LOG" as const : "WEB" as const;
+      const checkData = {
+        liveCount, feedKg: v.feedKg, waterLiters: v.waterLiters, avgWeightKg: v.avgWeightKg, weightSampleQuantity: v.weightSampleQuantity,
+        temperatureC: v.temperatureC, humidityPercent: v.humidityPercent, ammoniaPpm: v.ammoniaPpm, litterCondition: v.litterCondition,
+        pantingObserved: v.pantingObserved, wingSpreadingObserved: v.wingSpreadingObserved, notes: v.notes,
+      };
+      const check = existingCheck
+        ? await tx.dailyFlockCheck.update({ where: { id: existingCheck.id }, data: checkData })
+        : await tx.dailyFlockCheck.create({ data: { ...(syncId ? { id: syncId } : {}), farmId: currentFarmId(), batchId, date, ...checkData } });
+      await recordRevision(tx, {
+        entity: "DailyFlockCheck", entityId: check.id, batchId, action, before: existingCheck, after: check,
+        entered: Object.keys(merged.keptOut).length ? { keptOut: merged.keptOut } : null,
+        userId: session.user!.id, channel, submissionId,
       });
 
       // A head count becomes a new dated snapshot (ordered after earlier flock events); a worked-out count is not
@@ -255,11 +290,15 @@ export async function POST(request: Request) {
         });
       }
 
-      if (avgWeightKg != null) {
-        if (weightRecord) {
-          await tx.weightRecord.update({ where: { id: weightRecord.id }, data: { quantity: weightSampleQuantity ?? 1, avgWeightKg, scope: "SAMPLE", liveOrDressed: "LIVE" } });
-        } else {
-          await tx.weightRecord.create({ data: { batchId, date, quantity: weightSampleQuantity ?? 1, avgWeightKg, scope: "SAMPLE", liveOrDressed: "LIVE" } });
+      // The weighing goes to the day's weight record the same way: combined on Add, replaced on Edit, new otherwise.
+      if (avgWeightKg != null && weightSampleQuantity != null) {
+        const w = mergeWeight(dayWeight ? { quantity: dayWeight.quantity, avgWeightKg: Number(dayWeight.avgWeightKg) } : null, { quantity: weightSampleQuantity, avgWeightKg }, mode ?? (dayWeight ? null : "ADD"));
+        if (dayWeight && w.value) {
+          const updated = await tx.weightRecord.update({ where: { id: dayWeight.id }, data: { quantity: w.value.quantity, avgWeightKg: w.value.avgWeightKg } });
+          await recordRevision(tx, { entity: "WeightRecord", entityId: dayWeight.id, batchId, action: w.action as "ADD" | "EDIT", before: dayWeight, after: updated, entered: mode === "ADD" ? { quantity: weightSampleQuantity, avgWeightKg } : null, userId: session.user!.id, channel, submissionId, reason: "From the daily flock check." });
+        } else if (!dayWeight) {
+          const created = await tx.weightRecord.create({ data: { batchId, date, quantity: weightSampleQuantity, avgWeightKg, scope: "SAMPLE", liveOrDressed: "LIVE" } });
+          await recordRevision(tx, { entity: "WeightRecord", entityId: created.id, batchId, action: "CREATE", before: null, after: created, userId: session.user!.id, channel, submissionId, reason: "From the daily flock check." });
         }
       }
 
@@ -274,13 +313,13 @@ export async function POST(request: Request) {
       }
 
       if (temperatureC != null || humidityPercent != null || ammoniaPpm != null || input.litterCondition || input.pantingObserved || input.wingSpreadingObserved) {
+        const { temperatureC: tC, humidityPercent: hP, notes: kept } = v;
         const symptom = (input.pantingObserved || input.wingSpreadingObserved) ? "Heat / welfare signs observed" : "Daily environment check";
         const existingObservation = await tx.healthObservation.findFirst({ where: { batchId, observedAt: date, symptom } });
         const observationData = {
           farmId: currentFarmId(), batchId, observedAt: date, symptom, category: "ENVIRONMENT",
           affectedCount: liveCount, severity: (input.pantingObserved || input.wingSpreadingObserved) ? "HIGH" : "LOW" as any,
-          notes: input.notes ? String(input.notes) : null,
-          temperatureC, humidityPercent,
+          notes: kept, temperatureC: tC, humidityPercent: hP,
         };
         if (existingObservation) await tx.healthObservation.update({ where: { id: existingObservation.id }, data: observationData });
         else await tx.healthObservation.create({ data: observationData });
@@ -292,8 +331,14 @@ export async function POST(request: Request) {
 
     return NextResponse.json(row, { status: 201 });
   } catch (error) {
+    if (error instanceof CheckConflictError) {
+      return NextResponse.json({
+        error: "This day's check already has different readings. Keep the recorded ones (your other figures are still added) or replace them with yours.",
+        code: "DAILY_CHECK_CONFLICT", existing: error.existing, conflicts: error.conflicts,
+      }, { status: 409 });
+    }
     const message = error instanceof Error ? error.message : "Could not save daily flock check.";
-    const conflict = message.startsWith("OFFLINE_FEED_CONFLICT:");
-    return NextResponse.json({ error: message.replace(/^OFFLINE_FEED_CONFLICT: /, "") }, { status: conflict ? 409 : 400 });
+    const conflict = message.startsWith("OFFLINE_FEED_CONFLICT:") || message.startsWith("DAILY_CHECK_CHANGED:");
+    return NextResponse.json({ error: message.replace(/^(OFFLINE_FEED_CONFLICT|DAILY_CHECK_CHANGED): /, "") }, { status: conflict ? 409 : 400 });
   }
 }

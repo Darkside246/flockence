@@ -42,6 +42,23 @@ type DailyCheckPayload = {
   pantingObserved: boolean;
   wingSpreadingObserved: boolean;
   notes: string;
+  /** Only after the server found the day's check has different readings (inventory fix 1). */
+  mode?: "ADD" | "EDIT";
+  expectedUpdatedAt?: string;
+};
+
+type Conflict = { field: string; label: string; recorded: unknown; entered: unknown };
+type ConflictReply = { code: "DAILY_CHECK_CONFLICT"; error: string; existing: { id: string; updatedAt: string }; conflicts: Conflict[] };
+
+/** A refused save, with the server's reply so the form can offer the choice it asks for. */
+class SendError extends Error {
+  data: Record<string, unknown>;
+  constructor(message: string, data: Record<string, unknown>) { super(message); this.data = data; }
+}
+
+const shown = (v: unknown) => {
+  if (v && typeof v === "object" && "avgWeightKg" in v) { const w = v as { quantity: number; avgWeightKg: number }; return `${w.quantity} birds at ${w.avgWeightKg} kg`; }
+  return v == null || v === "" ? "blank" : String(v);
 };
 
 type QueueItem = {
@@ -79,7 +96,7 @@ async function send(payload: DailyCheckPayload) {
     body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Could not save daily flock check.");
+  if (!response.ok) throw new SendError(data.error || "Could not save daily flock check.", data);
   return data;
 }
 
@@ -115,6 +132,7 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
   const [wingSpreadingObserved, setWingSpreadingObserved] = useState(false);
   const [notes, setNotes] = useState("");
   const [message, setMessage] = useState("");
+  const [conflict, setConflict] = useState<{ payload: DailyCheckPayload; reply: ConflictReply } | null>(null);
   const [queueCount, setQueueCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [online, setOnline] = useState(false);
@@ -140,7 +158,13 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     const remaining: QueueItem[] = [];
     for (const item of current) {
       try {
-        await send(item.payload);
+        try { await send(item.payload); }
+        catch (error) {
+          // A queued check for a day that now has different readings keeps the recorded ones; everything else in it
+          // (deaths, feed, water, filled blanks) is still added, and what was typed is kept in the record's history.
+          if (error instanceof SendError && error.data.code === "DAILY_CHECK_CONFLICT") await send({ ...item.payload, mode: "ADD" });
+          else throw error;
+        }
       } catch (error) {
         remaining.push({
           ...item,
@@ -183,6 +207,25 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     });
     writeQueue(current);
     setQueueCount(current.length);
+  }
+
+  function saved(result: { liveBirdsNow?: number | null; lossesRecorded?: number; feedBasis?: string | null; waterBasis?: string | null }, day: string) {
+    try { if (waterSource.trim()) localStorage.setItem("flockence-water-source", waterSource.trim()); } catch { /* storage blocked */ }
+    setDiedCount("");setDiedReason("");setCulledCount("");setLiveCount("");setWaterReadingL("");setWaterAddedL("");
+    setConflict(null);
+    setRevision(v=>v+1);setMessage("Flock check saved for "+day+"."+(result?.liveBirdsNow!=null?" "+result.liveBirdsNow+" live birds remaining"+(result.lossesRecorded?" after "+result.lossesRecorded+" lost today":"")+".":"")+(result?.feedBasis?" Feed: "+result.feedBasis+".":"")+(result?.waterBasis?" "+result.waterBasis:""));
+  }
+
+  /** The person's choice after the server found different readings: keep the recorded ones, or replace them. */
+  async function resolve(mode: "ADD" | "EDIT") {
+    if (!conflict) return;
+    const payload = { ...conflict.payload, mode, ...(mode === "EDIT" ? { expectedUpdatedAt: conflict.reply.existing.updatedAt } : {}) };
+    try {
+      saved(await send(payload), payload.date);
+    } catch (error) {
+      setConflict(error instanceof SendError && error.data.code === "DAILY_CHECK_CONFLICT" ? { payload: conflict.payload, reply: error.data as unknown as ConflictReply } : null);
+      setMessage(error instanceof Error ? error.message : "Could not save today's flock check.");
+    }
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -235,11 +278,12 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     }
 
     try {
-      const saved = await send(payload);
-      try { if (waterSource.trim()) localStorage.setItem("flockence-water-source", waterSource.trim()); } catch { /* storage blocked */ }
-      setDiedCount("");setDiedReason("");setCulledCount("");setLiveCount("");setWaterReadingL("");setWaterAddedL("");
-      setRevision(v=>v+1);setMessage("Flock check saved for "+date+"."+(saved?.liveBirdsNow!=null?" "+saved.liveBirdsNow+" live birds remaining"+(saved.lossesRecorded?" after "+saved.lossesRecorded+" lost today":"")+".":"")+(saved?.feedBasis?" Feed: "+saved.feedBasis+".":"")+(saved?.waterBasis?" "+saved.waterBasis:""));
+      saved(await send(payload), payload.date);
     } catch (error) {
+      if (error instanceof SendError && error.data.code === "DAILY_CHECK_CONFLICT") {
+        setConflict({ payload, reply: error.data as unknown as ConflictReply });
+        return;
+      }
       if (!navigator.onLine) {
         try {
           enqueue(payload);
@@ -260,6 +304,15 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     </div>
     {queueCount > 0 && <p className="notice" role="status">{syncing ? "Syncing offline flock checks..." : queueCount + " flock check" + (queueCount === 1 ? "" : "s") + " waiting for a connection. They are kept by flock and date on this device."}</p>}
     {message && <p className="notice" role="status">{message}</p>}
+    {conflict && <div className="notice check-conflict" role="alert">
+      <p><strong>This day's check already has different readings.</strong> Nothing has been saved yet.</p>
+      <ul>{conflict.reply.conflicts.map((c) => <li key={c.field}>{c.label}: recorded {shown(c.recorded)}, you entered {shown(c.entered)}</li>)}</ul>
+      <p className="muted">Either way, the deaths, feed and water you entered are added, and every version is kept in the record's history.{conflict.reply.conflicts.some((c) => c.field === "avgWeightKg") ? " Keeping adds your weighing to the day's as one combined sample." : ""}</p>
+      <div className="ds-actions check-conflict-actions">
+        <button type="button" className="button" disabled={formBusy} onClick={() => void submitOnce(() => resolve("ADD"))()}>Keep the recorded readings</button>
+        <button type="button" className="button" disabled={formBusy} onClick={() => void submitOnce(() => resolve("EDIT"))()}>Replace with mine</button>
+      </div>
+    </div>}
     <form className="form check-form" onSubmit={submitOnce(submit)}>
       <fieldset className="check-section">
         <legend>Flock and date</legend>
