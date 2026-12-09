@@ -203,6 +203,8 @@ export async function runVisionInspection(request: InspectionRequest): Promise<I
       const observation = await tx.healthObservation.create({
         data: {
           farmId: currentFarmId(),
+          // Inventory fix 3: a camera picture came from a device; an uploaded photo keeps the person's channel.
+          ...(capture ? { channel: "DEVICE" } : {}),
           batchId,
           observedAt: capture?.capturedAt ?? new Date(),
           symptom: automatic ? "Farm Vision automatic inspection" : "Farm Vision inspection",

@@ -240,7 +240,7 @@ export async function keepAlerts(answer: OriyaAnswer, source: string) {
     if (typeof alert?.kind !== "string" || !/^[A-Z_]{3,40}$/.test(alert.kind) || typeof alert.text !== "string") continue;
     await prisma.healthObservation.create({
       data: {
-        farmId: currentFarmId(), observedAt: new Date(), category: `ORIYA:${alert.kind}`, symptom: alert.text.slice(0, 300),
+        farmId: currentFarmId(), channel: "ORIYA", observedAt: new Date(), category: `ORIYA:${alert.kind}`, symptom: alert.text.slice(0, 300),
         severity: alert.urgent ? "URGENT" : "MODERATE", affectedCount: 1, notes: `From Oriya (${source}).`,
       },
     });

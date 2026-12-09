@@ -2,7 +2,8 @@ import type { FarmRole } from "@/lib/farm-roles";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { sessionCookieFromRequest, sessionFromToken } from "@/lib/auth";
-import { beginRequestScope, setRequestFarm } from "@/lib/farm-scope";
+import { beginRequestScope, setRequestFarm, setRequestSource } from "@/lib/farm-scope";
+import { entrySource } from "@/lib/record-integrity-rules.mjs";
 import { farmLockedForDeletion } from "@/lib/farm-deletion";
 
 export async function requireCurrentUser(request: Request) {
@@ -25,6 +26,10 @@ export async function requireCurrentUser(request: Request) {
   if (!user) throw new Error("USER_NOT_FOUND");
   // A farm scheduled for deletion is locked: only its owner can still sign in, to download the data or cancel.
   if (user.role !== "OWNER" && await farmLockedForDeletion(user.farmId)) throw new Error("FARM_LOCKED");
+  // Who and how (inventory fix 3): records this request saves carry this person and channel. A page can only say it is
+  // Quick log (and whether an AI reading was checked), which lowers how much the record is trusted, never raises it.
+  const source = entrySource(request.headers.get("x-flockence-entry"));
+  setRequestSource(scope, user.id, source.channel, source.provenance);
   return user;
 }
 

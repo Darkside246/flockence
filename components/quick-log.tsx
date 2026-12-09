@@ -25,8 +25,8 @@ export const localToday = () => { const d = new Date(); return new Date(d.getTim
 export const num = (v: unknown) => (v === "" || v == null ? null : Number(v));
 export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random());
 
-async function post(url: string, body: object) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function post(url: string, body: object, entry?: string) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(entry ? { "x-flockence-entry": entry } : {}) }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof d?.error === "string" ? d.error : "Flockence could not save this record.");
   return d;
@@ -34,17 +34,20 @@ async function post(url: string, body: object) {
 
 /** Saves one checked proposal through the authoritative route for that record. */
 export async function saveEntry(e: Entry, submissionId: string) {
+  // Inventory fix 3: a record proposed from a note is saved as Quick log, and an AI reading the person checked says so;
+  // a record typed into the form is an ordinary web entry.
+  const entry = e.source === "ai" ? "quick-log-ai" : e.source === "rules" ? "quick-log" : undefined;
   const notes = e.source === "form" ? null : "Quick log" + (e.source === "ai" ? " (AI reading, checked)" : "") + ": " + e.text.slice(0, 200);
   switch (e.type) {
     case "MORTALITY":
-      return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId });
+      return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId }, entry);
     case "FEED":
-      return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId });
+      return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId }, entry);
     case "WEIGHT":
-      return post("/api/weights", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE" });
+      return post("/api/weights", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE" }, entry);
     case "EXPENSE":
       // The retry key is ignored by a server without the expense key change (#148) and used once it has it.
-      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId });
+      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId }, entry);
     case "EGGS": {
       // Live hens come from the flock ledger for that date, the same source the egg form uses; never typed twice.
       const r = await fetch("/api/flock-ledger?" + new URLSearchParams({ batchId: String(e.flockId), date: e.date }), { cache: "no-store" });
@@ -56,7 +59,7 @@ export async function saveEntry(e: Entry, submissionId: string) {
         batchId: e.flockId, date: e.date, liveHens: d.live, totalEggs: num(e.totalEggs), saleableEggs: saleable,
         dirtyEggs: num(e.dirtyEggs) ?? 0, crackedEggs: num(e.crackedEggs) ?? 0, floorEggs: num(e.floorEggs) ?? 0, rejectedEggs: num(e.rejectedEggs) ?? 0, brokenEggs: num(e.brokenEggs) ?? 0,
         householdEggs: 0, hatchingEggs: 0, averageEggWeightG: null, notes, grades: [{ grade: "UNGRADED", quantity: saleable }],
-      });
+      }, entry);
     }
   }
 }

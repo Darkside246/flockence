@@ -7,3 +7,6 @@ export function madeByDailyCheck(entity: string, id: string): boolean;
 export function voidReason(value: unknown): string | null;
 export function snapshotOf(row: Record<string, unknown> | null | undefined): Record<string, unknown>;
 export function voidRefusal(entity: string, id: unknown, reason: unknown): VoidRefusal | null;
+export type RecordChannel = "WEB" | "OFFLINE" | "DAILY_CHECK" | "QUICK_LOG" | "OPERATOR_WHATSAPP" | "ORIYA" | "DEVICE" | "IMPORT" | "SYSTEM";
+export const RECORD_CHANNELS: RecordChannel[];
+export function entrySource(header: string | null | undefined): { channel: "WEB" | "QUICK_LOG"; provenance: "AI_PROPOSED_CONFIRMED" | null };

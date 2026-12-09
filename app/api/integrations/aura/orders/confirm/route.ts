@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       }
       const created = await tx.sale.create({
         data: {
-          farmId: currentFarmId(), date: new Date(), customerId, customerName,
+          farmId: currentFarmId(), date: new Date(), customerId, customerName, channel: "OPERATOR_WHATSAPP", // inventory fix 3
           totalMinor: Number(quote.totalMinor), amountPaidMinor: 0, paymentStatus: "UNPAID",
           recordStatus: "ACTUAL", orderStatus: "CONFIRMED", fulfillmentMethod, deliveryAddress,
           source: "AURA_WHATSAPP", externalId: idempotencyKey,
