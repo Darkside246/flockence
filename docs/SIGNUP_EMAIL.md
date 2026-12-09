@@ -11,6 +11,16 @@ Edit the subject and message bodies in `lib/mail.ts`. Set `FLOCKENCE_WELCOME_EMA
 
 No schema migration is needed. Account creation, proof consumption, and the new farm session are transactional. Free signup and invitation signup use separate routes.
 
+
+## Setup guide email
+
+When an owner account is created (password signup or verified Free signup), or the first time Oriya fetches the setup
+guide over the farm link, Flockence emails the farm's owners a guide to getting the most out of the software: each set-up
+and daily-recording step, why it matters, how to do it, and a link into the farm's Flockence. It is sent once per farm
+(the `setup_guide.emailed_at` setting records it) and never to `@oriya.invalid` placeholder addresses. Its wording is
+editable in Settings > Email as "Setup guide". It is on by default (owner decision, 9 December 2026); set `FLOCKENCE_SETUP_GUIDE_EMAIL="off"` to stop it.
+Farmers can open the same guide at any time on the **Guide & help** page (`/guide`, in Settings & administration), with plain "How do I…" help (`lib/help-topics.mjs`) and an "Email me this guide" button (`POST /api/setup-guide`).
+
 ## Account form protection
 
 The same two reCAPTCHA keys enable the server-verified challenge on password sign-in, invitation or owner setup, password-reset requests, and public Free signup. Set `FLOCKENCE_AUTH_CAPTCHA="on"` on the hosted instance to require the keys even if the environment is accidentally incomplete. Verify the production hostname and keys in staging before enabling that setting. It applies to all local account roles and plans.

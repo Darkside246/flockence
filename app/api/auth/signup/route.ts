@@ -1,5 +1,6 @@
 import { accountCaptchaResponse, accountClientIp, accountFormOriginResponse, accountRateLimitResponse, readAccountForm } from "@/lib/account-form-security";
 import { sendWelcomeEmail } from "@/lib/mail";
+import { emailSetupGuideOnce } from "@/lib/setup-guide";
 import { after, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -116,6 +117,12 @@ async function signup(request: Request) {
         } catch {
           console.warn("[flockence-mail] Welcome email delivery failed.");
         }
+      });
+    }
+    // The farmer setup guide goes to the farm's owner once, when the owner account is created.
+    if (user.role === "OWNER") {
+      after(async () => {
+        try { await runAsFarm(user.farmId, () => emailSetupGuideOnce()); } catch { console.warn("[flockence-mail] Setup guide email delivery failed."); }
       });
     }
     return response;

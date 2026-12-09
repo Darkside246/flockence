@@ -72,6 +72,11 @@ export async function sendWelcomeEmail(to: string, userId: string) {
   }), "flockence-welcome-" + userId);
 }
 
+/** The farmer setup guide (lib/setup-guide.ts builds it from the farm's records; the steps are always included). */
+export async function sendSetupGuideEmail(to: string, message: { subject: string; text: string; html: string }, key: string) {
+  return sendEmail(to, await templated("setup_guide", message), key);
+}
+
 export async function sendFreeSignupVerificationEmail(to: string, url: string) {
   return sendEmail(to, await templated("signup_verification", {
     subject: "Verify your email for Flockence",
