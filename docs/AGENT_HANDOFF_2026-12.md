@@ -160,6 +160,8 @@ The partner portal (item 5), built to the owner's Studio brief and Issue #118. F
 
 ## Remaining work, and why
 
+> **Update, 8 December 2026:** the data inventory (#180), projection engine design (#181) and farmer setup guide (#183) are draft PRs. Their done and pending lists are in [FLOCKENCE_HANDOFF.md, "Data foundation, projection engine and setup guide"](FLOCKENCE_HANDOFF.md#data-foundation-projection-engine-and-setup-guide-december-8-2026).
+
 **Before anything goes live**
 
 1. **Merge and deploy, owner-led.**

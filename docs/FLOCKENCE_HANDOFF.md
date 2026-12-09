@@ -1,6 +1,6 @@
 # Flockence engineering handoff
 
-_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" was added December 8, 2026._
+_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" and "Data foundation, projection engine and setup guide" were added December 8, 2026._
 
 This handoff records the production release, what was verified, and where to resume. Use GitHub for source and the Spaceship VPS for deployment and staging. Production is [flockence.com](https://flockence.com). The Flockence repository is `Darkside246/flockence` and the deployment source is `main`. Keep work in Flockence. Changes to the Oriya repository, its deployment, and its Operator configuration are outside the current instructions. Use its existing contracts for compatibility checks.
 
@@ -85,6 +85,56 @@ The user wants the farm administrator to select a role and enter an email. The r
 3. Create the user, record credentials and consume the invitation atomically. Simultaneous redemption must produce at most one membership. Handle expiry, revocation, replay, delivery failures, and safe reissue. Keep errors for invalid public links generic.
 4. Audit actual API coverage. Farm Hands need everyday logs within their farm. Supervisors manage farm operations and the lower roles they are authorized to manage. Read Only must reject writes, and access to sensitive data and exports requires explicit policy. Owners control privileged roles and sensitive settings. Preserve the last Owner requirement. Feature entitlements remain separate from farm roles.
 5. Test delivery failures, email and farm binding, expiry, replay, concurrent attempts, unauthorized role changes, ordinary Free signup, existing code redemption, and isolation with the dedicated PostgreSQL tenant role. Test mail against a staging inbox and run the browser registration flow before enabling production delivery.
+
+## Data foundation, projection engine and setup guide (December 8, 2026)
+
+All of this is on GitHub as **draft PRs, not merged and not deployed**. None of it changes the schema, the database or the service configuration. Nothing here has been checked on flockence.com.
+
+### Done (draft PRs)
+
+| PR | What | Checks |
+| --- | --- | --- |
+| [#180](https://github.com/Darkside246/flockence/pull/180) | `docs/data-foundation/DATA_INVENTORY.md`: read-only audit of 73 models, the routes that write them, calculations, overwrite and duplicate risks, missing values stored as 0, free text, source tracking, and **12 prioritised fixes** (§7). | Documentation only. |
+| [#181](https://github.com/Darkside246/flockence/pull/181) | `docs/projection-engine/DESIGN.md`: reference library, flock and house profile, feed, water and growth models, projection records that are never overwritten, the three levels, validation and build order (§9). The owner decisions are recorded in §10. `REFERENCE_VALUES.md` gains the checked Ross 308 and Ross 308 AP 2022 day-42 values and the Ross 2025 handbook water and weighing figures. | Documentation only. |
+| [#183](https://github.com/Darkside246/flockence/pull/183) | Farmer setup guide. Each step says why and how, and is ticked against the farm's records. The email goes once per farm to owners at signup or on the first Oriya fetch (never to `@oriya.invalid`). WhatsApp goes through Oriya's signed pull, `POST /api/integrations/oriya/setup-guide` (`flockence.setup-guide.v1`). It also adds `GET`/`POST /api/setup-guide`, and the **Guide & help** page (`/guide`): the checklist plus searchable "How do I…" help. | `npm test` 679 passed; `tsc --noEmit` clean. |
+
+**Owner decisions, December 8, 2026** (recorded in DESIGN.md §10):
+- Breed is usually unknown. Keep it optional ("Not known"), and use the span of the held curves when it is missing.
+- The reference library and projection tables are approved in principle; each schema change still needs a SQL plan.
+- Ranges are 80 %.
+- Wastage is set by the farmer and never assumed.
+- Downloads of the reference guides are approved.
+- The setup guide email stays on by default (9 December 2026).
+- Database fixes approved (9 December 2026). Fix 1 approach: an append-only revision table plus an explicit Add or Edit choice on a second save.
+
+### Pending: to build, in order
+
+1. **Review the drafts:** #177 (WhatsApp capture contract), #178 (eggs: no silent overwrite), #180, #181 and #183.
+2. **Inventory fix 9, no schema change.** Done as draft [PR #187](https://github.com/Darkside246/flockence/pull/187) (branch `fix/assumed-openings`), awaiting review. Feed store and feeder stock should start from the latest stock count, or say "from an assumed empty start". Bird-days and hen-day % should leave out days with an unknown bird count instead of counting them as zero (`lib/feed-ledger.ts:16-25,98`, `lib/layer-planning.mjs:79`, `lib/farm-engine.mjs:174,505,535`).
+3. **Inventory fix 1:** done as draft [PR #188](https://github.com/Darkside246/flockence/pull/188), stacked on #178 (merge #178 first, then retarget #188 to `main`). It adds the append-only `RecordRevision` table, the additive SQL `ops/postgres/add-record-revisions.sql` (release step 14), and an Add or Edit choice on a second daily check or weighing. Tested on a throwaway PostgreSQL 18 database.
+4. **Inventory fix 2:** done as draft [PR #191](https://github.com/Darkside246/flockence/pull/191), based on `main`. It adds the additive `SubmissionReceipt` table (`ops/postgres/add-submission-receipts.sql`) and makes a retry key required on every route that creates an event; Oriya alerts are kept once per check. At release, a page opened before the update has to be reloaded once. #188 and #191 both add item 14 to `DEPLOY_RELEASE.md`; whichever merges second renumbers its item to 15.
+5. **Inventory fix 3:** done as draft [PR #192](https://github.com/Darkside246/flockence/pull/192), based on `main`. It adds `createdByUserId` and `channel` to the 16 core record tables, filled by the database layer from the signed-in person and how the entry came in; AI-read Quick log entries are `AI_PROPOSED_CONFIRMED`. The additive SQL is `ops/postgres/add-record-source.sql`. Old rows stay "not recorded" except where the channel is certain. #188, #191 and #192 each add item 14 to `DEPLOY_RELEASE.md`; renumber them on merge.
+6. **Inventory fixes 4–8 and 10–12**, as listed in DATA_INVENTORY.md §7.
+   - Also from #187: include farm-to-farm feed transfers in the feed store figure, as the stock-count reconciliation already does.
+7. **Projection engine, one PR per step (DESIGN.md §9):**
+   1. reference library tables, with no behaviour change;
+   2. profile: breed and sex as codes, a `House` table, feed composition;
+   3. a `Projection` table, then `feed-demand-1` at level 1 with a backtest;
+   4. `water-demand-1`;
+   5. `growth-ref-1` with `WeightSample`;
+   6. level-2 adjustments, then level-3 calibration (at least 2 flocks, n0 = 3);
+   7. scenarios replacing `lib/scenarios.ts`;
+   8. risk, litter and processing models.
+8. **Setup guide follow-ups:**
+   - Oriya sends the guide when a farm is linked and on the "guide" command. This work is in the Oriya repository, outside these instructions.
+   - Done in #183: the Guide & help page. Still to do: add help topics as new screens arrive, and show a link to the guide on the dashboard until set-up is complete.
+
+### Pending: owner actions
+
+- Download the Cobb 500 broiler performance guide in a browser (the site refused automated fetches) so its values can be checked.
+- Send the CIMH permission email (rcc@cimh.edu.bb) about commercial use of the climate outlooks.
+- Database fixes approved by the owner on 9 December 2026. Each still ships with its reviewed SQL plan in its PR.
+- Find a source for water ratios by drinker type (Ross 2025 gives only 1.6–1.8 overall).
 
 ## Other open work and dependencies
 
