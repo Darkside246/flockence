@@ -580,3 +580,29 @@ best close up (trays), not from a pen camera far away.
 Limits: the egg model was trained on public pictures of eggs. It needs the bird counter (detector service) running with `EGG_WEIGHTS`; without it the
 switch does nothing. Check it on the farm's own camera pictures before relying on it. How often eggs are seen depends
 on how often the camera is checked (its interval, or the heat watch's).
+
+## Bird size from the camera: phase 1, collecting (owner, 9 Dec 2026)
+
+The owner asked whether the cameras could estimate average weight. The models only find birds; they do not weigh them.
+The plan is a growth trend calibrated to the farm's own scale weighings, in three phases. Phase 1 only collects.
+
+- After each live check with the bird counter, `lib/bird-size.ts` keeps the day's box sizes per camera in a Setting row
+  (`BIRD_SIZE_V1:<hash of the camera name>`, per farm). It stores numbers only, never pictures, keeps 120 days, and
+  shows nothing.
+- `lib/bird-size-rules.mjs` measures only birds that are clean enough:
+  - the counter is at least 0.5 sure;
+  - the box is not cut off by the picture's edge;
+  - the box does not overlap another bird.
+- The camera is angled and wide-lens, so near birds look bigger. Sizes are therefore kept separately for each part of a
+  3 x 3 grid of the picture and only compared within the same part. A part counts in a check only with 3 or more
+  clean birds.
+- Only daytime checks are used, 07:00 to 17:59 farm time, because more birds stand then.
+- **Phase 2 (calibrate)**:
+  - pick each camera's steadiest part;
+  - pair its daily size with the farm's weighings (WeightRecord), and fit weight against area^1.5 after 3 or more
+    weighings over 2 or more weeks;
+  - test the fit on the next weighing before showing "about N kg (±M)".
+- **Phase 3 (alerts)**: say when growth flattens for three days or more.
+
+Expect a trend, not a scale: perhaps within 10 to 15% on an angled camera. Each new flock, or a moved camera, starts its
+calibration again.
