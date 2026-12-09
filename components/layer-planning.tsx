@@ -71,7 +71,7 @@ export function LayerPlanning() {
 
         <figure className="layer-weeks">
           <figcaption>Laying rate by week (hen-day %), last 12 weeks. Grey: no collection recorded that week.</figcaption>
-          <ol>{f.weekly.map((w) => <li key={w.weekEnding} title={`Week ending ${date(w.weekEnding)}: ${w.rate == null ? "not recorded" : w.rate + "% from " + w.eggs.toLocaleString() + " eggs over " + w.days + " day(s)"}`}>
+          <ol>{f.weekly.map((w) => <li key={w.weekEnding} title={`Week ending ${date(w.weekEnding)}: ${w.rate == null ? "not recorded" : w.rate + "% from " + w.eggs.toLocaleString() + " eggs over " + w.days + " day(s)" + (w.daysLeftOut ? `; ${w.daysLeftOut} day(s) with no hen count left out` : "")}`}>
             <span className="layer-week-bar" data-empty={w.rate == null || undefined} style={{ height: `${w.rate == null ? 100 : Math.max(2, Math.min(100, w.rate))}%` }} />
             <span className="sr-only">Week ending {date(w.weekEnding)}: {w.rate == null ? "not recorded" : `${w.rate}%`}</span>
           </li>)}</ol>
