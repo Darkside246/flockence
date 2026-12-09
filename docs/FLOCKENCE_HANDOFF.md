@@ -1,20 +1,27 @@
 # Flockence engineering handoff
 
-_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" was added December 8, 2026. "Release 2a7e80b, December 9, 2026" was added December 9, 2026._
+_Last checked November 27, 2026. The section "Main since the a30b4ab release" was added November 30, 2026. "Outage and fix, December 8, 2026" was added December 8, 2026. "Release 2a7e80b" and "Releases c6dbe91 and 9b0385c, and the bird counter" were added December 9, 2026._
 
 This handoff records the production release, what was verified, and where to resume. Use GitHub for source and the Spaceship VPS for deployment and staging. Production is [flockence.com](https://flockence.com). The Flockence repository is `Darkside246/flockence` and the deployment source is `main`. Keep work in Flockence. Changes to the Oriya repository, its deployment, and its Operator configuration are outside the current instructions. Use its existing contracts for compatibility checks.
 
 ## Production state
 
+### Releases c6dbe91 and 9b0385c, and the bird counter, December 9, 2026
+
+- **Live release.** `/opt/flockence-release-9b0385c/app`, `main` at `9b0385c83e0ffd400cd04c08caa000d9af1cf2a6` (PR #197). Before it: `c6dbe91` (PR #196, backup `/var/backups/flockence-before-c6dbe91-20261209T204104Z.dump`) and `2a7e80b` (below). Backup before 9b0385c: `/var/backups/flockence-before-9b0385c-20261209T213703Z.dump`. Undo: `sudo cp -p /var/backups/flockence-zz-release-before-9b0385c.conf /etc/systemd/system/flockence.service.d/zz-release.conf && sudo systemctl daemon-reload && sudo systemctl restart flockence.service`.
+- **Bird counter running.** `flockence-detector.service` on 127.0.0.1:8090, CPU only (no graphics card), installed by `ops/systemd/enable-detector.sh`. Code, models and Python are in `/opt/flockence-detector`; settings in `/etc/flockence/detector.env` (root:flockence 640). Models: birds-mix (sha256 1d3f97f9f4c6), panting (540a40db23df), eggs (efd7fed2c2a7), cracked eggs (cb34a91a7e12). The app's `.env` got `VISION_DETECTOR`, `DETECTOR_URL` and `DETECTOR_TOKEN` (backup `/var/backups/flockence-env-before-detector-20261209T211746Z`); the release script carries them into each new release.
+- **Measured on the VPS.** A three-picture check takes 3.8 s with birds only and 5.9 s with all four models (13 s before PR #197). The models load in 14 s after a restart. The counter uses about 1.2 GB, and about 2.2 GB of the server stays free.
+- **After a release that changes `services/detector`**, run `enable-detector.sh` again without a folder; it copies the code and keeps the token and the models.
+- **Still to do.** The farm's switch on Farm Vision → Bird counter (owner), and signed-in checks of the new screens.
+
 ### Release 2a7e80b, December 9, 2026
 
-- **Live release.** `flockence.service` runs from `/opt/flockence-release-2a7e80b/app`, `main` at `2a7e80b1f675f26d1221f8f881d89d82313e15e5`. The previous release was `/opt/flockence-release-64222d1/app`; keep it until the new screens are checked, because the undo uses it.
+- **Release.** `flockence.service` ran from `/opt/flockence-release-2a7e80b/app`, `main` at `2a7e80b1f675f26d1221f8f881d89d82313e15e5`. The previous release was `/opt/flockence-release-64222d1/app`; keep it until the new screens are checked, because the undo uses it.
 - **What it adds.** PRs #182 (heat forecast for each pen), #186 (camera heat watch, per-farm hot hours, panting share, forecast check), #189 (egg watch and cracked eggs) and #194 (bird counter counts at the detector's cut-off, default 0.25). None of them changes the schema.
 - **How.** The operator ran `ops/release/switch-release.sh` as `flockadmin`. Every SQL file reported only "already exists, skipping". The first readiness probe ran before the port opened; the script then reported running revision `2a7e80b` and HTTP 200 from https://flockence.com/login.
 - **Backup.** `/var/backups/flockence-before-2a7e80b-20261209T203018Z.dump`.
 - **Undo the app switch** (the database stays): `sudo cp -p /var/backups/flockence-zz-release-before-2a7e80b.conf /etc/systemd/system/flockence.service.d/zz-release.conf && sudo systemctl daemon-reload && sudo systemctl restart flockence.service`.
 - **Checked from outside.** The login page loads on the new release. Signed-in checks of Farm Vision (hot-hours strip, egg watch settings) and the pen heat forecast are still to do.
-- **Not running yet.** The detector service (`services/detector`, bird counter, panting, eggs, cracked eggs) is not started on the VPS. Until it is, the new camera models do nothing. See CAMERA_VISION.md, "Running the bird counter".
 
 ### Outage and fix, December 8, 2026
 
