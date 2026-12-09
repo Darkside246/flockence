@@ -5,10 +5,11 @@ import { currentUserOrRoleResponse } from "@/lib/current-user";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
-import { currentFarmId, ensureFarm } from "@/lib/operations";
+import { currentFarmId } from "@/lib/operations";
+import { storeHistory } from "@/lib/thermometers";
 import { FARM_TIME_ZONE } from "@/lib/poultry-metrics.mjs";
 import { LAYOUT_KEY } from "@/lib/sensor-trigger-rules.mjs";
-import { BUCKET_MINUTES, CSV_DEVICES, MAX_ROWS_PER_REQUEST, TEMP_RANGE_C, bucketOf, farmLocalToUtc } from "@/lib/thermometer-csv.mjs";
+import { CSV_DEVICES, MAX_ROWS_PER_REQUEST, TEMP_RANGE_C, bucketOf, farmLocalToUtc } from "@/lib/thermometer-csv.mjs";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
@@ -76,19 +77,6 @@ export async function POST(request: Request) {
   }
   if (!readings.length) return NextResponse.json({ added: 0, skipped: rows.length }, { headers });
 
-  await ensureFarm();
-  const farmId = currentFarmId();
-  const times = readings.map((r) => r.readAt.getTime());
-  const slot = (ms: number) => Math.floor(ms / (BUCKET_MINUTES * 60_000));
-  const existing = await prisma.thermometerReading.findMany({
-    where: { farmId, sensor, readAt: { gte: new Date(Math.min(...times)), lt: new Date(Math.max(...times) + BUCKET_MINUTES * 60_000) } },
-    select: { readAt: true }, take: 20_000,
-  });
-  const taken = new Set(existing.map((e) => slot(e.readAt.getTime())));
-  const fresh = readings.filter((r) => !taken.has(slot(r.readAt.getTime())));
-  const result = fresh.length ? await prisma.thermometerReading.createMany({
-    data: fresh.map((r) => ({ farmId, sensor, readAt: r.readAt, temperatureC: r.c, humidityPercent: r.rh, source })),
-    skipDuplicates: true,
-  }) : { count: 0 };
-  return NextResponse.json({ added: result.count, skipped: rows.length - result.count }, { headers });
+  const added = await storeHistory(sensor, readings.map((r) => ({ readAt: r.readAt, temperatureC: r.c, humidityPct: r.rh })), source);
+  return NextResponse.json({ added, skipped: rows.length - added }, { headers });
 }

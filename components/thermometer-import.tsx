@@ -62,7 +62,7 @@ export function ThermometerImport() {
   const ready = files.filter((f) => f.state === "ready");
   return <section className="section card">
     <div className="section-head"><div><div className="hero-kicker">History</div><h3>Import thermometer readings</h3>
-      <p>Bring in past readings from your thermometer app&apos;s export file (in the SwitchBot app: the thermometer, then Export data). Months of history let the heat forecast learn each pen sooner and suggest your farm&apos;s own hot hours.</p></div></div>
+      <p>Bring in past readings from your thermometer app&apos;s export file (in the SwitchBot app: the thermometer, then Export data). Months of history let the heat forecast learn each pen sooner and suggest your farm&apos;s own hot hours. SensorPush history comes in by itself once the account is connected above; SwitchBot and Govee only share the latest reading with other apps, so their past readings come from the export file.</p></div></div>
     <label className="thermo-import-pick button">Choose CSV files<input type="file" accept=".csv,text/csv" multiple onChange={(e) => { void choose(e.target.files); e.target.value = ""; }} /></label>
     {files.length > 0 && <ul className="thermo-import-list">
       {files.map((f) => <li key={f.id} className={"thermo-import-file is-" + f.state}>

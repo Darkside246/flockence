@@ -103,6 +103,20 @@ SwitchBot app: the thermometer, then Export data; other files with time, tempera
   by opt-in later.
 - Rows outside -20 to 70 °C or 0 to 100% humidity, and times that do not exist, are left out and counted.
 
+### History pulled automatically (SensorPush)
+
+A connected SensorPush account (Settings > Devices) fills its own history in the background, with no file needed:
+
+- The last 30 days after connecting, then any gap later (Flockence's server down, or the gateway offline and catching
+  up), from `POST /api/v1/samples` with `startTime`/`stopTime` (`fillSensorPushHistory` in `lib/sensor-accounts.ts`).
+- At most 2 calls of 48 hours per 5-minute round, so a month for a few sensors takes about 75 minutes and the account's
+  API is not hammered. Minute samples become 5-minute averages labelled `SENSORPUSH_HISTORY`; slots with a live reading
+  are left alone (`storeHistory` in `lib/thermometers.ts`, shared with the CSV import).
+- **Batteries:** this reads SensorPush's cloud, where the gateway has already sent each minute's sample. The
+  thermometers are never contacted, so it uses no battery. The same holds for the live reads of every brand.
+- **SwitchBot and Govee** share only the latest reading with other apps (no history in their APIs), so their past
+  readings come from the app's export file through the import above. Their live readings are already automatic.
+
 ## One account and many farms (2026-11-02)
 
 - **Many farms, walled off.** Every database call goes through `lib/prisma.ts`, which limits it to the farm of the

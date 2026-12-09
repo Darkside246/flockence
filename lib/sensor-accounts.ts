@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
 import { runAsFarm, runUnscoped } from "@/lib/farm-scope";
-import { storeReadings } from "@/lib/thermometers";
+import { storeHistory, storeReadings } from "@/lib/thermometers";
 import {
-  GOVEE_API, SENSORPUSH_API, goveeReading, goveeSensors, goveeStateRequest, maskEmail, pollDue, readingNames, seal,
+  GOVEE_API, HISTORY_LIMIT, SENSORPUSH_API, goveeReading, historyWindow, sensorPushHistory, goveeSensors, goveeStateRequest, maskEmail, pollDue, readingNames, seal,
   sensorPushReadings, sensorPushSensors, unseal, validEmail, validGoveeKey, type AccountSensor, type Provider,
 } from "@/lib/sensor-account-rules.mjs";
 
@@ -26,6 +26,8 @@ type Connection = {
   apiKey?: string;                       // Govee
   email?: string; password?: string;     // SensorPush
   token?: { access: string; expiresAt: number };
+  /** SensorPush: each sensor's history is filled up to this time (ISO), by sensor id. */
+  history?: Record<string, string>;
 };
 
 export class SensorAccountError extends Error {}
@@ -158,7 +160,7 @@ export async function sensorAccountsStatus() {
       account: c.email ? maskEmail(c.email) : "API key saved",
       sensors: c.sensors.map((s) => {
         const r = byName.get(s.name);
-        return { id: s.id, name: s.name, on: s.on, reading: r ? { readAt: r.readAt.toISOString(), temperatureC: Number(r.temperatureC), humidityPercent: r.humidityPercent == null ? null : Number(r.humidityPercent) } : null };
+        return { id: s.id, name: s.name, on: s.on, historyTo: provider === "SENSORPUSH" ? historyFilledTo(c, s.id) : null, reading: r ? { readAt: r.readAt.toISOString(), temperatureC: Number(r.temperatureC), humidityPercent: r.humidityPercent == null ? null : Number(r.humidityPercent) } : null };
       }),
     });
   }
@@ -194,6 +196,9 @@ export async function pollSensorAccounts(force = false, now = new Date(), minMin
         }
       }
       stored += await storeReadings(readings, provider);
+      // History in the background (SensorPush only: Govee's API gives no history). It reads SensorPush's cloud, where the
+      // gateway already sent every minute's sample, so the thermometers are never woken and their batteries are not used.
+      if (provider === "SENSORPUSH") stored += await fillSensorPushHistory(c, ticked, now);
       c.lastError = ticked.length && !readings.length ? "No sensor answered. Check the sensors are online in their own app." : undefined;
     } catch (error) {
       c.lastError = error instanceof SensorAccountError ? error.message : "The sensor cloud did not answer.";
@@ -201,6 +206,39 @@ export async function pollSensorAccounts(force = false, now = new Date(), minMin
     await write(c);
   }
   return stored;
+}
+
+const HISTORY_CALLS_PER_ROUND = 2;
+
+/**
+ * Fills SensorPush history a step at a time: the last 30 days after connecting, then any gap (the server was down, the
+ * gateway was offline and caught up later). At most 2 calls of 48 hours per 5-minute round, so a month takes about
+ * 75 minutes for a few sensors and the account's API is never hammered. Readings are 5-minute averages labelled
+ * SENSORPUSH_HISTORY; slots that already have a live reading are left alone.
+ */
+async function fillSensorPushHistory(c: Connection, ticked: Sensor[], now: Date) {
+  let stored = 0, calls = 0;
+  c.history = Object.fromEntries(Object.entries(c.history ?? {}).filter(([id]) => ticked.some((s) => s.id === id)));
+  for (const s of ticked) {
+    if (calls >= HISTORY_CALLS_PER_ROUND) break;
+    const win = historyWindow(c.history[s.id], now.getTime());
+    if (!win) continue;
+    calls += 1;
+    const r = await sensorPushPost(c, "/samples", { sensors: [s.id], startTime: win.start.toISOString(), stopTime: win.stop.toISOString(), limit: HISTORY_LIMIT });
+    if (r.status !== 200) break;
+    const got = sensorPushHistory(r.json).get(s.id);
+    stored += await storeHistory(s.name, got?.readings ?? [], "SENSORPUSH_HISTORY");
+    // Cut short (more samples than asked for): carry on from the newest sample; otherwise the whole window is done.
+    const truncated = Boolean((r.json as { truncated?: unknown } | null)?.truncated);
+    const next = truncated && got?.newest && got.newest > win.start ? got.newest : win.stop;
+    c.history[s.id] = next.toISOString();
+  }
+  return stored;
+}
+
+/** How far back each ticked SensorPush sensor's history is filled (for Settings). */
+export function historyFilledTo(c: { history?: Record<string, string> } | null, id: string) {
+  return c?.history?.[id] ?? null;
 }
 
 /** Every farm with a sensor account, from the server's timer (app/api/internal/vision-rounds). */
