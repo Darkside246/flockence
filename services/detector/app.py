@@ -8,7 +8,13 @@ Env:
   DETECTOR_TOKEN    shared secret, 32+ characters (the app sends it as a Bearer token)
   DETECTOR_WEIGHTS  the trained RF-DETR checkpoint (checkpoint_best_total.pth from scripts/train-bird-detector.py);
                     without it the service says so
-  DETECTOR_MIN_SCORE (optional, default 0.25)
+  DETECTOR_MIN_SCORE (optional, default 0.40: on the held-out PIO and ChickenVerse pictures the combined model of
+                    9 Dec 2026 missed 5.5% and 3.8% of birds at 0.40, against 10.9% and 7.3% at 0.25, where it
+                    counted weak double guesses)
+  PANTING_WEIGHTS   (optional) the panting model (open beaks; scripts/train-bird-detector.py --label open-beak). When
+                    set, a request with "panting": true also returns open-beak boxes per picture.
+  PANTING_MIN_SCORE (optional, default 0.40; tune on the farm's own pictures)
+  DETECTOR_THREADS  (optional) CPU threads for the models; a graphics card is not needed at one check every 20 minutes
 
 The model is RF-DETR (Roboflow, Apache 2.0: commercially usable). Sizes Nano to Large only; the larger "plus" sizes
 carry a different licence and are not used.
@@ -27,7 +33,9 @@ from detector_core import boxes_from, decode_images
 
 TOKEN = os.environ.get("DETECTOR_TOKEN", "")
 WEIGHTS = os.environ.get("DETECTOR_WEIGHTS", "")
-MIN_SCORE = float(os.environ.get("DETECTOR_MIN_SCORE", "0.25"))
+MIN_SCORE = float(os.environ.get("DETECTOR_MIN_SCORE", "0.40"))
+PANTING_WEIGHTS = os.environ.get("PANTING_WEIGHTS", "")
+PANTING_MIN_SCORE = float(os.environ.get("PANTING_MIN_SCORE", "0.40"))
 
 
 def require_token(authorization: str = Header(default="")):
@@ -38,19 +46,27 @@ def require_token(authorization: str = Header(default="")):
         raise HTTPException(401, "Not allowed.")
 
 
-_model = None
+_models = {}
+
+
+def load(path, what):
+    """A trained model, loaded once on first use (RF-DETR; see scripts/train-bird-detector.py)."""
+    if path not in _models:
+        if not path or not os.path.isfile(path):
+            raise HTTPException(503, f"No trained weights are set ({what}).")
+        threads = os.environ.get("DETECTOR_THREADS", "")
+        if threads.isdigit():
+            import torch
+            torch.set_num_threads(int(threads))
+        from rfdetr import RFDETR  # only on the detector machine
+        # The checkpoint records its own size, resolution and query count. It is the farm's own file from the
+        # training script, set by the server owner in the environment, so it is trusted.
+        _models[path] = RFDETR.from_checkpoint(path, trust_checkpoint=True)
+    return _models[path]
 
 
 def model():
-    """The trained detector, loaded on first use (RF-DETR; see scripts/train-bird-detector.py)."""
-    global _model
-    if _model is None:
-        if not WEIGHTS or not os.path.isfile(WEIGHTS):
-            raise HTTPException(503, "No trained weights are set (DETECTOR_WEIGHTS).")
-        from rfdetr import RFDETR  # only on the detector machine
-        # The checkpoint records its own size, resolution and query count (how many birds it can find at once).
-        _model = RFDETR.from_checkpoint(WEIGHTS)
-    return _model
+    return load(WEIGHTS, "DETECTOR_WEIGHTS")
 
 
 app = FastAPI(title="Flockence bird counter", dependencies=[Depends(require_token)], docs_url=None, redoc_url=None)
@@ -58,11 +74,12 @@ app = FastAPI(title="Flockence bird counter", dependencies=[Depends(require_toke
 
 class DetectRequest(BaseModel):
     images: list[str]
+    panting: bool = False
 
 
 @app.get("/health")
 def health():
-    return {"ok": True, "weights": bool(WEIGHTS and os.path.isfile(WEIGHTS))}
+    return {"ok": True, "weights": bool(WEIGHTS and os.path.isfile(WEIGHTS)), "panting": bool(PANTING_WEIGHTS and os.path.isfile(PANTING_WEIGHTS))}
 
 
 @app.post("/detect")
@@ -74,10 +91,17 @@ def detect(body: DetectRequest):
     import io
     from PIL import Image  # installed with rfdetr
     detector = model()
+    # Panting only when asked (heat checks) and set up; without it the bird count goes on alone.
+    panting = load(PANTING_WEIGHTS, "PANTING_WEIGHTS") if body.panting and PANTING_WEIGHTS and os.path.isfile(PANTING_WEIGHTS) else None
     started = time.time()
     frames = []
     for data in pictures:
         image = Image.open(io.BytesIO(data)).convert("RGB")
         found = detector.predict(image, threshold=MIN_SCORE, include_source_image=False)
-        frames.append({"boxes": boxes_from(found.xyxy.tolist(), found.confidence.tolist(), image.width, image.height, MIN_SCORE)})
-    return {"model": os.path.basename(WEIGHTS)[:80], "frames": frames, "ms": round((time.time() - started) * 1000)}
+        frame = {"boxes": boxes_from(found.xyxy.tolist(), found.confidence.tolist(), image.width, image.height, MIN_SCORE)}
+        if panting is not None:
+            beaks = panting.predict(image, threshold=PANTING_MIN_SCORE, include_source_image=False)
+            frame["panting"] = boxes_from(beaks.xyxy.tolist(), beaks.confidence.tolist(), image.width, image.height, PANTING_MIN_SCORE)
+        frames.append(frame)
+    return {"model": os.path.basename(WEIGHTS)[:80], "frames": frames, "ms": round((time.time() - started) * 1000),
+            **({"pantingModel": os.path.basename(PANTING_WEIGHTS)[:80]} if panting is not None else {})}

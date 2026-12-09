@@ -41,3 +41,7 @@ export const NIGHT_TO: number;
 export const HOT_NIGHT_HOURS: number;
 export function nightSummary(hours: HeatHour[]): HeatNight[];
 export function heatBriefingItems(pens: { id: string; name: string; windows: HeatWindow[]; nights?: HeatNight[] }[], local: { date: string; hour: number }): BriefingItem[];
+export const CHECK_MIN_HOURS: number;
+export function measuredDayLevels(readings: { sensor?: string; hour: string; c: number; rh: number | null }[], airMs?: number): Record<string, HeatLevel>;
+export type ForecastCheck = { days: number; caught: number; missed: number; falseAlarms: number; forecastDanger: number; measuredDanger: number; misses: string[]; falseDays: string[] };
+export function forecastCheck(days: { date: string; forecast: HeatLevel; measured: HeatLevel }[]): ForecastCheck;

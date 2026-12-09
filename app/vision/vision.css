@@ -108,3 +108,17 @@
 .vision-heat p { margin: 0; }
 .vision-heat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
 .vision-heat-grid label { display: grid; gap: 6px; margin: 0; }
+/* Hot hours: the farm's day as 24 tappable hours, shaded by how often each got hot (owner, 9 Dec 2026). */
+.heat-hours { display: grid; gap: 6px; }
+.heat-hours-head, .heat-hours-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.heat-hours-strip { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; }
+.heat-hour { --heat-share: 0; min-height: 36px; padding: 0; border: 1px solid var(--ds-border); border-radius: 4px; font-size: 11px; line-height: 1; color: var(--ds-text-muted, inherit); cursor: pointer;
+  background: color-mix(in srgb, var(--status-warning) calc(var(--heat-share) * 70%), var(--ds-surface)); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; }
+.heat-hour.on { border-color: var(--status-warning); box-shadow: inset 0 -4px 0 var(--status-warning); color: var(--ds-text, inherit); font-weight: 600; }
+.heat-hour.picking { outline: 2px solid var(--status-warning); outline-offset: 1px; }
+.heat-hour:focus-visible { outline: 2px solid var(--ds-focus, var(--status-warning)); outline-offset: 1px; }
+.heat-every { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.heat-every-chips { display: grid; grid-template-columns: repeat(6, minmax(52px, 1fr)); gap: 6px; flex: 1; max-width: 480px; }
+.heat-chip { min-height: 36px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
+.heat-chip.on { border-color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 18%, var(--ds-surface)); font-weight: 600; }
+@media (max-width: 520px) { .heat-every-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } .heat-hours-strip { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; } .heat-hour { min-height: 40px; } }

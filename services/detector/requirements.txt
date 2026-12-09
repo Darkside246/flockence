@@ -1,4 +1,6 @@
-# The bird counter's machine (ideally with an NVIDIA graphics card). Not needed by the web app.
+# The bird counter's machine. A CPU is enough at one check every 20 minutes (a few seconds a picture); a graphics
+# card only speeds it up. Not needed by the web app. On a CPU-only machine, install the CPU build of torch first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
 # RF-DETR (Roboflow) is Apache 2.0. Install plain `rfdetr`, never `rfdetr[plus]` (other licence).
 fastapi==0.115.12
 uvicorn==0.34.2
