@@ -404,15 +404,19 @@ Farm Vision check the scheduled cameras more often then, and makes each of those
 (`lib/heat-watch-rules.mjs`; settings under Farm Vision › Automatic checks › Heat watch).
 
 - **When it's active:**
-  - **Hot hours:** a daily window, for example 11:00 to 14:00 in farm time, whatever the temperature.
+  - **Hot hours:** a daily window in farm time, whatever the temperature. The default is 09:00 to 16:00: the owner's
+    pen thermometers (July to October 2026) put alert-level hours at about 09:00 to 16:00, peaking at 12:00–13:00.
   - **Temperature trigger:** whenever it reaches the set temperature, at any time of day. The temperature is the
     hottest house reading in the last 45 minutes (connected sensors), the outside temperature in the last 2 hours
     (weather at the farm's pinned location), or the hotter of the two.
+  - **Heat forecast (on by default):** whenever a pen's heat forecast (`docs/HEAT_FORECAST.md`) rates the current
+    hour alert or worse, day or night. Brooding pens are not rated, so they don't trigger it.
 - **What changes while active:**
-  - Each scheduled camera is due every *Check every* minutes (15 to 120), never faster than the plan's minimum interval.
+  - Each scheduled camera is due every *Check every* minutes (15, 20, 30, 60, 90 or 120; 20 by default, a short video
+    each time for a video camera), never faster than the plan's minimum interval.
   - The daily limit rises by *Extra heat checks a day*, never above the plan's daily limit.
-  - A hot spell (the temperature trigger) also checks during quiet hours, because a hot night is when birds die unseen.
-    Hot hours alone don't.
+  - A hot spell (the temperature trigger or the heat forecast) also checks during quiet hours, because a hot night is
+    when birds die unseen. Hot hours alone don't.
   - Each check gets a server-written heat focus: the temperature and why the check is happening, and what to look for.
     That means panting, wings held out, crowding at walls, drinkers and fans, birds lying flat, few at the feeders and
     birds not moving, plus whether drinkers have water and fans are working. The focus is separate from the farmer's
@@ -420,6 +424,26 @@ Farm Vision check the scheduled cameras more often then, and makes each of those
   - The camera's last result records that it was a heat check.
 - **Off by default.** Each check is a paid analysis and wakes a Blink camera, which uses its battery; the settings show
   roughly how many extra checks the hot hours add.
+
+
+## The last 10 snaps of each camera (Dec 2026)
+
+When the bird counter is on, every live camera check keeps the counter's boxes for that camera
+(`lib/vision-snap-rules.mjs`, stored per farm by `lib/vision-snaps.ts`). The newest 10 are kept: each new check pushes
+out the oldest, and snaps more than 12 hours old are dropped. At 20-minute heat checks, 10 snaps cover about
+3 hours 20 minutes. Only boxes are kept, never pictures; pictures follow the farm's own keep-pictures setting. Saved
+recordings are left out, because they are from another time of day.
+
+Each check is then told about two things:
+
+- **A bird in exactly the same place for an hour or more,** in at least 3 snaps in a row, while other birds moved.
+  The check looks closely and lists any that look dead or down. If almost nothing moved (a whole pen resting in the
+  heat, or the same picture again), stillness says nothing and nothing is flagged.
+- **Fewer birds in view than earlier:** the newest count is at least 20% and at least 5 birds below the median of the
+  earlier snaps. The check says whether birds are crowding out of sight (fans, water, walls) or are missing.
+
+Neither is a finding on its own. They point the check at what to look at, and the check's answer (with the farmer's
+review) decides.
 
 ## Temperature-triggered camera checks and clips
 

@@ -192,20 +192,40 @@ export async function heatForecast(opts: { now?: Date; weather?: FarmWeather | n
 
 /** Briefing pen windows per farm for 10 minutes: the dashboard and the 10-minute alert round share one calculation. */
 const BRIEFING_CACHE_MS = 10 * 60_000;
-const briefingCache = new Map<string, { at: number; pens: { id: string; name: string; windows: ReturnType<typeof heatWindows>; nights: ReturnType<typeof nightSummary> }[] }>();
+const briefingCache = new Map<string, { at: number; pens: { id: string; name: string; windows: ReturnType<typeof heatWindows>; nights: ReturnType<typeof nightSummary>; nowLevel: string | null }[] }>();
+
+/** The farm's pens from the stored forecast, cached per farm for 10 minutes (shared by the briefing and the heat watch). */
+async function cachedPens(now: Date) {
+  const farmId = currentFarmId();
+  let cached = briefingCache.get(farmId);
+  if (!cached || now.getTime() - cached.at >= BRIEFING_CACHE_MS || now.getTime() < cached.at) {
+    const f = await heatForecast({ now });
+    cached = { at: now.getTime(), pens: f.ok ? f.pens.map((p) => ({ id: p.id, name: p.name, windows: p.windows, nights: p.nights, nowLevel: p.hours[0]?.level ?? null })) : [] };
+    briefingCache.set(farmId, cached);
+  }
+  return cached.pens;
+}
+
+/**
+ * The worst heat level any pen is forecast to be at this hour (null when unknown), for the camera heat watch.
+ * Brooding pens have no level and are left out. Never throws.
+ */
+export async function heatLevelNow(now = new Date()): Promise<string | null> {
+  try {
+    const levels = (await cachedPens(now)).map((p) => p.nowLevel).filter((l): l is string => Boolean(l));
+    const order = ["OK", "ALERT", "DANGER", "EMERGENCY"];
+    return levels.length ? levels.reduce((w, l) => (order.indexOf(l) > order.indexOf(w) ? l : w), "OK") : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Briefing items (dashboard and farm alert emails) for danger or worse, from the stored forecast. Never throws. */
 export async function heatBriefing(now = new Date()) {
   try {
-    const farmId = currentFarmId();
-    let cached = briefingCache.get(farmId);
-    if (!cached || now.getTime() - cached.at >= BRIEFING_CACHE_MS || now.getTime() < cached.at) {
-      const f = await heatForecast({ now });
-      cached = { at: now.getTime(), pens: f.ok ? f.pens.map((p) => ({ id: p.id, name: p.name, windows: p.windows, nights: p.nights })) : [] };
-      briefingCache.set(farmId, cached);
-    }
+    const pens = await cachedPens(now);
     const clock = farmClock(now);
-    return heatBriefingItems(cached.pens, { date: clock.date, hour: clock.hour });
+    return heatBriefingItems(pens, { date: clock.date, hour: clock.hour });
   } catch {
     return [];
   }

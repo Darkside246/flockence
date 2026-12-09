@@ -5,9 +5,9 @@ import { useSession } from "@/components/auth-gate";
 
 type Camera = { name: string; source: "blink" | "rtsp" | "wyze"; liveSampling?: boolean; pen?: { id: string; name: string } | null };
 type CameraPlan = { everyHours: number; mode: "video" | "still"; category: string };
-type HeatWatch = { enabled: boolean; hotStart: string; hotEnd: string; triggerC: number | null; source: "HOUSE" | "OUTSIDE" | "EITHER"; everyMinutes: number; extraPerDay: number };
+type HeatWatch = { enabled: boolean; hotStart: string; hotEnd: string; triggerC: number | null; source: "HOUSE" | "OUTSIDE" | "EITHER"; useForecast?: boolean; everyMinutes: number; extraPerDay: number };
 type Schedule = { enabled: boolean; cameras: Record<string, CameraPlan>; dailyCap: number; keepDays: number; quietStart: string; quietEnd: string; recordings?: boolean; heat?: HeatWatch };
-const HEAT_DEFAULT: HeatWatch = { enabled: false, hotStart: "11:00", hotEnd: "14:00", triggerC: 30, source: "EITHER", everyMinutes: 30, extraPerDay: 12 };
+const HEAT_DEFAULT: HeatWatch = { enabled: false, hotStart: "09:00", hotEnd: "16:00", triggerC: 30, source: "EITHER", useForecast: true, everyMinutes: 20, extraPerDay: 24 };
 type CameraState = {
   lastRunAt?: string; lastResult?: "ok" | "failed"; lastMessage?: string; failures?: number; needsAttention?: boolean;
   birdsVisible?: number | null; questions?: string[]; lastSeverity?: string | null;
@@ -168,10 +168,11 @@ function HeatWatchSettings({ heat, cameras, onChange }: { heat: HeatWatch; camer
         <label>until<input type="time" value={heat.hotEnd} onChange={(e) => set({ hotEnd: e.target.value })} /></label>
         <label>Also whenever it reaches (°C)<input type="number" min={20} max={45} step={0.5} value={heat.triggerC ?? ""} placeholder="No trigger" onChange={(e) => set({ triggerC: e.target.value === "" ? null : Number(e.target.value) })} /></label>
         <label>Measured<select value={heat.source} onChange={(e) => set({ source: e.target.value as HeatWatch["source"] })}><option value="EITHER">In the house or outside</option><option value="HOUSE">In the house (sensors)</option><option value="OUTSIDE">Outside (weather)</option></select></label>
-        <label>Check every<select value={heat.everyMinutes} onChange={(e) => set({ everyMinutes: Number(e.target.value) })}>{[15, 30, 60, 90, 120].map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>)}</select></label>
+        <label>Check every<select value={heat.everyMinutes} onChange={(e) => set({ everyMinutes: Number(e.target.value) })}>{[15, 20, 30, 60, 90, 120].map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>)}</select></label>
         <label>Extra heat checks a day (at most)<input type="number" min={0} max={72} value={heat.extraPerDay} onChange={(e) => set({ extraPerDay: Number(e.target.value) })} /></label>
       </div>
-      <p className="muted">About {extra} extra check{extra === 1 ? "" : "s"} on a normal day in the hot hours, more on hot days, never more than {heat.extraPerDay}. A hot spell (the temperature trigger) also checks during quiet hours. House temperature comes from your connected sensors; outside temperature from the weather at your farm&apos;s pinned location. Each check is a paid analysis and wakes a Blink camera, which uses its battery; your plan&apos;s limits still apply.</p>
+      <label className="check-line"><input type="checkbox" checked={heat.useForecast !== false} onChange={(e) => set({ useForecast: e.target.checked })} /> Also whenever the heat forecast says alert or worse for a pen, day or night</label>
+      <p className="muted">About {extra} extra check{extra === 1 ? "" : "s"} on a normal day in the hot hours, more on hot days, never more than {heat.extraPerDay}. A hot spell (the temperature trigger or the heat forecast) also checks during quiet hours. House temperature comes from your connected sensors; outside temperature from the weather at your farm&apos;s pinned location. Each check is a paid analysis and wakes a Blink camera, which uses its battery; your plan&apos;s limits still apply.</p>
     </>}
   </fieldset>;
 }

@@ -1,5 +1,6 @@
 import { unlink } from "node:fs/promises";
 import { heatFocus, heatIntervalMinutes, heatStatus } from "@/lib/heat-watch-rules.mjs";
+import { heatLevelNow } from "@/lib/heat-forecast";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, runAsFarm, runUnscoped } from "@/lib/farm-scope";
@@ -107,7 +108,8 @@ async function currentHeat(schedule: Schedule, clock: string, now: Date) {
   ]);
   const h = house._max.temperatureC == null ? null : Number(house._max.temperatureC);
   const o = outside?.tempC == null ? null : Number(outside.tempC);
-  return heatStatus(schedule.heat, clock, h, o);
+  const level = schedule.heat.useForecast !== false ? await heatLevelNow(now) : null;
+  return heatStatus(schedule.heat, clock, h, o, level);
 }
 
 /** One round for the current farm. */
@@ -123,8 +125,8 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
   if (updatedBy && !(await accountPreferences(farmId, updatedBy)).allowVisionImages) return { farmId, ran: [], skipped: "image-sharing-off" };
   const clock = clockInZone(now, FARM_TIME_ZONE);
   const heat = await currentHeat(schedule, clock, now);
-  // Quiet hours give way only to a hot spell (temperature trigger): a hot night is when birds die unseen.
-  if (inQuietHours(clock, schedule.quietStart, schedule.quietEnd) && !(heat.active && heat.reason === "TEMPERATURE")) return { farmId, ran: [], skipped: "quiet-hours" };
+  // Quiet hours give way only to a hot spell (temperature trigger or the heat forecast): a hot night is when birds die unseen.
+  if (inQuietHours(clock, schedule.quietStart, schedule.quietEnd) && !(heat.active && (heat.reason === "TEMPERATURE" || heat.reason === "FORECAST"))) return { farmId, ran: [], skipped: "quiet-hours" };
   const heatMinutes = heat.active && schedule.heat ? heatIntervalMinutes(schedule.heat, limits.minIntervalHours) : null;
   const capToday = heat.active && schedule.heat ? Math.min(schedule.dailyCap + schedule.heat.extraPerDay, limits.dailyCap) : schedule.dailyCap;
 
