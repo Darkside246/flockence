@@ -773,3 +773,26 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 
 /* Inventory: the temperature history starts a new part of the card, below the check form (phase 13 review). */
 .temperature-history-head { margin-top: var(--space-5); }
+
+/* Climate over time (Performance, Dec 2026). */
+.climate-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.climate-controls label { display: grid; gap: 6px; margin: 0; min-width: 200px; }
+.climate-measures { display: grid; grid-template-columns: repeat(4, minmax(96px, 1fr)); gap: 6px; flex: 1; max-width: 520px; }
+.climate-chip { min-height: 40px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
+.climate-chip.on { border-color: var(--ds-accent); background: color-mix(in srgb, var(--ds-accent) 14%, var(--ds-surface)); font-weight: 600; }
+.climate-hint { margin: 8px 0; }
+.climate-table td { white-space: nowrap; }
+.climate-diff { margin-left: 6px; font-size: 12px; font-weight: 600; }
+.climate-diff.up { color: var(--ds-danger, #b42318); }
+.climate-diff.down { color: var(--ds-success, #067647); }
+.climate-few { font-size: 12px; }
+.climate-sub { margin: 20px 0 4px; }
+.climate-bands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.climate-band { display: grid; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.climate-band h5 { margin: 0; font-size: var(--text-md, 16px); }
+.climate-band dl { display: grid; gap: 8px; margin: 8px 0 0; }
+.climate-band dl div { display: grid; gap: 2px; }
+.climate-band dt { font-size: 12px; color: var(--ds-text-2); }
+.climate-band dd { margin: 0; font-weight: 600; }
+@media (max-width: 900px) { .climate-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .climate-measures { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; } .climate-controls label { min-width: 0; flex: 1 1 100%; } }

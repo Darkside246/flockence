@@ -9,6 +9,7 @@ import { IntelligenceNav } from "@/components/intelligence-operations";
 import { performanceViewForHash } from "@/lib/intelligence-operations.mjs";
 import { FarmPerformanceIntel } from "@/components/farm-performance-intel";
 import { FlockCycles } from "@/components/flock-cycles";
+import { ClimateHistory } from "@/components/climate-history";
 
 type Broiler = {
   id: string; name: string; liveBirds: number | null; mortalityPercent: number | null;
@@ -93,6 +94,7 @@ export default function PerformancePage() {
 
       <FarmPerformanceIntel />
       <FlockCycles />
+      <ClimateHistory />
       <section className="section dashboard-grid">
         <div className="card metric-card"><div className="metric-label">Live broilers</div><div className="metric-value">{data?.farm.liveBroilers.toLocaleString() ?? "—"}</div><div className="metric-foot">{data?.farm.activeBroilerFlocks ?? "—"} active broiler flocks</div></div>
         <div className="card metric-card"><div className="metric-label">Live layer hens</div><div className="metric-value">{data?.farm.liveLayerHens.toLocaleString() ?? "—"}</div><div className="metric-foot">{data?.farm.activeLayerFlocks ?? "—"} active layer flocks</div></div>
