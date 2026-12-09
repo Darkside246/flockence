@@ -51,3 +51,16 @@ test("panting share: open beaks against the birds in the same clearest frame, on
   assert.deepEqual(s.panting, { panting: 10, birds: 40, share: 0.25 }, "from the frame with the most birds");
   assert.equal(summariseDetections([birds], "birds").panting, null, "no panting model, no share");
 });
+
+test("birds are counted at the detector's own cut-off", async () => {
+  const { detectorCutoff } = await import("../lib/detector-rules.mjs");
+  assert.equal(detectorCutoff(0.25), 0.25);
+  assert.equal(detectorCutoff(undefined), 0.35, "older detectors that do not say keep 0.35");
+  assert.equal(detectorCutoff(0.01), 0.35, "nonsense is ignored");
+  assert.equal(detectorCutoff("0.25"), 0.35);
+  const frame = [bird(0.1, 0.1, 0.9), bird(0.3, 0.3, 0.3), bird(0.5, 0.5, 0.27), bird(0.7, 0.7, 0.2)];
+  assert.equal(summariseDetections([frame], "birds").count, 1, "default stays 0.35");
+  const s = summariseDetections([frame], "birds", null, 0.25);
+  assert.equal(s.count, 3);
+  assert.equal(s.boxes.length, 3);
+});
