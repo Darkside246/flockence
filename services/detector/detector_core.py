@@ -30,3 +30,10 @@ def boxes_from(xyxy, scores, width, height, min_score=0.25):
         if box[2] > box[0] and box[3] > box[1]:
             out.append([round(v, 4) for v in box] + [round(float(score), 3)])
     return sorted(out, key=lambda b: -b[4])
+
+
+def clearest(bird_frames):
+    """The picture with the most birds (the first on a tie), as the app picks it (summariseDetections): the extra
+    models run on that one picture only."""
+    counts = [len(boxes) for boxes in bird_frames]
+    return counts.index(max(counts)) if counts else -1

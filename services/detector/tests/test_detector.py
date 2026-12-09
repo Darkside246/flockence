@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from detector_core import boxes_from, decode_images  # noqa: E402
+from detector_core import boxes_from, clearest, decode_images  # noqa: E402
 
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
 
@@ -28,6 +28,11 @@ class DetectorTests(unittest.TestCase):
     def test_boxes_are_clipped_and_empty_ones_dropped(self):
         self.assertEqual(boxes_from([[-10, -10, 2000, 600]], [0.8], 1000, 500), [[0.0, 0.0, 1.0, 1.0, 0.8]])
         self.assertEqual(boxes_from([[50, 50, 50, 80]], [0.8], 100, 100), [])
+
+    def test_extra_models_run_on_the_picture_with_most_birds(self):
+        self.assertEqual(clearest([[1, 2], [1, 2, 3], [1, 2, 3]]), 1, "first of the tied pictures, as the app picks")
+        self.assertEqual(clearest([[], []]), 0)
+        self.assertEqual(clearest([]), -1)
 
 
 if __name__ == "__main__":
