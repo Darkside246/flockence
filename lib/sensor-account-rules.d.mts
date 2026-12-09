@@ -19,3 +19,10 @@ export function pollDue(lastPollAt: string | null | undefined, now?: number, min
 export function maskEmail(email: string): string;
 export function seal(value: unknown, authSecret: string): string;
 export function unseal(sealed: string, authSecret: string): unknown;
+export const HISTORY_FIRST_DAYS: number;
+export const HISTORY_STEP_HOURS: number;
+export const HISTORY_LIMIT: number;
+export const HISTORY_BUCKET_MINUTES: number;
+export type HistoryReading = { readAt: Date; temperatureC: number; humidityPct: number | null };
+export function sensorPushHistory(json: unknown, bucketMinutes?: number): Map<string, { readings: HistoryReading[]; newest: Date | null }>;
+export function historyWindow(filledTo: string | null | undefined, now?: number): { start: Date; stop: Date } | null;

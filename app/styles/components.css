@@ -773,3 +773,17 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 
 /* Inventory: the temperature history starts a new part of the card, below the check form (phase 13 review). */
 .temperature-history-head { margin-top: var(--space-5); }
+
+/* Thermometer history import (Settings > Devices, Dec 2026): one row per file, name | thermometer | state. */
+.thermo-import-pick { position: relative; justify-self: start; overflow: hidden; }
+.thermo-import-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.thermo-import-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.thermo-import-file { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr) minmax(150px, auto); gap: 12px; align-items: end; padding: 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.thermo-import-file.is-done { border-color: var(--ds-accent); }
+.thermo-import-name { display: grid; gap: 2px; min-width: 0; align-self: center; }
+.thermo-import-name strong { overflow-wrap: anywhere; }
+.thermo-import-name span { font-size: 13px; }
+.thermo-import-sensor { display: grid; gap: 6px; margin: 0; }
+.thermo-import-state { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 40px; }
+.thermo-import-state progress { width: 100%; min-width: 100px; }
+@media (max-width: 720px) { .thermo-import-file { grid-template-columns: 1fr; align-items: stretch; } .thermo-import-state { justify-content: flex-start; } }
