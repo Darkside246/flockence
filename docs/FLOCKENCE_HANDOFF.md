@@ -109,7 +109,7 @@ All of this is on GitHub as **draft PRs, not merged and not deployed**. None of 
 ### Pending: to build, in order
 
 1. **Review the drafts:** #177 (WhatsApp capture contract), #178 (eggs: no silent overwrite), #180, #181 and #183.
-2. **Inventory fix 9, no schema change.** Started 9 December 2026 in its own session (branch and PR to follow). Feed store and feeder stock should start from the latest stock count, or say "from an assumed empty start". Bird-days and hen-day % should leave out days with an unknown bird count instead of counting them as zero (`lib/feed-ledger.ts:16-25,98`, `lib/layer-planning.mjs:79`, `lib/farm-engine.mjs:174,505,535`).
+2. **Inventory fix 9, no schema change.** Being built 9 December 2026 on branch `fix/assumed-openings` (draft PR to follow). Feed store and feeder stock should start from the latest stock count, or say "from an assumed empty start". Bird-days and hen-day % should leave out days with an unknown bird count instead of counting them as zero (`lib/feed-ledger.ts:16-25,98`, `lib/layer-planning.mjs:79`, `lib/farm-engine.mjs:174,505,535`).
 3. **Inventory fix 1:** keep earlier values when the daily check, weights and egg collections are saved again (eggs are in #178). Needs a SQL plan if a revision table is used.
 4. **Inventory fix 2:** required retry keys on every route that creates an event, so WhatsApp resends cannot duplicate. SQL plan.
 5. **Inventory fix 3:** record who entered each record, and the channel (WEB, OFFLINE, OPERATOR_WHATSAPP, DEVICE…), on core observations. SQL plan.
