@@ -506,7 +506,11 @@ On the machine that runs it (the owner deploys; never with the training key):
 ```
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU-only machine
 pip install -r services/detector/requirements.txt
-DETECTOR_TOKEN=<32+ random characters> DETECTOR_WEIGHTS=/path/birds-mix-2026-12-09/checkpoint_best_total.pth PANTING_WEIGHTS=/path/panting-2026-12-09/checkpoint_best_total.pth uvicorn app:app --host 127.0.0.1 --port 8090
+DETECTOR_TOKEN=<32+ random characters> \
+DETECTOR_WEIGHTS=/path/birds-mix-2026-12-09/checkpoint_best_total.pth \
+PANTING_WEIGHTS=/path/panting-2026-12-09/checkpoint_best_total.pth \
+EGG_WEIGHTS=/path/eggs-2026-12-09/checkpoint_best_total.pth \
+uvicorn app:app --host 127.0.0.1 --port 8090
 ```
 
 The web app then needs `VISION_DETECTOR=on`, `DETECTOR_URL` (http on the same machine, https otherwise) and the same
