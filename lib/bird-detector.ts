@@ -19,6 +19,11 @@ import { eggsSeen } from "@/lib/egg-watch-rules.mjs";
  */
 const FARM_KEY = "VISION_DETECTOR";
 const TIMEOUT_MS = 12_000;
+// Extra models make a check longer. Measured on the VPS's CPU, 9 Dec 2026, 3 pictures: birds only 3.8 s, all four
+// models 13 s. Heat checks add the panting model and egg cameras add the egg and cracked-egg models, so they wait longer.
+export function detectorTimeoutMs({ panting = false, eggs = false }: { panting?: boolean; eggs?: boolean } = {}) {
+  return TIMEOUT_MS + (panting ? 6_000 : 0) + (eggs ? 10_000 : 0);
+}
 const MAX_IN_FLIGHT = 4;
 let inFlight = 0;
 
@@ -66,7 +71,7 @@ export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch
   try {
     if (!ownDetectorConfigured()) return await countWithRoboflow(frames.slice(0, 3), fetcher);
     const response = await fetcher(new URL("/detect", process.env.DETECTOR_URL).href, {
-      method: "POST", signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error",
+      method: "POST", signal: AbortSignal.timeout(detectorTimeoutMs({ panting, eggs })), redirect: "error",
       headers: { authorization: `Bearer ${process.env.DETECTOR_TOKEN}`, "content-type": "application/json" },
       body: JSON.stringify({ images: frames.slice(0, 3).map((f) => f.toString("base64")), ...(panting ? { panting: true } : {}), ...(eggs ? { eggs: true } : {}) }),
     });

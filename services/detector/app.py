@@ -35,7 +35,7 @@ import time
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
-from detector_core import boxes_from, decode_images
+from detector_core import boxes_from, clearest, decode_images
 
 TOKEN = os.environ.get("DETECTOR_TOKEN", "")
 WEIGHTS = os.environ.get("DETECTOR_WEIGHTS", "")
@@ -107,21 +107,30 @@ def detect(body: DetectRequest):
     eggs = load(EGG_WEIGHTS, "EGG_WEIGHTS") if body.eggs and EGG_WEIGHTS and os.path.isfile(EGG_WEIGHTS) else None
     cracked = load(CRACKED_WEIGHTS, "CRACKED_WEIGHTS") if eggs is not None and CRACKED_WEIGHTS and os.path.isfile(CRACKED_WEIGHTS) else None
     started = time.time()
+    images = [Image.open(io.BytesIO(data)).convert("RGB") for data in pictures]
     frames = []
-    for data in pictures:
-        image = Image.open(io.BytesIO(data)).convert("RGB")
+    for image in images:
         found = detector.predict(image, threshold=MIN_SCORE, include_source_image=False)
-        frame = {"boxes": boxes_from(found.xyxy.tolist(), found.confidence.tolist(), image.width, image.height, MIN_SCORE)}
+        frames.append({"boxes": boxes_from(found.xyxy.tolist(), found.confidence.tolist(), image.width, image.height, MIN_SCORE)})
+    # The extra models run once, on the picture with the most birds: the app reads panting from that picture only,
+    # and eggs do not move between pictures seconds apart. The other pictures get empty lists. Cracked eggs are looked
+    # for only when eggs are in view. Measured on the VPS CPU (9 Dec 2026): all four models on every picture took 13 s.
+    best = clearest([f["boxes"] for f in frames])
+    if best >= 0 and (panting is not None or eggs is not None):
+        image = images[best]
+        def run(m, threshold):
+            found = m.predict(image, threshold=threshold, include_source_image=False)
+            return boxes_from(found.xyxy.tolist(), found.confidence.tolist(), image.width, image.height, threshold)
+        extra = {}
         if panting is not None:
-            beaks = panting.predict(image, threshold=PANTING_MIN_SCORE, include_source_image=False)
-            frame["panting"] = boxes_from(beaks.xyxy.tolist(), beaks.confidence.tolist(), image.width, image.height, PANTING_MIN_SCORE)
+            extra["panting"] = run(panting, PANTING_MIN_SCORE)
         if eggs is not None:
-            found_eggs = eggs.predict(image, threshold=EGG_MIN_SCORE, include_source_image=False)
-            frame["eggs"] = boxes_from(found_eggs.xyxy.tolist(), found_eggs.confidence.tolist(), image.width, image.height, EGG_MIN_SCORE)
-        if cracked is not None:
-            found_cracked = cracked.predict(image, threshold=CRACKED_MIN_SCORE, include_source_image=False)
-            frame["cracked"] = boxes_from(found_cracked.xyxy.tolist(), found_cracked.confidence.tolist(), image.width, image.height, CRACKED_MIN_SCORE)
-        frames.append(frame)
+            extra["eggs"] = run(eggs, EGG_MIN_SCORE)
+            if cracked is not None:
+                extra["cracked"] = run(cracked, CRACKED_MIN_SCORE) if extra["eggs"] else []
+        for i, frame in enumerate(frames):
+            for key, boxes in extra.items():
+                frame[key] = boxes if i == best else []
     return {"model": os.path.basename(WEIGHTS)[:80], "minScore": MIN_SCORE, "frames": frames, "ms": round((time.time() - started) * 1000),
             **({"pantingModel": os.path.basename(PANTING_WEIGHTS)[:80]} if panting is not None else {}),
             **({"eggModel": os.path.basename(EGG_WEIGHTS)[:80]} if eggs is not None else {})}

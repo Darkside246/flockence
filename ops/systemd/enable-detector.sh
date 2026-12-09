@@ -124,8 +124,8 @@ timed() {
 }
 birds_ms=$(timed "")
 all_ms=$(timed ',"panting":true,"eggs":true')
-echo "    A check of 3 pictures: ${birds_ms} ms birds only, ${all_ms} ms with all four models (the app waits up to 12000)."
-(( all_ms < 10000 )) || echo "    WARNING: the full check is close to or over the app's 12 s limit. Bird counts still work; tell the developer."
+echo "    A check of 3 pictures: ${birds_ms} ms birds only (the app waits 12000), ${all_ms} ms with all four models (it waits 28000)."
+(( birds_ms < 10000 && all_ms < 25000 )) || echo "    WARNING: a check is close to the app's limit. Counts may sometimes be skipped; tell the developer."
 echo "    Counter memory: $(( $(systemctl show flockence-detector.service -p MemoryCurrent --value) / 1048576 )) MB. Server memory available now: $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB."
 
 say "Connecting Flockence to the counter"
