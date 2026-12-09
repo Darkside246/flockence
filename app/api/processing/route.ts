@@ -6,6 +6,7 @@ import { recordInventoryMovement } from "@/lib/inventory-ledger";
 import { assertHarvestAllowed } from "@/lib/withdrawal";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { calendarDateInTimeZone, isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
+import { claimSubmission, createOnce, earlierSubmission, keepSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 
 const allowedCategories = new Set(["CARCASS","GIBLET","FEET","PART","BYPRODUCT","WASTE"]);
 
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
   try {
     await ensureFarm();
     const input = await request.json();
+    // Inventory fix 2: every save carries a retry key; a resend gets the first record back, never a second one.
+    const submission = requireSubmissionKey(input); if (submission.response) return submission.response;
+    const earlier = await earlierSubmission(submission.key, "ProcessingOutput", input); if (earlier) return earlier;
     if (!input.batchId || !input.slaughterEventId || !Array.isArray(input.outputs) || input.outputs.length === 0) {
       return NextResponse.json({ error: "Batch, a recorded slaughter event and at least one processing output are required." }, { status: 400 });
     }
@@ -111,6 +115,7 @@ export async function POST(request: Request) {
 
     const created = await prisma.$transaction(async tx => {
       await lockFlockOperations(tx, [batch.id]);
+      await claimSubmission(tx, submission.key, "ProcessingOutput", input);
 
       const existingOutputs = await tx.processingOutput.findMany({
         where: { batchId: batch.id, slaughterEventId: slaughterEvent.id },
@@ -200,10 +205,12 @@ export async function POST(request: Request) {
         });
         rows.push(row);
       }
+      if (rows[0]) await keepSubmission(tx, submission.key, "ProcessingOutput", rows[0].id, input);
       return rows;
     });
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
+    const keyed = submissionErrorResponse(error); if (keyed) return keyed; 
     const message = error instanceof Error ? error.message : "Could not record processing outputs.";
     return NextResponse.json(
       { error: message.replace("PROCESSING_BLOCKED_WITHDRAWAL: ", "").replace("PROCESSING_ALREADY_RECORDED: ", "") },

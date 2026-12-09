@@ -1,4 +1,5 @@
 "use client";
+import { postEvent } from "@/lib/submission-key";
 import { Unit } from "@/components/ds";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -59,13 +60,13 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
     setBusy(true); setMsg("");
     const birds = slaughteredNow;
     try {
-      const r = await fetch("/api/slaughter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      const r = await postEvent("/api/slaughter", {
         batchId, date, sentQuantity: Number(sent), slaughtered: slaughtered.trim() === "" ? null : Number(slaughtered), condemned: whole(condemned),
         deadOnArrival: whole(doa), rejected: whole(rejected), rejectionReason: whole(rejected) > 0 ? rejectReason : null, rejectedDisposition: whole(rejected) > 0 ? rejectedTo : null,
         slaughterCostMinor: Math.round(Number(costPerBird || 0) * birds * 100),
         liveWeightKg: liveKg ? Number(liveKg) : null, dressedWeightKg: dressedKg ? Number(dressedKg) : null, dressedDefinition: definition || null,
         chillingCompletedAt: chilling || null, notes: notes || null, stockNow: Boolean(stockNow && locationId && dressedKg && definition), storageLocationId: locationId || null, storageOverrideReason: noRoom ? override.trim() : null, submissionId: crypto.randomUUID(),
-      }) });
+      });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "That did not save.");
       const m = `Saved. ${sent} birds sent to slaughter${d.liveBirdsNow != null ? `; ${d.liveBirdsNow} live birds left in the flock` : ""}. ${d.stocked ? `${d.stocked.quantity} whole birds (${d.stocked.weightKg} kg) are now in ${d.stocked.location}. Add giblets, feet or cuts under Processing pack.` : "Record the meat under Processing pack to put it in stock."}`;

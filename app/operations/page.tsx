@@ -1,4 +1,5 @@
 "use client";
+import { postEvent } from "@/lib/submission-key";
 import { formatDateTime } from "@/lib/ds-format.mjs";
 import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { Unit } from "@/components/ds";
@@ -22,7 +23,7 @@ type Batch={id:string;name:string;initialChicks:number;status:string;productionT
 type SlaughterEvent={id:string;batchId:string;date:string;slaughtered:number;sentQuantity:number;condemned:number;deadOnArrival?:number;rejected?:number;liveWeightKg?:number|string|null;dressedWeightKg?:number|string|null;batch?:{name:string}|null};
 type TransportEvent={id:string;type:string;departureAt:string;arrivalAt?:string|null;origin?:string|null;destination?:string|null;carrier?:string|null;vehicle?:string|null;driverName?:string|null;birdsLoaded?:number|null;birdsArrived?:number|null;birdsDeadOnArrival:number;journeyMinutes?:number|null;distanceKm?:string|number|null;ambientTempC?:string|number|null;waterAvailable?:boolean|null;welfareCheckCompleted:boolean;sanitationCompleted:boolean;notes?:string|null;batch?:{id:string;name:string}|null;slaughterEvent?:SlaughterEvent|null};
 const today=()=>calendarDateInTimeZone(new Date())??new Date().toISOString().slice(0,10);
-async function post(path:string,data:unknown){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not save");return d}
+async function post(path:string,data:unknown){const r=await postEvent(path,data as object);const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not save");return d}
 
 // Five tabs instead of one long page (2026 redesign). Panels stay mounted (hidden), so a form
 // that is half filled in keeps its values when you look at another tab.

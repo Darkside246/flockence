@@ -1,3 +1,4 @@
+import { claimSubmission, keepSubmission } from "@/lib/submission";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
@@ -129,11 +130,12 @@ type NewTarget = { existingBatchId?: string | null; name?: string; house?: strin
 export async function recordLineage(input: {
   kind: "SPLIT" | "MERGE"; date: Date; notes?: string | null;
   sources: Array<{ batchId: string; quantity: number }>; targets: NewTarget[];
-}, userId: string) {
+}, userId: string, submission?: { key: string; input: unknown }) {
   const check = lineageCheck({ kind: input.kind, sources: input.sources as LineageLeg[], targets: input.targets as LineageLeg[] });
   if (!check.ok) throw new LedgerGapError(check.error, 400);
   const farmId = currentFarmId();
   return prisma.$transaction(async (tx) => {
+    if (submission) await claimSubmission(tx, submission.key, "FlockLineage", submission.input);
     const sources = await Promise.all(input.sources.map((s) => ownBatch(tx, s.batchId)));
     const existing = await Promise.all(input.targets.filter((t) => t.existingBatchId).map((t) => ownBatch(tx, t.existingBatchId!)));
     await lockFlockOperations(tx, [...sources.map((b) => b.id), ...existing.map((b) => b.id)]);
@@ -181,6 +183,7 @@ export async function recordLineage(input: {
     for (const id of new Set([...sources.map((s) => s.id), ...targetIds.values()])) balances[id] = await checkLedger(tx, id);
     for (const s of sources) await closeIfEmpty(tx, s.id, "CLOSED");
     await tx.auditLog.create({ data: { farmId, userId, action: input.kind, entity: "FlockLineage", entityId: lineage.id, afterJson: JSON.stringify({ outs: outs.map((o) => ({ from: o.batchId, to: targetIds.get(o.target), birds: o.quantity })), balances }) } });
+    if (submission) await keepSubmission(tx, submission.key, "FlockLineage", lineage.id, submission.input);
     return { lineageId: lineage.id, targets: [...targetIds.values()], balances };
   });
 }
@@ -474,7 +477,7 @@ async function storeMovements(tx: Tx, feedType: string): Promise<StoreMovement[]
 }
 
 /** Records a physical count. A count that differs from the books needs a reason; earlier counts are never changed. */
-export async function recordStockCount(input: { feedType: string; feedProductId?: string | null; quantity: number; unit: string; countedAt: Date; reason?: string | null }, userId: string) {
+export async function recordStockCount(input: { feedType: string; feedProductId?: string | null; quantity: number; unit: string; countedAt: Date; reason?: string | null }, userId: string, submission?: { key: string; input: unknown }) {
   const kg = feedToKg(input.quantity, input.unit);
   if (!kg) throw new LedgerGapError("Enter the count in kg, lb or bags of a stated size.", 400);
   const feedType = input.feedType?.trim().slice(0, 120);
@@ -482,6 +485,7 @@ export async function recordStockCount(input: { feedType: string; feedProductId?
   const farmId = currentFarmId();
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"feed-store:" + farmId + ":" + feedKey(feedType)}, 0))::text`;
+    if (submission) await claimSubmission(tx, submission.key, "FeedStockCount", submission.input);
     const previous = await tx.feedStockCount.findFirst({ where: { farmId, feedType: { equals: feedType, mode: "insensitive" }, countedAt: { lt: input.countedAt } }, orderBy: { countedAt: "desc" }, select: { countedAt: true, quantityKg: true } });
     const rec = storeReconciliation({
       opening: previous ? { kg: Number(previous.quantityKg), at: previous.countedAt } : null,
@@ -493,6 +497,7 @@ export async function recordStockCount(input: { feedType: string; feedProductId?
       throw new LedgerGapError(`The books say about ${rec.bookKg} kg; you counted ${kg.kg} kg. Say why they differ (spoiled, pests, miscount...).`, 400);
     }
     const count = await tx.feedStockCount.create({ data: { farmId, countedAt: input.countedAt, feedProductId: input.feedProductId ?? null, feedType, enteredQuantity: kg.enteredQuantity, enteredUnit: kg.enteredUnit, quantityKg: kg.kg, reason, createdByUserId: userId } });
+    if (submission) await keepSubmission(tx, submission.key, "FeedStockCount", count.id, submission.input);
     return { count, reconciliation: rec };
   });
 }

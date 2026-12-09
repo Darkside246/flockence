@@ -221,6 +221,7 @@ model Farm {
   manureRecords ManureRecord[]
   visionMedia VisionMedia[]
   voidedRecords VoidedRecord[]
+  submissionReceipts SubmissionReceipt[]
   flockLineages FlockLineage[]
   farmTransfers FarmTransfer[]
   feedStockCounts FeedStockCount[]
@@ -1367,6 +1368,23 @@ model CameraPenLink {
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, cameraName, fromAt])
   @@index([farmId, penId, fromAt])
+}
+
+/// One row per save that created a farm event (inventory fix 2): the retry key the app or Oriya sent with it, unique per
+/// farm, and the record it made. A resend with the same key returns that record instead of making a second one; the same
+/// key with different details is refused. lib/submission.ts.
+model SubmissionReceipt {
+  id String @id @default(cuid())
+  farmId String
+  key String
+  entity String
+  entityId String
+  /// sha256 of the request's details (without the key), to tell a true resend from a different save reusing a key.
+  payloadHash String
+  createdAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([farmId, key])
+  @@index([farmId, entity, entityId])
 }
 
 /// A farm record cancelled because it was entered by mistake. The record is moved here whole (snapshot), with who

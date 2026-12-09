@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { normalizeOptionalBoolean, validateProcessorTripCounts } from "@/lib/poultry-metrics.mjs";
+import { claimSubmission, createOnce, earlierSubmission, keepSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 
 const types = new Set([
   "CHICK_DELIVERY",
@@ -47,6 +48,9 @@ export async function POST(request: Request) {
   try {
     await ensureFarm();
     const input = await request.json();
+    // Inventory fix 2: every save carries a retry key; a resend gets the first record back, never a second one.
+    const submission = requireSubmissionKey(input); if (submission.response) return submission.response;
+    const earlier = await earlierSubmission(submission.key, "TransportEvent", input); if (earlier) return earlier;
     if (!input.type || !types.has(input.type) || typeof input.departureAt !== "string" || !input.departureAt.trim()) {
       return NextResponse.json({ error: "Transport type and departure time are required." }, { status: 400 });
     }
@@ -214,6 +218,7 @@ export async function POST(request: Request) {
       if (batch) {
         await lockFlockOperations(tx, [batch.id]);
       }
+      await claimSubmission(tx, submission.key, "TransportEvent", input);
 
       if (input.type === "LIVE_BIRD_TO_PROCESSOR" && slaughterEvent) {
         const existingLinkedTrip = await tx.transportEvent.findFirst({
@@ -229,11 +234,14 @@ export async function POST(request: Request) {
         }
       }
 
-      return tx.transportEvent.create({ data: createData });
+      const trip = await tx.transportEvent.create({ data: createData });
+      await keepSubmission(tx, submission.key, "TransportEvent", trip.id, input);
+      return trip;
     });
 
     return NextResponse.json(row, { status: 201 });
   } catch (error) {
+    const keyed = submissionErrorResponse(error); if (keyed) return keyed; 
     const message = error instanceof Error ? error.message : "Could not record transport.";
     const conflict = message.includes("PROCESSOR_TRIP_ALREADY_RECORDED");
     return NextResponse.json({

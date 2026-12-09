@@ -103,7 +103,7 @@ test("§72: another farm's owner cannot read, change or record against farm A's 
   assert.equal(correct.status, 404);
   const feed = await call(feedUsage.POST, "ownerB", "POST", "/api/feed-usage", { batchId: flockA, date: today, amount: 10, unit: "KG", submissionId: "osc72-" + randomUUID() });
   assert.equal(feed.status, 404);
-  const loss = await call(mortality.POST, "ownerB", "POST", "/api/mortality", { batchId: flockA, date: today, quantity: 1, kind: "DIED" });
+  const loss = await call(mortality.POST, "ownerB", "POST", "/api/mortality", { batchId: flockA, date: today, quantity: 1, kind: "DIED", submissionId: "osc72-" + randomUUID() });
   assert.equal(loss.status, 404);
   const unchanged = await runAsFarm(A, () => prisma.mortalityEvent.findUnique({ where: { id: lossA } }));
   assert.equal(unchanged.quantity, 2);

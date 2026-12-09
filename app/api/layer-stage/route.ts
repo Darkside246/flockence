@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
 import { lockFlockOperations } from "@/lib/poultry-lock";
 import { allowedNextLayerStages, calendarDateInTimeZone, isCalendarDateNotFuture, isValidLayerStageTransition, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
+import { claimSubmission, earlierSubmission, keepSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 
 const isLayer = (batch: { productionType: string | null; species: string }) =>
   batch.productionType === "LAYER" || (batch.productionType == null && batch.species.toUpperCase() === "LAYER");
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
   try {
     await ensureFarm();
     const input = await request.json();
+    // Inventory fix 2: every stage change carries a retry key; a resend gets the first record back, never a second one.
+    const submission = requireSubmissionKey(input); if (submission.response) return submission.response;
+    const earlier = await earlierSubmission(submission.key, "LayerStageEvent", input); if (earlier) return earlier;
     const batchId = String(input.batchId || "");
     const toStage = String(input.toStage || "").toUpperCase();
     const reason = input.reason ? String(input.reason).trim().slice(0, 300) : null;
@@ -67,6 +71,7 @@ export async function POST(request: Request) {
     }
     const saved = await prisma.$transaction(async (tx) => {
       await lockFlockOperations(tx, [batch.id]);
+      await claimSubmission(tx, submission.key, "LayerStageEvent", input);
       const latestEvent = await tx.layerStageEvent.findFirst({
         where: { farmId: currentFarmId(), batchId: batch.id },
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -106,10 +111,12 @@ export async function POST(request: Request) {
           date, reason, notes,
         },
       });
+      await keepSubmission(tx, submission.key, "LayerStageEvent", event.id, input);
       return { batch: updated, event, allowedNextStages: allowedNextLayerStages(toStage) };
     });
     return NextResponse.json(saved, { status: 200 });
   } catch (error) {
+    const keyed = submissionErrorResponse(error); if (keyed) return keyed;
     const message = error instanceof Error ? error.message : "Could not update the layer flock stage.";
     return NextResponse.json({ error: message }, { status: message.includes("CONFLICT") ? 409 : 400 });
   }

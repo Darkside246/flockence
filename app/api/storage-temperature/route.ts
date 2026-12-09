@@ -1,3 +1,4 @@
+import { claimSubmission, createOnce, earlierSubmission, keepSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
@@ -65,6 +66,9 @@ export async function POST(request: Request) {
   try {
     await ensureFarm();
     const input = await request.json();
+    // Inventory fix 2: every save carries a retry key; a resend gets the first record back, never a second one.
+    const submission = requireSubmissionKey(input); if (submission.response) return submission.response;
+    const earlier = await earlierSubmission(submission.key, "StorageTemperatureLog", input); if (earlier) return earlier;
     const storageLocationId = typeof input.storageLocationId === "string" ? input.storageLocationId.trim() : "";
     const rawTemperature = input.temperatureC;
     const temperatureC = rawTemperature == null || rawTemperature === "" ? NaN : Number(rawTemperature);
@@ -105,7 +109,7 @@ export async function POST(request: Request) {
       location.temperatureMinC,
       location.temperatureMaxC,
     );
-    const row = await prisma.storageTemperatureLog.create({
+    const row = await createOnce(submission.key, "StorageTemperatureLog", input, (tx) => tx.storageTemperatureLog.create({
       data: {
         farmId: currentFarmId(),
         storageLocationId,
@@ -115,10 +119,11 @@ export async function POST(request: Request) {
         notes,
       },
       include: { storageLocation: true },
-    });
+    }));
 
     return NextResponse.json({ ...row, temperatureAssessment }, { status: 201 });
   } catch (error) {
+    const keyed = submissionErrorResponse(error); if (keyed) return keyed; 
     return NextResponse.json({
       error: error instanceof Error ? error.message : "Could not record storage temperature.",
     }, { status: 400 });

@@ -29,7 +29,7 @@ const day = (s) => new Date(s + "T00:00:00.000Z");
 let cookie = "", grown = "", broken = "";
 
 const send = async (handler, path, body) => {
-  const response = await handler(new Request("http://flockence.test" + path, { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(body) }));
+  const response = await handler(new Request("http://flockence.test" + path, { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify({ submissionId: randomUUID(), ...body }) }));
   return { status: response.status, data: await response.json() };
 };
 const inFarm = (fn) => runAsFarm(A, fn);
