@@ -17,6 +17,8 @@ Env:
   EGG_WEIGHTS       (optional) the egg model (--label egg). When set, a request with "eggs": true also returns egg
                     boxes per picture (cameras with "Watch for eggs" on).
   EGG_MIN_SCORE     (optional, default 0.40: 1.4% miss on held-out pictures, best of 0.25 to 0.70)
+  CRACKED_WEIGHTS   (optional) the cracked-egg model (--label cracked-egg), run with the egg model
+  CRACKED_MIN_SCORE (optional, default 0.50)
   DETECTOR_THREADS  (optional) CPU threads for the models; a graphics card is not needed at one check every 20 minutes
 
 The model is RF-DETR (Roboflow, Apache 2.0: commercially usable). Sizes Nano to Large only; the larger "plus" sizes
@@ -41,6 +43,8 @@ PANTING_WEIGHTS = os.environ.get("PANTING_WEIGHTS", "")
 PANTING_MIN_SCORE = float(os.environ.get("PANTING_MIN_SCORE", "0.40"))
 EGG_WEIGHTS = os.environ.get("EGG_WEIGHTS", "")
 EGG_MIN_SCORE = float(os.environ.get("EGG_MIN_SCORE", "0.40"))
+CRACKED_WEIGHTS = os.environ.get("CRACKED_WEIGHTS", "")
+CRACKED_MIN_SCORE = float(os.environ.get("CRACKED_MIN_SCORE", "0.50"))
 
 
 def require_token(authorization: str = Header(default="")):
@@ -85,7 +89,7 @@ class DetectRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "weights": bool(WEIGHTS and os.path.isfile(WEIGHTS)), "panting": bool(PANTING_WEIGHTS and os.path.isfile(PANTING_WEIGHTS)), "eggs": bool(EGG_WEIGHTS and os.path.isfile(EGG_WEIGHTS))}
+    return {"ok": True, "weights": bool(WEIGHTS and os.path.isfile(WEIGHTS)), "panting": bool(PANTING_WEIGHTS and os.path.isfile(PANTING_WEIGHTS)), "eggs": bool(EGG_WEIGHTS and os.path.isfile(EGG_WEIGHTS)), "cracked": bool(CRACKED_WEIGHTS and os.path.isfile(CRACKED_WEIGHTS))}
 
 
 @app.post("/detect")
@@ -100,6 +104,7 @@ def detect(body: DetectRequest):
     # Panting only when asked (heat checks) and set up; without it the bird count goes on alone.
     panting = load(PANTING_WEIGHTS, "PANTING_WEIGHTS") if body.panting and PANTING_WEIGHTS and os.path.isfile(PANTING_WEIGHTS) else None
     eggs = load(EGG_WEIGHTS, "EGG_WEIGHTS") if body.eggs and EGG_WEIGHTS and os.path.isfile(EGG_WEIGHTS) else None
+    cracked = load(CRACKED_WEIGHTS, "CRACKED_WEIGHTS") if eggs is not None and CRACKED_WEIGHTS and os.path.isfile(CRACKED_WEIGHTS) else None
     started = time.time()
     frames = []
     for data in pictures:
@@ -112,6 +117,9 @@ def detect(body: DetectRequest):
         if eggs is not None:
             found_eggs = eggs.predict(image, threshold=EGG_MIN_SCORE, include_source_image=False)
             frame["eggs"] = boxes_from(found_eggs.xyxy.tolist(), found_eggs.confidence.tolist(), image.width, image.height, EGG_MIN_SCORE)
+        if cracked is not None:
+            found_cracked = cracked.predict(image, threshold=CRACKED_MIN_SCORE, include_source_image=False)
+            frame["cracked"] = boxes_from(found_cracked.xyxy.tolist(), found_cracked.confidence.tolist(), image.width, image.height, CRACKED_MIN_SCORE)
         frames.append(frame)
     return {"model": os.path.basename(WEIGHTS)[:80], "frames": frames, "ms": round((time.time() - started) * 1000),
             **({"pantingModel": os.path.basename(PANTING_WEIGHTS)[:80]} if panting is not None else {}),

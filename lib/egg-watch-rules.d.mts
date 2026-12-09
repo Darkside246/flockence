@@ -7,4 +7,4 @@ export function normaliseEggWatch(input: unknown): { ok: true; eggWatch: EggWatc
 export function eggsSeen(eggFrames: number[][][] | null | undefined, minScore?: number): number | null;
 export function pickedUpAt(minEggs: number): number;
 export function nextEggWatch(state: EggWatchState | null | undefined, check: { count: number; at: number }, settings?: Partial<EggWatch>): { state: EggWatchState; send: null | "EGGS" | "REMINDER"; pickedUp: boolean };
-export function eggMessage(send: "EGGS" | "REMINDER", info: { count: number; penName: string | null; cameraName: string; sinceLabel?: string | null }): string;
+export function eggMessage(send: "EGGS" | "REMINDER", info: { count: number; penName: string | null; cameraName: string; sinceLabel?: string | null; cracked?: number | null }): string;

@@ -50,7 +50,7 @@ export type InspectionRequest = {
 export type InspectionResult =
   | { ok: true; observation: Awaited<ReturnType<typeof prisma.healthObservation.create>>; imageUrl: string; analysis: z.infer<typeof visionResultSchema>;
       frames: Buffer[]; pen: { id: string; name: string } | null; capturedAt: Date; video: boolean; model: string; calls: VisionUsage[];
-      panting?: { panting: number; birds: number; share: number } | null; eggs?: number | null }
+      panting?: { panting: number; birds: number; share: number } | null; eggs?: number | null; cracked?: number | null }
   | { ok: false; status: number; error: string };
 
 /** Pictures from automatic rounds start with this, so the retention clean-up never touches a manual inspection. */
@@ -125,7 +125,7 @@ export async function runVisionInspection(request: InspectionRequest): Promise<I
     // move, or fewer birds in view than earlier. Live pictures only: a saved recording is from another time of day.
     // Panting share from the panting model (heat checks): a measured cross-check of the heat forecast.
     const pantingNote = counted?.panting ? ` A panting detector (open beaks) found ${counted.panting.panting} of the ${counted.panting.birds} birds counted in the clearest picture panting (${Math.round(counted.panting.share * 100)}%). Check this against what you see and report it under heat stress.` : "";
-    const eggNote = counted?.eggs != null ? ` An egg detector found ${counted.eggs} egg${counted.eggs === 1 ? "" : "s"} in view. If eggs are waiting to be collected, say so; report broken or dirty eggs if you can see them.` : "";
+    const eggNote = counted?.eggs != null ? ` An egg detector found ${counted.eggs} egg${counted.eggs === 1 ? "" : "s"} in view${counted.cracked ? `, ${counted.cracked} possibly cracked` : ""}. If eggs are waiting to be collected, say so; report broken or dirty eggs if you can see them.` : "";
     const snapsNote = counted && capture?.camera && !recordedClip
       ? await recordSnap(capture.camera.name, capture.capturedAt, counted.boxes, counted.count).then((n) => (n ? ` ${n}` : "")).catch(() => "")
       : "";
@@ -242,7 +242,7 @@ export async function runVisionInspection(request: InspectionRequest): Promise<I
     await alertOnFindings(recorded).catch((error) => console.error("[farm-vision] Alert not sent", error instanceof Error ? error.name : "UnknownError"));
     return { ok: true, model: modelUsed, calls, observation: saved.observation, imageUrl: saved.imageUrl, analysis: parsed,
       frames: liveCapture?.samples ?? [bytes], pen: pen ?? null, capturedAt: capture?.capturedAt ?? new Date(), video: Boolean(liveCapture) && !recordedClip,
-      panting: counted?.panting ?? null, eggs: counted?.eggs ?? null };
+      panting: counted?.panting ?? null, eggs: counted?.eggs ?? null, cracked: counted?.cracked ?? null };
   } finally {
     if (uploadedPath) await unlink(uploadedPath).catch(() => undefined);
   }

@@ -13,7 +13,7 @@ import { emailFarmAlert, logAlert } from "@/lib/vision-alerts";
  */
 const keyFor = (camera: string) => `EGG_WATCH_V1:${createHash("sha256").update(`camera:${camera}`).digest("hex").slice(0, 24)}`;
 
-export async function recordEggs(camera: string, penName: string | null, count: number, at: Date, settings: EggWatch = EGG_DEFAULTS) {
+export async function recordEggs(camera: string, penName: string | null, count: number, at: Date, settings: EggWatch = EGG_DEFAULTS, cracked: number | null = null) {
   try {
     const farmId = currentFarmId(), key = keyFor(camera);
     const row = await prisma.setting.findUnique({ where: { farmId_key: { farmId, key } }, select: { value: true } });
@@ -25,7 +25,7 @@ export async function recordEggs(camera: string, penName: string | null, count: 
     await prisma.setting.upsert({ where: { farmId_key: { farmId, key } }, create: { farmId, key, value }, update: { value } });
     if (!next.send) return { send: null, pickedUp: next.pickedUp };
     const clock = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: FARM_TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
-    const text = eggMessage(next.send, { count, penName, cameraName: camera, sinceLabel: next.send === "REMINDER" && firstSeen ? clock(firstSeen) : null });
+    const text = eggMessage(next.send, { count, penName, cameraName: camera, cracked, sinceLabel: next.send === "REMINDER" && firstSeen ? clock(firstSeen) : null });
     const emailed = await emailFarmAlert(next.send === "REMINDER" ? "Eggs still waiting" : "Eggs to pick up", text,
       `flockence-eggs-${farmId}-${key.slice(-12)}-${next.send}-${at.getTime()}`).catch(() => 0);
     await logAlert({ at: at.toISOString(), held: false, emailed, findings: [{

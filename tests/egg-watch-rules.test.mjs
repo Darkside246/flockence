@@ -36,6 +36,8 @@ test("eggs in view, settings and messages", () => {
   assert.equal(normaliseEggWatch({ remindHours: 5 }).ok, false);
   assert.match(eggMessage("EGGS", { count: 12, penName: "Pen 2", cameraName: "Nest cam" }), /Eggs to pick up in Pen 2: about 12/);
   assert.match(eggMessage("REMINDER", { count: 12, penName: null, cameraName: "Nest cam" }), /still waiting in Nest cam/);
+  assert.match(eggMessage("EGGS", { count: 12, penName: "Pen 2", cameraName: "Nest cam", cracked: 2 }), /2 may be cracked\.$/);
+  assert.doesNotMatch(eggMessage("EGGS", { count: 12, penName: "Pen 2", cameraName: "Nest cam", cracked: 0 }), /cracked/);
 });
 
 test("the schedule keeps each camera's egg switch and the farm's egg watch settings", async () => {

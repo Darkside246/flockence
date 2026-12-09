@@ -510,6 +510,7 @@ DETECTOR_TOKEN=<32+ random characters> \
 DETECTOR_WEIGHTS=/path/birds-mix-2026-12-09/checkpoint_best_total.pth \
 PANTING_WEIGHTS=/path/panting-2026-12-09/checkpoint_best_total.pth \
 EGG_WEIGHTS=/path/eggs-2026-12-09/checkpoint_best_total.pth \
+CRACKED_WEIGHTS=/path/cracked-eggs-2026-12-09/checkpoint_best_total.pth \
 uvicorn app:app --host 127.0.0.1 --port 8090
 ```
 
@@ -541,7 +542,12 @@ When to send a message (`lib/egg-watch-rules.mjs`, state per camera in its own S
 Messages go by email to owners and managers with "Farm alerts" ticked, and to the Farm Vision alert log. WhatsApp
 waits for Oriya's vision message type, as for other vision alerts.
 
-Limits: the egg model was trained on public pictures of eggs; it treats broken and whole eggs as one, so it does not
-yet say which are cracked. It needs the bird counter (detector service) running with `EGG_WEIGHTS`; without it the
+**Cracked eggs** (`CRACKED_WEIGHTS`, model `cracked-eggs-2026-12-09`, cut-off 0.50): run with the egg model; the message
+adds "N may be cracked". On the set's 100 untouched test pictures it found all 40 broken eggs with no false ones at
+every cut-off from 0.25 to 0.70, but those pictures are numbered frames from a few photo sessions of egg trays, so it
+is an easy test: treat it as a hint to look until it is checked on the farm's own pictures, and expect it to see cracks
+best close up (trays), not from a pen camera far away.
+
+Limits: the egg model was trained on public pictures of eggs. It needs the bird counter (detector service) running with `EGG_WEIGHTS`; without it the
 switch does nothing. Check it on the farm's own camera pictures before relying on it. How often eggs are seen depends
 on how often the camera is checked (its interval, or the heat watch's).

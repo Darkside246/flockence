@@ -71,14 +71,15 @@ export async function countBirds(frames: Buffer[], fetcher: typeof fetch = fetch
       body: JSON.stringify({ images: frames.slice(0, 3).map((f) => f.toString("base64")), ...(panting ? { panting: true } : {}), ...(eggs ? { eggs: true } : {}) }),
     });
     if (!response.ok) return null;
-    const data = await response.json() as { model?: unknown; frames?: { boxes?: unknown[]; panting?: unknown[]; eggs?: unknown[] }[] };
+    const data = await response.json() as { model?: unknown; frames?: { boxes?: unknown[]; panting?: unknown[]; eggs?: unknown[]; cracked?: unknown[] }[] };
     if (!Array.isArray(data.frames) || data.frames.length !== Math.min(3, frames.length)) return null;
     const boxes = data.frames.map((f) => (Array.isArray(f?.boxes) ? f.boxes.filter(isBox).slice(0, 5000) : []));
     // Open-beak boxes from the panting model, only when the service ran it for every frame.
     const beaks = data.frames.every((f) => Array.isArray(f?.panting)) ? data.frames.map((f) => (f.panting as unknown[]).filter(isBox).slice(0, 5000)) : null;
     // Eggs in view, only when the service ran the egg model for every frame (cameras with "Watch for eggs").
     const eggFrames = data.frames.every((f) => Array.isArray(f?.eggs)) ? data.frames.map((f) => (f.eggs as unknown[]).filter(isBox).slice(0, 2000)) : null;
-    return { ...summariseDetections(boxes, typeof data.model === "string" ? data.model.slice(0, 80) : "detector", beaks), eggs: eggsSeen(eggFrames) };
+    const crackedFrames = eggFrames && data.frames.every((f) => Array.isArray(f?.cracked)) ? data.frames.map((f) => (f.cracked as unknown[]).filter(isBox).slice(0, 2000)) : null;
+    return { ...summariseDetections(boxes, typeof data.model === "string" ? data.model.slice(0, 80) : "detector", beaks), eggs: eggsSeen(eggFrames), cracked: eggsSeen(crackedFrames, 0.5) };
   } catch {
     return null;
   } finally {
@@ -104,5 +105,5 @@ async function countWithRoboflow(frames: Buffer[], fetcher: typeof fetch) {
     return roboflowBoxes(await response.json(), classes);
   }));
   if (boxes.some((b) => b === null)) return null;
-  return { ...summariseDetections(boxes as number[][][], `roboflow:${String(process.env.ROBOFLOW_WORKFLOW_ID).slice(0, 60)}`), eggs: null as number | null };
+  return { ...summariseDetections(boxes as number[][][], `roboflow:${String(process.env.ROBOFLOW_WORKFLOW_ID).slice(0, 60)}`), eggs: null as number | null, cracked: null as number | null };
 }

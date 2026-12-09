@@ -172,7 +172,8 @@ export async function runFarmRound(saved: Schedule, updatedBy: string | null, no
           // Egg watch: eggs in view, and a message when they have waited two checks (lib/egg-watch-rules.mjs).
           if (entry.eggs && result.eggs != null) {
             (line as typeof line & { eggs?: number }).eggs = result.eggs;
-            await recordEggs(camera.name, result.pen?.name ?? null, result.eggs, result.capturedAt, schedule.eggWatch);
+            if (result.cracked) (line as typeof line & { cracked?: number }).cracked = result.cracked;
+            await recordEggs(camera.name, result.pen?.name ?? null, result.eggs, result.capturedAt, schedule.eggWatch, result.cracked ?? null);
           }
           line.questions = [
             ...(result.analysis.stillBirds ?? []).map((b) => `Possible dead or down bird ${b.where}. Please check it.`),

@@ -12,7 +12,7 @@ type Schedule = { enabled: boolean; cameras: Record<string, CameraPlan>; dailyCa
 const HEAT_DEFAULT: HeatWatch = { enabled: false, hotStart: "09:00", hotEnd: "16:00", triggerC: 30, source: "EITHER", useForecast: true, everyMinutes: 20, extraPerDay: 24 };
 type CameraState = {
   lastRunAt?: string; lastResult?: "ok" | "failed"; lastMessage?: string; failures?: number; needsAttention?: boolean;
-  birdsVisible?: number | null; questions?: string[]; lastSeverity?: string | null; eggs?: number;
+  birdsVisible?: number | null; questions?: string[]; lastSeverity?: string | null; eggs?: number; cracked?: number;
   oriya?: { sent: boolean; reason?: string; alerts?: number; birdsVisible?: number | null; whatsapp?: boolean } | null;
 };
 type Limits = { automatic: boolean; maxCameras: number; minIntervalHours: number; dailyCap: number; manualPerMonth: number; monthlyBudgetUsd: number };
@@ -120,7 +120,7 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
         </span>}
         {st?.lastRunAt && <span className={"vision-auto-status" + (st.needsAttention ? " is-warn" : "")}>
           {st.needsAttention ? `Needs attention: ${st.lastMessage}` : st.lastResult === "ok"
-            ? `Last check ${when(st.lastRunAt)}: ${st.lastMessage || "done"}${(st.birdsVisible ?? st.oriya?.birdsVisible) != null ? ` · about ${st.birdsVisible ?? st.oriya?.birdsVisible} birds in view` : ""}${st.oriya?.sent ? ` · sent to Oriya${st.oriya.whatsapp ? " (WhatsApp sent)" : ""}` : ""}${plan?.eggs && st.eggs != null ? ` · ${st.eggs} egg${st.eggs === 1 ? "" : "s"} in view` : ""}`
+            ? `Last check ${when(st.lastRunAt)}: ${st.lastMessage || "done"}${(st.birdsVisible ?? st.oriya?.birdsVisible) != null ? ` · about ${st.birdsVisible ?? st.oriya?.birdsVisible} birds in view` : ""}${st.oriya?.sent ? ` · sent to Oriya${st.oriya.whatsapp ? " (WhatsApp sent)" : ""}` : ""}${plan?.eggs && st.eggs != null ? ` · ${st.eggs} egg${st.eggs === 1 ? "" : "s"} in view${st.cracked ? ` (${st.cracked} may be cracked)` : ""}` : ""}`
             : `Last try ${when(st.lastRunAt)} failed: ${st.lastMessage}`}
           {st.questions?.length ? <em> Question: {st.questions[0]}</em> : null}
         </span>}
