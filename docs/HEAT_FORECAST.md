@@ -85,11 +85,16 @@ repository.
   8 danger days, but also 11 days that stayed safe. The weather forecast stays the basis for warnings.
 - **Pens differ by time of day.** Sensor 1's pen was 1.3–1.6 °C warmer than the other two at night and about the
   same at 09:00–11:00. The forecast learns each pen's own difference.
-- **A thermometer in direct sun.** On 20–22 July, sensors 2 and 3 jumped by 3–4 °C in ten minutes, reaching 44 °C
-  between 09:30 and 11:50, while sensor 1 in the same house read 33 °C. That is sunlight on the sensor, not the
-  air the birds breathe. Since then, a live reading more than 4 °C above the pen's learned value for that hour is
-  shown, but the forecast does not use it, and the card asks for the thermometer to be hung in the shade at bird
-  height. Learned offsets are medians, so a few sunny mornings do not move them.
+- **Readings far above the pen's usual.** On 20–22 July, sensors 2 and 3 jumped by 3–4 °C in ten minutes, reaching
+  44 °C between 09:30 and 11:50, while sensor 1 read 33 °C. The owner says sun cannot reach the thermometers: each
+  hangs on a post in the middle of its pen at chicken height. One of the three is in the brooder, which runs hot on
+  purpose. The cause of the July readings is not known yet (heaters, the thermometers being moved, or real heat).
+  - Since then, a live reading more than 4 °C above the pen's learned value for that hour is shown with a "check
+    the pen now" note. While readings stay that far off, the forecast uses the learned value, so one odd reading
+    cannot send a heat message.
+  - **Brooding pens are excluded.** There the reading is always used, so an overheated brooder is never hidden.
+  - Learned offsets are medians, so a few odd mornings do not move them.
+  - The farm should record which thermometer is in the brooder, so that pen is set up with brooding flocks.
 - **Gaps.** All three sensors stopped together for 1¾ hours on 14 July (a hub or Wi-Fi drop). Sensor 1 was off
   for 10½ hours on 6 October, and sensor 3 for 3 days from 23 July. The forecast uses a reading only if it is less
   than 30 minutes old, so a gap falls back to the learned estimate.

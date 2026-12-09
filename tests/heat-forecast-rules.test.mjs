@@ -195,7 +195,7 @@ test("a pen under a hot roof: learned separately for sunny and cloudy hours, use
   assert.ok(sunny.index > cloudy.index);
 });
 
-test("a pen thermometer in direct sun is shown but not trusted (owner's sensors 2 and 3, 21 July: 44 °C beside 33 °C)", () => {
+test("a reading far above the pen's usual is flagged, not used alone (owner's sensors 2 and 3, 21 July: 44 °C beside 33 °C)", () => {
   const forecast = [{ time: "2026-07-21 10:00", tempC: 30, humidityPercent: 70, cloudPercent: 20, uv: 9 }];
   const pairs = [];
   for (let d = 0; d < 6; d++) for (const hour of [9, 10, 11]) pairs.push({ hour, dC: 3, dRh: -5, sky: "SUNNY" });
@@ -212,4 +212,11 @@ test("a pen thermometer in direct sun is shown but not trusted (owner's sensors 
   // With nothing learned yet there is no yardstick, so the reading is used.
   const fresh = penHours({ forecast, offset: null, fromHour: "2026-07-21 10", sensorNow: { c: 44.3, rh: 36 } })[0];
   assert.equal(fresh.basis, "SENSOR");
+  // A brooder runs hot on purpose, and an overheated brooder must never be hidden.
+  const brooder = birdFactors({ flocks: [{ name: "New chicks", productionType: "BROILER", ageDays: 4, live: 1000, weightKg: 0.1 }] });
+  assert.equal(brooder.brooding, true);
+  const hot = penHours({ forecast, offset, factors: brooder, fromHour: "2026-07-21 10", sensorNow: { c: 44.3, rh: 36 } })[0];
+  assert.equal(hot.basis, "SENSOR");
+  assert.equal(hot.houseC, 44.3);
+  assert.equal(hot.sensorSuspect, null);
 });

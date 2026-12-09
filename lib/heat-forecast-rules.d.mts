@@ -10,7 +10,7 @@ export type BroodingCheck = { flock: string; ageDays: number; time: string; hous
 export const BROODING_BAND_C: number;
 export function broodingChecks(hours: HeatHour[], flocks: PenFlock[]): BroodingCheck[];
 export type PenFlock = { name: string; productionType: string | null; ageDays: number | null; live: number | null; weightKg: number | null };
-export type BirdFactors = { rated: boolean; raise: number; reasons: string[]; notes: string[]; densityKgM2: number | null };
+export type BirdFactors = { rated: boolean; raise: number; reasons: string[]; notes: string[]; densityKgM2: number | null; brooding?: boolean };
 export const SUSPECT_SENSOR_ABOVE_C: number;
 export type BriefingItem = { id: string; tone: "info" | "attention" | "urgent"; text: string; action?: { label: string; href: string }; basis?: string };
 export const HEAT_INDEX_SOURCE: string;
