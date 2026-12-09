@@ -7,8 +7,16 @@ import { lockFlockOperations } from "@/lib/poultry-lock";
 import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
 import { loadFlockLedger } from "@/lib/flock-ledger";
 import { penRecordDenied } from "@/lib/pen-access";
+import { mergeWeight, type SaveMode } from "@/lib/record-revision-rules.mjs";
+import { recordRevision } from "@/lib/record-revisions";
 
 class OfflineWeightConflict extends Error {}
+class WeightChangedError extends Error { constructor() { super("Someone changed this day's weight since you opened it. Check the new figures and try again."); } }
+/** The day already has this weight and the save did not say whether to add to it or replace it (inventory fix 1). */
+class WeightExistsError extends Error {
+  existing: { id: string; quantity: number; avgWeightKg: number; updatedAt: string };
+  constructor(existing: WeightExistsError["existing"]) { super("WEIGHT_EXISTS"); this.existing = existing; }
+}
 
 const WEIGHT_SCOPES = ["SAMPLE", "INDIVIDUAL", "BATCH_AVERAGE"] as const;
 const WEIGHT_TYPES = ["LIVE", "DRESSED"] as const;
@@ -42,6 +50,13 @@ export async function POST(request: Request) {
     const avgWeightKg = Number(input.avgWeightKg);
     const scope = typeof input.scope === "string" ? input.scope : "SAMPLE";
     const liveOrDressed = typeof input.liveOrDressed === "string" ? input.liveOrDressed : "LIVE";
+    const mode: SaveMode | null = input.mode === "ADD" || input.mode === "EDIT" ? input.mode : null;
+    if (input.mode != null && !mode) return NextResponse.json({ error: "Choose whether to add this weighing to the day's or replace it." }, { status: 400 });
+    if (syncId && mode) return NextResponse.json({ error: "Offline entries cannot add to or replace a weight. Review it online." }, { status: 400 });
+    const expectedUpdatedAt = typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null;
+    if (mode === "EDIT" && !expectedUpdatedAt) return NextResponse.json({ error: "Open the day's weight again before replacing it." }, { status: 400 });
+    const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(input.submissionId) ? input.submissionId : null;
+    if (mode === "ADD" && !submissionId) return NextResponse.json({ error: "This save is missing its retry key. Refresh the page and try again." }, { status: 400 });
 
     if (
       !batchId ||
@@ -109,35 +124,55 @@ export async function POST(request: Request) {
         throw new Error("Dressed birds weighed cannot exceed the birds recorded as slaughtered by that date.");
       }
 
-      // A flock has one record for a given date, scope and weight type.
-      // Re-entering the same measurement updates it instead of silently duplicating it.
+      // A flock has one record for a given date, scope and weight type. A second weighing is added to it (one combined
+      // sample) or replaces it, as the person chooses; never silently (inventory fix 1). Every version is kept.
       const existing = await tx.weightRecord.findFirst({
         where: { batchId: batch.id, date, scope, liveOrDressed },
         orderBy: { createdAt: "desc" },
       });
-      const data = { quantity, avgWeightKg, scope, liveOrDressed };
+      const channel = syncId ? "OFFLINE" as const : "WEB" as const;
 
       if (existing) {
         if (syncId) throw new OfflineWeightConflict("A weight already exists for this flock, date and measurement type. Review it online.");
-        return {
-          record: await tx.weightRecord.update({ where: { id: existing.id }, data }),
-          updated: true,
-        };
+        const summary = { id: existing.id, quantity: existing.quantity, avgWeightKg: Number(existing.avgWeightKg), updatedAt: existing.updatedAt.toISOString() };
+        // A retry of the same Add (a lost reply or a double tap) finds its own revision and adds nothing more.
+        if (mode === "ADD" && submissionId && await tx.recordRevision.findFirst({ where: { farmId: currentFarmId(), entity: "WeightRecord", entityId: existing.id, submissionId } })) {
+          return { record: existing, updated: true };
+        }
+        // The same weighing sent again (a resend after a dropped connection) is already saved: nothing changes.
+        if (!mode && existing.quantity === quantity && existing.avgWeightKg.equals(avgWeightKg)) return { record: existing, updated: true };
+        if (mode === "EDIT" && summary.updatedAt !== expectedUpdatedAt) throw new WeightChangedError();
+        const merged = mergeWeight({ quantity: existing.quantity, avgWeightKg: Number(existing.avgWeightKg) }, { quantity, avgWeightKg }, mode);
+        if (merged.conflict || !merged.value) throw new WeightExistsError(summary);
+        if (liveOrDressed === "LIVE" && liveBirdsOnDate != null && merged.value.quantity > liveBirdsOnDate) {
+          throw new Error("Birds weighed that day cannot exceed the reconciled live bird count for that date.");
+        }
+        if (liveOrDressed === "DRESSED" && merged.value.quantity > slaughteredBirdsOnDate) {
+          throw new Error("Dressed birds weighed that day cannot exceed the birds recorded as slaughtered by that date.");
+        }
+        const record = await tx.weightRecord.update({ where: { id: existing.id }, data: { quantity: merged.value.quantity, avgWeightKg: merged.value.avgWeightKg } });
+        await recordRevision(tx, { entity: "WeightRecord", entityId: existing.id, batchId: batch.id, action: merged.action as "ADD" | "EDIT", before: existing, after: record, entered: mode === "ADD" ? { quantity, avgWeightKg } : null, userId: session.user!.id, channel, submissionId });
+        return { record, updated: true };
       }
 
-      return {
-        record: await tx.weightRecord.create({
-          data: { ...(syncId ? { id: syncId } : {}), batchId: batch.id, date, ...data },
-        }),
-        updated: false,
-      };
+      const record = await tx.weightRecord.create({
+        data: { ...(syncId ? { id: syncId } : {}), batchId: batch.id, date, quantity, avgWeightKg, scope, liveOrDressed },
+      });
+      await recordRevision(tx, { entity: "WeightRecord", entityId: record.id, batchId: batch.id, action: "CREATE", before: null, after: record, userId: session.user!.id, channel, submissionId });
+      return { record, updated: false };
     });
 
     return NextResponse.json(result.record, { status: result.updated ? 200 : 201 });
   } catch (error) {
+    if (error instanceof WeightExistsError) {
+      return NextResponse.json({
+        error: "This flock already has a weight for that day. Add this weighing to it (one combined sample) or replace it.",
+        code: "WEIGHT_EXISTS", existing: error.existing,
+      }, { status: 409 });
+    }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not record weight." },
-      { status: error instanceof OfflineWeightConflict ? 409 : 400 },
+      { status: error instanceof OfflineWeightConflict || error instanceof WeightChangedError ? 409 : 400 },
     );
   }
 }
