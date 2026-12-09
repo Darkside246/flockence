@@ -49,6 +49,8 @@ ALLOWED = {
     "RFPANTING": "CC BY 4.0 (Roboflow Universe kltn-hi8uu/heat-stress-wuyw9, version 1; open beaks only)",
     "RFEGGS": "CC BY 4.0 (Roboflow Universe detel/eggs-0yyby, version 18; whole and broken eggs)",
     "RFEGGS2": "Public Domain (Roboflow Universe 2024-2ndsem-castisimo-khobee-3b/eggs-zf0pb, version 2)",
+    # The same eggs set, broken eggs only: whole eggs become "nothing here", so the model learns cracked from whole.
+    "RFCRACKED": "CC BY 4.0 (Roboflow Universe detel/eggs-0yyby, version 18; broken eggs only)",
 }
 # The categories that are birds, for COCO sets that also box other things. A name missing here keeps every box.
 BIRD_CLASSES = {
@@ -59,9 +61,10 @@ BIRD_CLASSES = {
     "RFPANTING": {"open-mouth"},  # a panting bird; the share panting is open beaks / birds counted
     "RFEGGS": {"Eggs", "-Break"},
     "RFEGGS2": {"egg"},
+    "RFCRACKED": {"-Break"},
 }
 # What each non-bird dataset boxes; a run takes only datasets whose label matches --label.
-DATASET_LABEL = {"RFPANTING": "open-beak", "RFEGGS": "egg", "RFEGGS2": "egg"}
+DATASET_LABEL = {"RFPANTING": "open-beak", "RFEGGS": "egg", "RFEGGS2": "egg", "RFCRACKED": "cracked-egg"}
 # Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
 CHICKS_BIRD_CATEGORIES = {0, 2}
 NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used commercially with the authors' permission and attribution (owner, 8 Dec 2026): \"ChickenVerse: Dataset for Chicken Detection, Segmentation, and Behavior Recognition\", A. Amirivojdan, A. Nasiri, C. Badgujar, S. Hawkins, Y. Zhao and H. Gan (2026), doi:10.5281/zenodo.20672799"}
@@ -273,7 +276,7 @@ def parse_dataset(text, chickenverse_ok):
     if name in NEEDS_LICENCE and not chickenverse_ok:
         raise SystemExit(f"{name} is {NEEDS_LICENCE[name].split(';')[0]}: pass --chickenverse-commercial-licence once the written permission is in hand.")
     if name not in ALLOWED and name not in NEEDS_LICENCE:
-        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY, RFRAKESH, RFCHICKS, RFSTRESS, CHICKENVERSE, RFPANTING, RFEGGS or RFEGGS2.")
+        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY, RFRAKESH, RFCHICKS, RFSTRESS, CHICKENVERSE, RFPANTING, RFEGGS, RFEGGS2 or RFCRACKED.")
     if rest.startswith("parquet:"):
         folder = rest[len("parquet:"):]
         if not folder:

@@ -113,6 +113,11 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(train.count_errors([(95, 100), (110, 100), (0, 0)]),
                          {"pictures": 3, "meanMiss": 5.0, "meanMissPercent": 7.5, "within10Percent": 100, "bias": 1.7})
 
+    def test_cracked_eggs_are_their_own_model(self):
+        self.assertEqual(train.parse_dataset("rfcracked=coco:/d/a.json:/d", False)[:2], ("RFCRACKED", "coco"))
+        self.assertEqual(train.BIRD_CLASSES["RFCRACKED"], {"-Break"})
+        self.assertEqual(train.DATASET_LABEL["RFCRACKED"], "cracked-egg")
+
 
 class DroppingsTests(unittest.TestCase):
     def test_split_is_per_class_fixed_and_never_overlaps(self):
