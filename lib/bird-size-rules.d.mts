@@ -1,0 +1,11 @@
+export type SizeCell = [number, number, number, number] | null;
+export type SizeHistory = { days: Record<string, SizeCell[]> };
+export const DAYS_KEPT: number;
+export const SIZE_MIN_SCORE: number;
+export const MIN_BIRDS_PER_CELL: number;
+export const DAY_HOURS: [number, number];
+export function cleanBoxes(boxes: number[][] | null | undefined, minScore?: number): number[][];
+export function cellOf(box: number[]): number;
+export function checkSizes(boxes: number[][] | null | undefined): ({ n: number; logArea: number } | null)[];
+export function addCheck(history: SizeHistory | null | undefined, check: { day: string; hour: number; boxes: number[][] }): SizeHistory;
+export function daySize(cells: SizeCell[] | null | undefined, cell: number): { area: number; checks: number; birds: number } | null;
