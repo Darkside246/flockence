@@ -1,3 +1,4 @@
+import { setRecordChannel } from "@/lib/farm-scope";
 import { offlineEventId } from "@/lib/offline-event";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
@@ -43,6 +44,9 @@ export async function POST(request: Request) {
     const input = await request.json();
     const syncId = input.offline === undefined ? undefined : offlineEventId(request, input.offline, session.user);
     if (syncId === null) return NextResponse.json({ error: "Sign in as the original farm account to sync this entry." }, { status: 403 });
+    // Inventory fix 3: the check and the deaths, feed, water and weight it saves are marked as made by the daily check
+    // (a synced offline check stays OFFLINE).
+    if (!syncId) setRecordChannel("DAILY_CHECK");
     if (syncId && Object.keys(input).some(key => !["batchId", "date", "feedKg", "offline"].includes(key))) {
       return NextResponse.json({ error: "Offline feed entries accept only the flock, date and feed amount." }, { status: 400 });
     }
