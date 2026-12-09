@@ -522,7 +522,7 @@ The web app then needs `VISION_DETECTOR=on`, `DETECTOR_URL` (http on the same ma
 No graphics card is needed. `ops/systemd/enable-detector.sh` sets it up on the VPS's CPU:
 
 1. From the owner's computer, copy the four model folders (about 550 MB):
-   `scp -P 22022 -r D:\Flockence\modelsirds-mix-2026-12-09 D:\Flockence\models\panting-2026-12-09 D:\Flockence\models\eggs-2026-12-09 D:\Flockence\models\cracked-eggs-2026-12-09 flockadmin@flockence.com:models/`
+   `scp -P 22022 -r D:\Flockence\modelsbirds-mix-2026-12-09 D:\Flockence\models\panting-2026-12-09 D:\Flockence\models\eggs-2026-12-09 D:\Flockence\models\cracked-eggs-2026-12-09 flockadmin@flockence.com:models/`
 2. On the VPS as `flockadmin`, run the script from the live release, giving it that folder:
    `sudo bash "$(systemctl show flockence.service -p WorkingDirectory --value)/ops/systemd/enable-detector.sh" /home/flockadmin/models`
 3. It stops without changing anything when fewer than 1500 MB of memory or 3000 MB of disk are free. Otherwise it:
