@@ -514,7 +514,8 @@ The web app then needs `VISION_DETECTOR=on`, `DETECTOR_URL` (http on the same ma
 
 - **Bird cut-off 0.40** (`DETECTOR_MIN_SCORE`): on held-out pictures, 5.5% miss on PIO and 3.8% on ChickenVerse,
   neither over nor under on average. At 0.25 it counted weak double guesses.
-- **Panting cut-off 0.40** (`PANTING_MIN_SCORE`): a starting value. Tune it on the farm's own heat pictures.
+- **Panting cut-off 0.40** (`PANTING_MIN_SCORE`): the best on held-out pictures (3.1% miss, 95% of pictures exactly
+  right; 4.0% at 0.25). Still check it on the farm's own heat pictures.
 - The panting model runs only on heat checks (the request says `panting: true`), so ordinary checks cost no more.
 - Every score so far is on public pictures. Before relying on either model, compare its counts with hand counts on
   30 to 50 of the farm's own pictures.
