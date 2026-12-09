@@ -1,7 +1,7 @@
 export const BUCKET_MINUTES: number;
 export const MAX_ROWS_PER_REQUEST: number;
 export const TEMP_RANGE_C: readonly [number, number];
-export type CsvDevice = "SWITCHBOT" | "OTHER";
+export type CsvDevice = "GOVEE" | "OTHER";
 export const CSV_DEVICES: readonly CsvDevice[];
 export type CsvRow = { local: string; c: number; rh: number | null };
 export function bucketOf(stamp: string, minutes?: number): string | null;

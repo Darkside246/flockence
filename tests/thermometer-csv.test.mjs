@@ -4,7 +4,7 @@ import { bucketOf, farmLocalToUtc, parseThermometerCsv, sensorFromFileName } fro
 
 const HEAD = "﻿Timestamp for sample frequency every 1 min min, Temperature_Celsius,Relative_Humidity";
 
-test("a SwitchBot export is averaged into 5-minute buckets, oldest first", () => {
+test("a Govee export is averaged into 5-minute buckets, oldest first", () => {
   const text = [HEAD, "2026-07-11 17:07:00,28.7,79.9", "2026-07-11 17:08:00,28.9,79.7", "2026-07-11 17:05:00,28.5,80",
     "2026-07-11 17:10:00,29,79", "", "2026-07-11 17:11:00,bad,79", "2026-02-30 10:00:00,28,70"].join("\r\n");
   const r = parseThermometerCsv(text);
@@ -13,7 +13,7 @@ test("a SwitchBot export is averaged into 5-minute buckets, oldest first", () =>
   assert.equal(r.read, 4);
   assert.equal(r.skipped, 2, "an unreadable temperature and a date that does not exist");
   assert.equal(r.first, "2026-07-11 17:05");
-  assert.equal(r.device, "SWITCHBOT");
+  assert.equal(r.device, "GOVEE");
 });
 
 test("semicolons, Fahrenheit and a missing humidity column are understood; nonsense is refused", () => {

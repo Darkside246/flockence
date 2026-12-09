@@ -49,7 +49,7 @@ const row = z.object({
 }).strict();
 const body = z.object({
   sensor: z.string().trim().min(1).max(60).regex(/^[^\u0000-\u001f<>]+$/),
-  device: z.enum(CSV_DEVICES as unknown as ["SWITCHBOT", "OTHER"]),
+  device: z.enum(CSV_DEVICES as unknown as ["GOVEE", "OTHER"]),
   rows: z.array(row).min(1).max(MAX_ROWS_PER_REQUEST),
 }).strict();
 
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   const input = body.safeParse(parsed);
   if (!input.success) return NextResponse.json({ error: "These rows could not be read. Choose the file again." }, { status: 400, headers });
   const { sensor, rows, device } = input.data;
-  // Labelled by origin (CSV_SWITCHBOT, CSV_OTHER): an import of 5-minute averages, told apart from live readings.
+  // Labelled by origin (CSV_GOVEE, CSV_OTHER): an import of 5-minute averages, told apart from live readings.
   const source = `CSV_${device}`;
 
   const readings: { local: string; readAt: Date; c: number; rh: number | null }[] = [];

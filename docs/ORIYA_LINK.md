@@ -86,11 +86,13 @@ Suggested cron on the Flockence droplet:
 ## Thermometer history from export files (2026-12-09)
 
 Settings > Devices > **Import thermometer readings** brings in past readings from a thermometer app's CSV export (the
-SwitchBot app: the thermometer, then Export data; other files with time, temperature and humidity columns work too).
+Govee Home app: the thermometer, then Export data, which Govee sends by email; other files with time, temperature and
+humidity columns work too). It is the in-app version of `scripts/thermometer-import.mjs` above, which keeps every
+minute and is run on the server.
 
 - The file is read on the farmer's device (`lib/thermometer-csv.mjs`); only **5-minute averages** are sent, 2,000 rows
   per request, to `POST /api/thermometers/import` (owner only, same-site, rate-limited, strict body). A month of
-  1-minute SwitchBot rows (about 43,000) becomes about 8,600 readings, the same density as live sensors, so the heat
+  1-minute Govee rows (about 43,000) becomes about 8,600 readings, the same density as live sensors, so the heat
   forecast and hot-hours queries are not crowded out. The averaging drops the minute-by-minute detail inside each
   5 minutes; the original file stays with the farmer.
 - Times in the file are the farm's own clock, turned into real time with the farm time zone (any zone, daylight
@@ -98,7 +100,7 @@ SwitchBot app: the thermometer, then Export data; other files with time, tempera
 - A 5-minute slot that already has a reading for that thermometer (live, or an earlier import) is left alone, so
   importing the same file twice adds nothing.
 - The thermometer name defaults from the file name ("Smart Thermometer 1") and can be changed to match the pen layout.
-- Each reading is labelled by origin: `source` = `CSV_SWITCHBOT` or `CSV_OTHER` (live readings are `SWITCHBOT`, `API`,
+- Each reading is labelled by origin: `source` = `CSV_GOVEE` or `CSV_OTHER` (live readings are `SWITCHBOT`, `API`,
   or the sensor account's brand), so imported history can always be told apart, including if farm data is ever shared
   by opt-in later.
 - Rows outside -20 to 70 °C or 0 to 100% humidity, and times that do not exist, are left out and counted.
