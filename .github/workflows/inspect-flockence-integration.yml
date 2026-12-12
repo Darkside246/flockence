@@ -1,0 +1,28 @@
+name: Inspect Flockence integration conflicts
+on:
+  push:
+    branches:
+      - integration/pending-flockence-updates
+    paths:
+      - .github/workflows/inspect-flockence-integration.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: List merge conflicts
+        shell: bash
+        run: |
+          for branch in fix/retry-keys fix/record-source feat/water-points feat/thermometer-csv-import feat/climate-over-time docs/release-2a7e80b; do
+            echo "Branch: $branch"
+            git merge-base HEAD "origin/$branch"
+            git merge-tree --write-tree --name-only HEAD "origin/$branch" || test "$?" = 1
+          done
