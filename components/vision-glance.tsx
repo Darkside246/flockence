@@ -7,6 +7,8 @@ export type SavedInspection = {
   id: string; observedAt: string; imageUrl?: string | null; notes?: string | null; category?: string;
   visionAssessment?: {
     status?: string; summary?: string; checks?: string[]; signals?: { category?: string; state?: string; evidence?: string }[];
+    photo?: { birds: number[][]; flagged: { where: string; box: number[] }[] };
+    detector?: { still?: { where: string; box: number[] }[] };
     source?: { kind?: string; name?: string }; pen?: { name?: string };
     birds?: { visible?: number | null; confidence?: string | null; estimate?: { estimate: number; factor: number; samples: number; shows: number } | null; recorded?: number | null; still?: number };
   } | null;

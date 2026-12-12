@@ -8,7 +8,7 @@ import base64
 from pathlib import Path
 import re
 
-MAX_JPEG_BYTES = 512 * 1024
+MAX_JPEG_BYTES = 1024 * 1024
 MAX_CLIP_BYTES = 80 * 1024 * 1024
 RECORDING = re.compile(r"recordings/([A-Za-z0-9_-]{1,80})/([0-9]{8}-[0-9]{6}\.mp4)")
 ARCHIVE = re.compile(r"archives/([A-Za-z0-9_-]{1,80})\.mp4")
@@ -82,8 +82,8 @@ async def clip_frames(ffmpeg, path):
     for at in sample_times(parse_duration(err.decode("utf-8", "replace"))):
         code, data, _ = await _run([
             ffmpeg, "-nostdin", "-loglevel", "error", "-protocol_whitelist", "file", "-ss", str(at), "-i", str(path),
-            "-map", "0:v:0", "-frames:v", "1", "-vf", "scale=1280:1280:force_original_aspect_ratio=decrease",
-            "-c:v", "mjpeg", "-q:v", "4", "-f", "image2pipe", "pipe:1",
+            "-map", "0:v:0", "-frames:v", "1", "-vf", "scale=w='min(iw,1920)':h='min(ih,1920)':force_original_aspect_ratio=decrease",
+            "-c:v", "mjpeg", "-q:v", "3", "-f", "image2pipe", "pipe:1",
         ], 10)
         if code == 0 and data.startswith(b"\xff\xd8\xff") and len(data) <= MAX_JPEG_BYTES:
             frames.append(base64.b64encode(data).decode("ascii"))

@@ -84,7 +84,7 @@ export async function recentCameraClips(cameraName: string) {
 /** Three frames (start, middle, end) from a saved clip, taken by the camera service (services/blink/clip_frames.py). */
 export async function recordedClipFrames(clip: { source: string; media: string }) {
   const response = await blinkFetch("/clips/frames", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: clip.source, media: clip.media }) }, 90_000);
-  const raw = response.ok ? await boundedBody(response, 2200 * 1024) : null;
+  const raw = response.ok ? await boundedBody(response, 4200 * 1024) : null;
   if (!raw) return null;
   const data = JSON.parse(raw.toString("utf8"));
   if (!Array.isArray(data?.frames) || !data.frames.length || data.frames.length > 3) return null;
@@ -92,7 +92,7 @@ export async function recordedClipFrames(clip: { source: string; media: string }
   for (const frame of data.frames) {
     if (typeof frame !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(frame)) return null;
     const bytes = Buffer.from(frame, "base64");
-    if (bytes.length < 5 || bytes.length > 512 * 1024 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return null;
+    if (bytes.length < 5 || bytes.length > 1024 * 1024 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return null;
     frames.push(bytes);
   }
   return frames;
@@ -117,7 +117,7 @@ export async function captureVisionVideoSample(camera: VisionCamera) {
   if (camera.source === "wyze" || !blinkConfigured()) return null;
   const path = "/cameras/" + encodeURIComponent(camera.name) + "/inspection-sample";
   const response = await blinkFetch(path, { method: "POST" }, 58_000);
-  const raw = response.ok ? await boundedBody(response, 1100 * 1024) : null;
+  const raw = response.ok ? await boundedBody(response, 4200 * 1024) : null;
   if (!raw) return null;
   const data = JSON.parse(raw.toString("utf8"));
   const capturedAt = new Date(typeof data?.capturedAt === "string" ? data.capturedAt : "");
@@ -126,7 +126,7 @@ export async function captureVisionVideoSample(camera: VisionCamera) {
   for (const frame of data.frames) {
     if (typeof frame !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(frame)) return null;
     const bytes = Buffer.from(frame, "base64");
-    if (bytes.length < 5 || bytes.length > 256 * 1024 || bytes.toString("base64") !== frame
+    if (bytes.length < 5 || bytes.length > 1024 * 1024 || bytes.toString("base64") !== frame
       || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217) return null;
     samples.push(bytes);
   }
