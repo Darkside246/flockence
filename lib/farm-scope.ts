@@ -13,7 +13,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
  *     the sign-in routes.
  */
 
-interface FarmHolder { farmId: string | null; system?: boolean; created?: Map<string, Set<string>> }
+interface FarmHolder {
+  farmId: string | null; system?: boolean; created?: Map<string, Set<string>>;
+  /** Who and how (inventory fix 3): written on new rows of the core record tables (SOURCE_MODELS) by lib/prisma.ts. */
+  userId?: string | null; channel?: string | null; provenance?: string | null;
+}
 const storage = new AsyncLocalStorage<FarmHolder>();
 
 export class FarmScopeError extends Error {
@@ -40,6 +44,39 @@ export function setRequestFarm(holder: FarmHolder, farmId: string) {
   if (holder.farmId && holder.farmId !== farmId) throw new FarmScopeError("FARM_ALREADY_SET");
   holder.farmId = farmId;
 }
+
+/** The signed-in person and how they are recording (lib/current-user.ts), for the who/how columns. */
+export function setRequestSource(holder: FarmHolder, userId: string, channel: string, provenance: string | null = null) {
+  holder.userId = userId;
+  holder.channel = channel;
+  holder.provenance = provenance;
+}
+
+/** For the rest of this request: records are saved through this channel (OFFLINE for a synced entry, DAILY_CHECK...). */
+export function setRecordChannel(channel: string) {
+  const holder = storage.getStore();
+  if (holder) holder.channel = channel;
+}
+
+/** Runs work whose records come through a channel of their own (Oriya's alerts, an Operator WhatsApp order). */
+export function withRecordChannel<T>(channel: string, work: () => T | Promise<T>): Promise<T> {
+  const holder = storage.getStore();
+  if (!holder) return Promise.resolve().then(work);
+  return storage.run({ ...holder, channel, provenance: null }, async () => await work());
+}
+
+export function currentRecordSource(): { userId: string | null; channel: string | null; provenance: string | null } {
+  const holder = storage.getStore();
+  return { userId: holder?.userId ?? null, channel: holder?.channel ?? null, provenance: holder?.provenance ?? null };
+}
+
+/** Core record tables that carry createdByUserId and channel (inventory fix 3, DATA_INVENTORY.md §6). */
+export const SOURCE_MODELS = new Set([
+  "MortalityEvent", "DailyFlockCheck", "EggCollection", "WeightRecord", "FeedUsage", "FeedPurchase", "SlaughterEvent", "HealthObservation",
+  "LayerStageEvent", "BirdCount", "ProcessingOutput", "HouseholdConsumption", "Expense", "Sale", "TransportEvent", "StorageTemperatureLog",
+]);
+/** Of those, the ones with a provenance column. */
+export const PROVENANCE_MODELS = new Set(["MortalityEvent", "FeedPurchase", "FeedUsage", "SlaughterEvent"]);
 
 export function currentFarmIdOrNull(): string | null {
   return storage.getStore()?.farmId ?? null;

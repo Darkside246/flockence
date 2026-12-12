@@ -35,8 +35,8 @@ class SaveError extends Error {
   constructor(message: string, code?: string, existing?: EggDay & WeightDay) { super(message); this.code = code; this.existing = existing; }
 }
 
-async function post(url: string, body: object) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function post(url: string, body: object, entry?: string) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(entry ? { "x-flockence-entry": entry } : {}) }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new SaveError(typeof d?.error === "string" ? d.error : "Flockence could not save this record.", typeof d?.code === "string" ? d.code : undefined, d?.existing);
   return d;
@@ -53,21 +53,24 @@ export function entryAfterError(e: Entry, err: unknown): Entry {
 
 /** Saves one checked proposal through the authoritative route for that record. */
 export async function saveEntry(e: Entry, submissionId: string) {
+  // Inventory fix 3: a record proposed from a note is saved as Quick log, and an AI reading the person checked says so;
+  // a record typed into the form is an ordinary web entry.
+  const entry = e.source === "ai" ? "quick-log-ai" : e.source === "rules" ? "quick-log" : undefined;
   const notes = e.source === "form" ? null : "Quick log" + (e.source === "ai" ? " (AI reading, checked)" : "") + ": " + e.text.slice(0, 200);
   switch (e.type) {
     case "MORTALITY":
-      return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId });
+      return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId }, entry);
     case "FEED":
-      return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId });
+      return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId }, entry);
     case "WEIGHT":
       // A second weighing that day is added to it (one combined sample) or replaces it, only as the person chose.
       return post("/api/weights", {
         batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE", submissionId,
         ...(e.weightMode === "ADD" ? { mode: "ADD" } : e.weightMode === "EDIT" ? { mode: "EDIT", expectedUpdatedAt: (e.weightDay as WeightDay | undefined)?.updatedAt } : {}),
-      });
+      }, entry);
     case "EXPENSE":
       // The retry key is ignored by a server without the expense key change (#148) and used once it has it.
-      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId });
+      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId }, entry);
     case "EGGS": {
       // Live hens come from the flock ledger for that date, the same source the egg form uses; never typed twice.
       const r = await fetch("/api/flock-ledger?" + new URLSearchParams({ batchId: String(e.flockId), date: e.date }), { cache: "no-store" });
@@ -81,7 +84,7 @@ export async function saveEntry(e: Entry, submissionId: string) {
         householdEggs: 0, hatchingEggs: 0, averageEggWeightG: null, notes, grades: [{ grade: "UNGRADED", quantity: saleable }],
         // Only when the person chose to add these eggs to a day already recorded; the retry key stops a double add.
         ...(e.eggMode === "ADD" ? { mode: "ADD", submissionId } : {}),
-      });
+      }, entry);
     }
   }
 }

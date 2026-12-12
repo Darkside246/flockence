@@ -240,6 +240,9 @@ model Farm {
 
 model DailyFlockCheck {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   batchId String
   date DateTime
@@ -267,6 +270,9 @@ model DailyFlockCheck {
 
 model LayerStageEvent {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   batchId String
   fromStage LayerStage?
@@ -283,6 +289,9 @@ model LayerStageEvent {
 
 model EggCollection {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   batchId String
   date DateTime
@@ -464,6 +473,9 @@ model Batch {
 
 model BirdCount {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String
   date DateTime
   liveCount Int
@@ -475,6 +487,9 @@ model BirdCount {
 
 model MortalityEvent {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String
   date DateTime
   quantity Int
@@ -495,6 +510,9 @@ model MortalityEvent {
 
 model FeedPurchase {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String?
   batchId String?
   date DateTime
@@ -515,6 +533,9 @@ model FeedPurchase {
 
 model FeedUsage {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String
   date DateTime
   feedType String
@@ -570,6 +591,9 @@ model BeddingUsage {
 
 model Expense {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   batchId String?
   supplierId String?
@@ -626,6 +650,9 @@ model TransportationExpense {
 
 model SlaughterEvent {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String
   date DateTime
   sentQuantity Int
@@ -655,6 +682,9 @@ model SlaughterEvent {
 
 model ProcessingOutput {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String
   slaughterEventId String?
   productName String
@@ -684,6 +714,9 @@ model ProcessingOutput {
 
 model TransportEvent {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   batchId String?
   slaughterEventId String?
@@ -780,6 +813,9 @@ model StorageLocation {
 
 model StorageTemperatureLog {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   storageLocationId String
   date DateTime
@@ -838,6 +874,9 @@ model ManureRecord {
 
 model Sale {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   date DateTime
   customerId String?
@@ -881,6 +920,9 @@ model SaleItem {
 
 model HouseholdConsumption {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String?
   date DateTime
   product String
@@ -896,6 +938,9 @@ model HouseholdConsumption {
 
 model WeightRecord {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   batchId String
   date DateTime
   scope String
@@ -1052,6 +1097,9 @@ model HealthCaseEvent {
 
 model HealthObservation {
   id String @id @default(cuid())
+  /// Who saved it and how (inventory fix 3): the signed-in person, and WEB, OFFLINE, DAILY_CHECK, QUICK_LOG, OPERATOR_WHATSAPP, ORIYA, DEVICE, IMPORT or SYSTEM. Null on rows saved before 2026-12 (not recorded).
+  createdByUserId String?
+  channel String?
   farmId String
   batchId String?
   healthCaseId String?

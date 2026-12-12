@@ -247,7 +247,7 @@ export async function keepAlerts(answer: OriyaAnswer, source: string) {
     const key = `oriya:${createHash("sha256").update(JSON.stringify(details)).digest("hex").slice(0, 32)}:${Math.floor(observedAt.getTime() / 600_000)}`;
     await createOnce(key, "HealthObservation", details, (tx) => tx.healthObservation.create({
       data: {
-        farmId: currentFarmId(), observedAt, category: `ORIYA:${alert.kind}`, symptom: details.text,
+        farmId: currentFarmId(), channel: "ORIYA", observedAt, category: `ORIYA:${alert.kind}`, symptom: details.text,
         severity: alert.urgent ? "URGENT" : "MODERATE", affectedCount: 1, notes: `From Oriya (${source}).`,
       },
     })).catch((error) => { if (!(error instanceof SubmissionRepeated)) throw error; });
