@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { feederConsumption, feederStock, sumKg } from "./farm-engine.mjs";
+import { feederConsumption, feederStock, storeBalance, sumKg } from "./farm-engine.mjs";
 
 type Tx = Prisma.TransactionClient;
 const key = (d: Date) => d.toISOString().slice(0, 10);
@@ -7,23 +7,30 @@ const kg = (v: unknown) => (v == null ? null : Number(v));
 
 /**
  * Feed on the farm, from the records alone. There is no separate "feed remaining" to type.
- * - In the store: bought − put out + taken back.
+ * - In the store: for each feed, its latest stock count + bought − put out + taken back since (lib/farm-engine.mjs
+ *   storeBalance). A feed never counted starts from an assumed empty store, and the result says which feeds.
  * - In the houses (owner decision D-14, directive §63): what is still in each active flock's feeders. Feed put out
  *   stays farm stock until a weighed leftover shows it was eaten (lib/farm-engine.mjs feederStock).
  * - Farm total: store + houses. Putting feed out moves it; only eating (or spilling) takes it off the farm.
- * Without a counted opening stock this is the stock bought through Flockence; say so on screen.
+ * `openingAssumed` is true while any feed has no stock count: the screen says so (inventory fix 9).
  */
 export async function feedStore(tx: Tx, farmId: string) {
-  const [bought, usage, flocks] = await Promise.all([
-    tx.feedPurchase.findMany({ where: { farmId }, select: { bagSizeKg: true, quantityBags: true } }),
-    tx.feedUsage.findMany({ where: { batch: { farmId } }, select: { batchId: true, date: true, quantityKg: true, leftoverKg: true, returnedKg: true, spillageKg: true } }),
+  const [bought, usage, flocks, counts] = await Promise.all([
+    tx.feedPurchase.findMany({ where: { farmId }, select: { feedType: true, date: true, bagSizeKg: true, quantityBags: true } }),
+    tx.feedUsage.findMany({ where: { batch: { farmId } }, select: { batchId: true, feedType: true, date: true, quantityKg: true, leftoverKg: true, returnedKg: true, spillageKg: true } }),
     tx.batch.findMany({ where: { farmId, status: "ACTIVE" }, select: { id: true, name: true, placementHouse: true } }),
+    tx.feedStockCount.findMany({ where: { farmId }, select: { feedType: true, countedAt: true, quantityKg: true } }),
   ]);
   const boughtKg = sumKg(bought.map(b => Number(b.bagSizeKg) * Number(b.quantityBags)));
   const issuedKg = sumKg(usage.map(u => kg(u.quantityKg)));
   const returnedKg = sumKg(usage.map(u => kg(u.returnedKg)));
   const spiltKg = sumKg(usage.map(u => kg(u.spillageKg)));
-  const inStoreKg = sumKg([boughtKg, -issuedKg, returnedKg]);
+  const store = storeBalance({
+    purchases: bought.map(b => ({ feedType: b.feedType, kg: Number(b.bagSizeKg) * Number(b.quantityBags), at: b.date })),
+    usage: usage.map(u => ({ feedType: u.feedType, issuedKg: Number(u.quantityKg), returnedKg: kg(u.returnedKg), at: u.date })),
+    counts: counts.map(c => ({ feedType: c.feedType, kg: Number(c.quantityKg), at: c.countedAt })),
+  });
+  const inStoreKg = store.inStoreKg;
   const usageByFlock = new Map<string, typeof usage>();
   for (const u of usage) usageByFlock.set(u.batchId, [...(usageByFlock.get(u.batchId) ?? []), u]);
   const houses = flocks.map(f => {
@@ -43,8 +50,12 @@ export async function feedStore(tx: Tx, farmId: string) {
   const counted = houses.filter(h => h.ok && h.inFeedersKg != null);
   const inHousesKg = sumKg(counted.map(h => h.inFeedersKg));
   return {
-    boughtKg, issuedKg, returnedKg, spiltKg, inStoreKg, status: "CALCULATED" as const,
-    basis: "Feed bought − feed put out + feed taken back to the store.",
+    boughtKg, issuedKg, returnedKg, spiltKg, inStoreKg,
+    status: (store.openingAssumed ? "UNVERIFIED" : "CALCULATED") as "UNVERIFIED" | "CALCULATED",
+    openingAssumed: store.openingAssumed, uncountedFeeds: store.uncountedFeeds, storeFeeds: store.feeds,
+    basis: store.countedFeeds.length
+      ? `Latest stock count of each feed + bought − put out + taken back since.${store.openingAssumed ? ` Not counted yet, so from an assumed empty store: ${store.uncountedFeeds.join(", ")}.` : ""}`
+      : (bought.length || usage.length ? "Feed bought − put out + taken back, from an assumed empty store: no stock count recorded yet." : "No feed recorded yet."),
     houses, inHousesKg, farmTotalKg: sumKg([inStoreKg, inHousesKg]),
     housesBasis: "Feed in the feeders stays farm stock until a weighed leftover shows it was eaten.",
     housesIncomplete: houses.filter(h => !h.ok).map(h => h.name),
@@ -64,11 +75,21 @@ export async function flockFeed(tx: Tx, batchId: string, from?: Date, to?: Date)
     d.issued.push(Number(r.quantityKg)); d.left.push(kg(r.leftoverKg)); d.spill.push(kg(r.spillageKg) ?? 0); d.ret.push(kg(r.returnedKg) ?? 0);
     byDay.set(k, d);
   }
+  // From a start date, the feeders' opening is what was weighed on the flock's last feed day before it; unknown when
+  // that day was not weighed. Without a start date (or no earlier feed) it is the flock's empty feeders at its first feed.
+  let opening: { openingKg: number; openingKnown: boolean } = { openingKg: 0, openingKnown: true };
+  if (from) {
+    const prior = await tx.feedUsage.findFirst({ where: { batchId, date: { lt: from } }, orderBy: { date: "desc" }, select: { date: true } });
+    if (prior) {
+      const sameDay = await tx.feedUsage.findMany({ where: { batchId, date: prior.date }, select: { leftoverKg: true } });
+      opening = sameDay.every(r => r.leftoverKg != null) ? { openingKg: sumKg(sameDay.map(r => kg(r.leftoverKg))), openingKnown: true } : { openingKg: 0, openingKnown: false };
+    }
+  }
   // a day counts as weighed only if every feed entry that day has its leftover weighed
   return feederConsumption([...byDay.entries()].map(([date, d]) => ({
     date, issuedKg: sumKg(d.issued), spillageKg: sumKg(d.spill), returnedKg: sumKg(d.ret),
     leftoverKg: d.left.every(v => v != null) ? sumKg(d.left) : null,
-  })));
+  })), opening);
 }
 
 /**
@@ -95,6 +116,7 @@ export async function flockFeedSummary(tx: Tx, farmId: string, batchId: string) 
     // The same bird events as the flock ledger (losses, slaughter, additions, live sales, transfers, splits and merges).
     const allEvents = await flockBirdEvents(tx, batchId);
     const pop = dailyPopulation({ initialBirds: batch.initialChicks, events: allEvents, from: usage[0].date, to: usage.at(-1)!.date });
+    // A day with an unknown bird count makes bird-days unknown (null), so feed per bird-day is not shown, never inflated.
     kgPerBirdDay = perBirdDay(totalKg, birdDays(pop));
     if (weights.length >= 2) {
       const first = weights[0], last = weights.at(-1)!;
