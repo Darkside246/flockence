@@ -47,6 +47,8 @@ jobs:
                   return ours + theirs
               if path == "lib/farm-scope.ts" and branch == "fix/retry-keys" and '"RecordRevision",' in ours and '"SubmissionReceipt",' in theirs:
                   return ours.rstrip() + ' "SubmissionReceipt",\n'
+              if path == "lib/oriya.ts" and branch == "fix/record-source" and 'channel: "ORIYA"' in theirs and "observedAt, category:" in ours:
+                  return ours.replace("observedAt, category:", 'channel: "ORIYA", observedAt, category:')
               if path == "components/quick-log.tsx" and branch == "fix/record-source" and "}, entry);" in theirs and "});" in ours:
                   return ours.rsplit("});", 1)[0] + "}, entry);\n"
               if path == "components/flock-numbers.tsx" and branch == "feat/water-points" and "openingAssumed" in ours and "const [store" in theirs:
