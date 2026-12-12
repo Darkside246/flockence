@@ -4,7 +4,7 @@ import base64
 from pathlib import Path
 import re
 
-MAX_JPEG_BYTES = 256 * 1024
+MAX_JPEG_BYTES = 1024 * 1024
 SEGMENT_NAME = re.compile(r"[A-Za-z0-9_-]{1,80}\.ts")
 
 
@@ -24,8 +24,8 @@ async def sample_jpeg(ffmpeg, segment):
     proc = await asyncio.create_subprocess_exec(
         ffmpeg, "-nostdin", "-loglevel", "error", "-protocol_whitelist", "file",
         "-f", "mpegts", "-i", str(segment), "-map", "0:v:0", "-frames:v", "1",
-        "-vf", "scale=512:512:force_original_aspect_ratio=decrease", "-c:v", "mjpeg",
-        "-q:v", "5", "-f", "image2pipe", "pipe:1",
+        "-vf", "scale=w='min(iw,1920)':h='min(ih,1920)':force_original_aspect_ratio=decrease", "-c:v", "mjpeg",
+        "-q:v", "3", "-f", "image2pipe", "pipe:1",
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
     )
     try:

@@ -606,3 +606,8 @@ The plan is a growth trend calibrated to the farm's own scale weighings, in thre
 
 Expect a trend, not a scale: perhaps within 10 to 15% on an angled camera. Each new flock, or a moved camera, starts its
 calibration again.
+
+
+## Reviewing a report photo
+
+Open **Farm Vision → Reports**. Orange boxes flag approximate locations of birds to check in person, including birds the analysis flags as possibly dead or unable to move. **Show all detected birds** adds the detector's green boxes. Every box shown belongs to the saved photo, even when the overall count came from a different frame. Use **Enlarge photo** to inspect the same marks at a larger size, or **Open original photo** to view the saved image without overlays. New live and recording samples preserve up to 1920 pixels on the long edge without enlarging smaller camera frames. Older photos keep their original resolution and can only show coordinates that were stored at the time.

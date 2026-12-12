@@ -1,0 +1,74 @@
+.figure {
+  margin: 0 0 1rem;
+}
+
+.picture {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  width: 100%;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.box, .flagged {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px solid #74f5a1;
+  box-shadow: 0 0 0 1px #101914;
+}
+
+.flagged {
+  border: 3px solid #ffb442;
+}
+
+.flagged span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 0.3rem;
+  background: #ffb442;
+  color: #201404;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.8rem;
+  margin-top: 0.65rem;
+}
+
+.locations {
+  margin: 0.3rem 0;
+  padding-inline-start: 1.4rem;
+}
+
+.dialog {
+  color: var(--text, #e8f0eb);
+  background: var(--surface, #19261e);
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+  width: min(96vw, 120rem);
+  max-width: 96vw;
+  max-height: 96vh;
+  padding: 0.6rem;
+  overflow: auto;
+}
+
+.dialog .picture {
+  margin-top: 0.6rem;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+}

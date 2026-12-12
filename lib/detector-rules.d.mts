@@ -7,5 +7,5 @@ export function whereInPicture(box: number[]): string;
 export type PantingShare = { panting: number; birds: number; share: number };
 export const PANTING_MIN_BIRDS: number;
 export function pantingShare(birdBoxes: number[][], beakBoxes: number[][], minScore?: number): PantingShare | null;
-export function summariseDetections(frames: number[][][], model: string, pantingFrames?: number[][][] | null, minScore?: number): { model: string; counts: number[]; count: number; still: { where: string; box: number[] }[]; boxes: number[][]; panting: PantingShare | null };
+export function summariseDetections(frames: number[][][], model: string, pantingFrames?: number[][][] | null, minScore?: number): { model: string; counts: number[]; count: number; still: { where: string; box: number[] }[]; boxes: number[][]; firstFrameBoxes: number[][]; panting: PantingShare | null };
 export function roboflowBoxes(answer: unknown, classes?: string[]): number[][] | null;

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import { HealthOpsNav } from "@/components/health/health-operations";
+import { VisionReportPhoto } from "@/components/vision-report-photo";
 import { VisionReport } from "@/components/vision-report";
 import { VisionGlance, birdsOf, sourceLabel, type SavedInspection } from "@/components/vision-glance";
 
@@ -74,7 +75,7 @@ export default function VisionReportsPage() {
         </section>
         <section id="report-detail" className="vision-explorer-detail card" aria-live="polite">
           {!current ? <p className="muted">Choose a report from the list.</p> : <>
-            {current.imageUrl && <a href={current.imageUrl} target="_blank" rel="noreferrer"><img className="vision-explorer-photo" src={current.imageUrl} alt="The picture checked" /></a>}
+            {current.imageUrl && <VisionReportPhoto key={current.id} imageUrl={current.imageUrl} assessment={current.visionAssessment} />}
             <VisionGlance key={current.id} item={current} showFullLink={false} />
             <details className="vision-explorer-full"><summary><strong>Full report</strong></summary>{current.notes ? <VisionReport text={current.notes} /> : <p>No notes recorded.</p>}</details>
           </>}

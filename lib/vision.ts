@@ -46,7 +46,7 @@ Return ONLY valid JSON with this exact shape:
   "birdCount": {"visible": null, "byArea": [0, 0, 0, 0, 0, 0, 0, 0, 0], "confidence": "LOW|MEDIUM|HIGH", "note": ""},
   "questions": [],
   "notVisible": ["parts of the pen or checks that are out of view, for example the drinker line"],
-  "stillBirds": [{"where": "where in the picture", "why": "lying flat on its side in the same place as in the earlier picture", "confidence": "LOW|MEDIUM|HIGH"}],
+  "stillBirds": [{"where": "where in the picture", "box": [0.12, 0.46, 0.22, 0.61], "why": "lying flat on its side in the same place as in the earlier picture", "confidence": "LOW|MEDIUM|HIGH"}],
   "animals": [{"kind": "RODENT|WILD_BIRD|DOG|CAT|OTHER", "where": "", "confidence": "LOW|MEDIUM|HIGH"}],
   "people": {"inView": 0, "activity": "FEEDING|WATERING|CLEANING|COLLECTING_EGGS|CHECKING_BIRDS|MAINTENANCE|OTHER|NONE", "boots": "SEEN|NOT_SEEN|UNCLEAR", "coveralls": "SEEN|NOT_SEEN|UNCLEAR"},
   "eggs": {"nestEggs": null, "floorEggs": null, "floorEggAreas": ["where on the floor, for example under the slats by the door"], "nestBoxes": "OPEN|CLOSED|NOT_VISIBLE"},
@@ -64,7 +64,7 @@ birdCount.visible is your best count of the birds you can actually see (in the c
 
 questions: when you are not sure about something the farmer could quickly confirm (for example whether a still bird has moved since, or whether a drinker line was just refilled), ask it as a short question, at most 3. Otherwise return an empty list.
 
-stillBirds: a bird that may be dead or unable to move. This means a bird lying on its side or back, legs out or head down, apart from the others, or one in exactly the same place and position in every picture (and in the earlier picture, when one is given) while other birds moved. List each one with where it is and why, and ask the farmer to check it in questions. Return an empty list when there is none. Healthy birds also rest, so only list a bird when its position or stillness stands out.
+stillBirds: a bird that may be dead or unable to move. This means a bird lying on its side or back, legs out or head down, apart from the others, or one in exactly the same place and position in every picture (and in the earlier picture, when one is given) while other birds moved. List each one with where it is and why, and ask the farmer to check it in questions. For each bird you can locate on the first current image (the saved report photo), include its approximate box as four numbers from 0 to 1 in the order left, top, right, bottom, measured from the top-left corner. Omit the box when you cannot locate the bird on that image. Never use coordinates from an earlier reference image or another video frame. Return an empty list when there is none. Healthy birds also rest, so only list a bird when its position or stillness stands out.
 
 animals: any animal that is not the flock and is inside or at the house: rats or mice, wild birds, dogs, cats or others, with where it is. Return an empty list when there is none. Do not guess from shadows.
 

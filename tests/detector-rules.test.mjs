@@ -35,6 +35,8 @@ test("the summary: the count in the clearest frame, and where the still birds ar
   const s = summariseDetections([[bird(0.1, 0.8), bird(0.5, 0.5)], [bird(0.1, 0.8), bird(0.6, 0.4), bird(0.2, 0.2)]], "birds-v1");
   assert.equal(s.count, 3);
   assert.deepEqual(s.counts, [2, 3]);
+  assert.equal(s.firstFrameBoxes.length, 2);
+  assert.equal(s.boxes.length, 3);
   assert.equal(s.still.length, 1);
   assert.equal(s.still[0].where, "lower left");
   assert.equal(s.model, "birds-v1");

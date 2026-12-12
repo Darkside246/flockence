@@ -43,6 +43,10 @@ export const peopleSchema = z.object({
   boots: wear, coveralls: wear,
 });
 
+const imageCoordinate = z.number().min(0).max(1);
+const imageBox = z.tuple([imageCoordinate, imageCoordinate, imageCoordinate, imageCoordinate])
+  .refine(([left, top, right, bottom]) => right > left && bottom > top);
+
 export const visionResultSchema = z.object({
   summary: detail.min(1),
   confidence: confidence.optional(),
@@ -62,7 +66,7 @@ export const visionResultSchema = z.object({
   }).nullable().optional().catch(null),
   questions: z.array(detail.min(1)).max(3).optional().catch([]),
   notVisible: z.array(detail.min(1)).max(8).optional().catch([]),
-  stillBirds: z.array(z.object({ where: detail.min(1), why: detail.optional(), confidence: confidence.optional() })).max(10).optional().catch([]),
+  stillBirds: z.array(z.object({ where: detail.min(1), why: detail.optional(), confidence: confidence.optional(), box: imageBox.optional().catch(undefined) })).max(50).optional().catch([]),
   // Animals and pests at or in the house (biosecurity), and people in view with no identity (Vision Intelligence phase 5).
   animals: animalsSchema.optional().catch([]),
   people: peopleSchema.nullable().optional().catch(null),
@@ -104,6 +108,10 @@ export const visionAssessmentSchema = z.object({
     estimate: z.object({ estimate: z.number().int(), factor: z.number(), samples: z.number().int(), shows: z.number().int() }).nullable().optional(),
     recorded: z.number().int().nullable().optional(), still: z.number().int().min(0).optional(),
   }).optional().catch(undefined),
+  photo: z.object({
+    birds: z.array(imageBox).max(500),
+    flagged: z.array(z.object({ where: detail.min(1), box: imageBox })).max(50),
+  }).optional().catch(undefined),
   /** The bird counter's result, when the farm has it switched on (lib/bird-detector.ts). */
   detector: z.object({
     model: z.string().max(80), count: z.number().int().min(0), counts: z.array(z.number().int().min(0)).max(3),
@@ -124,6 +132,7 @@ export function createVisionAssessment(result: VisionResult, input: {
   /** Keep people in view (the farm's people timeline is on). When false, nothing about people is saved. */
   keepPeople?: boolean;
   detector?: VisionAssessment["detector"];
+  photo?: VisionAssessment["photo"];
   birds?: VisionAssessment["birds"];
 }): VisionAssessment {
   const { keepPeople, ...saved } = input;
