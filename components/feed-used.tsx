@@ -4,6 +4,7 @@ import { DayRecordsNotice } from "@/components/day-records-notice";
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
 import { FeedTypePicker, type FeedProduct } from "@/components/feed-type-picker";
+import { postEvent } from "@/lib/submission-key";
 
 type Batch = { id: string; name: string; status?: string };
 type Measure = { id: string; name: string; kgPerUnit: number | null; active: boolean };
@@ -55,7 +56,8 @@ export function FeedUsed({ batches }: { batches: Batch[] }) {
     const qty = quick ?? Number(amount);
     setBusy(true); setMsg("");
     try {
-      const r = await fetch("/api/feed-usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ batchId, date, amount: qty, unit, measureId: unit === "MEASURE" ? measureId : null, feedProductId: product?.id ?? null, submissionId: crypto.randomUUID() }) });
+      // postEvent keeps the retry key until the save succeeds, so pressing Save again after a lost reply never counts it twice.
+      const r = await postEvent("/api/feed-usage", { batchId, date, amount: qty, unit, measureId: unit === "MEASURE" ? measureId : null, feedProductId: product?.id ?? null });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "That did not save.");
       remember("batch", batchId); remember("unit", unit); if (unit === "MEASURE") remember("measure", measureId);

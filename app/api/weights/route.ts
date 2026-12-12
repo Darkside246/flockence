@@ -9,6 +9,7 @@ import { loadFlockLedger } from "@/lib/flock-ledger";
 import { penRecordDenied } from "@/lib/pen-access";
 import { mergeWeight, type SaveMode } from "@/lib/record-revision-rules.mjs";
 import { recordRevision } from "@/lib/record-revisions";
+import { submissionKeyFrom } from "@/lib/submission-rules.mjs";
 
 class OfflineWeightConflict extends Error {}
 class WeightChangedError extends Error { constructor() { super("Someone changed this day's weight since you opened it. Check the new figures and try again."); } }
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     if (syncId && mode) return NextResponse.json({ error: "Offline entries cannot add to or replace a weight. Review it online." }, { status: 400 });
     const expectedUpdatedAt = typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null;
     if (mode === "EDIT" && !expectedUpdatedAt) return NextResponse.json({ error: "Open the day's weight again before replacing it." }, { status: 400 });
-    const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(input.submissionId) ? input.submissionId : null;
+    const submissionId = submissionKeyFrom(input);
     if (mode === "ADD" && !submissionId) return NextResponse.json({ error: "This save is missing its retry key. Refresh the page and try again." }, { status: 400 });
 
     if (

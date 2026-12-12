@@ -170,3 +170,39 @@ test("the same weighing sent again is already saved: no choice asked, no new ver
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal((await history("WeightRecord", w.id)).length, before);
 });
+
+test("the same daily check sent again (lost reply, queued copy) adds nothing a second time", async () => {
+  const body = { batchId: flock, date: "2026-11-21", submissionId: randomUUID(), feedKg: 50, temperatureC: 30, avgWeightKg: 1.4, weightSampleQuantity: 10, diedCount: 1 };
+  const first = await call(checks, body);
+  assert.equal(first.status, 201, JSON.stringify(first.data));
+  const again = await call(checks, body);
+  assert.equal(again.status, 201, JSON.stringify(again.data));
+  assert.equal(again.data.repeated, true);
+  // The queued copy answers a conflict by resending as ADD: still recognised as the same save.
+  const asAdd = await call(checks, { ...body, mode: "ADD" });
+  assert.equal(asAdd.status, 201, JSON.stringify(asAdd.data));
+  const row = await runAsFarm(A, () => prisma.dailyFlockCheck.findUnique({ where: { batchId_date: { batchId: flock, date: day("2026-11-21") } } }));
+  assert.equal(Number(row.feedKg), 50, "feed is not added twice");
+  const w = await runAsFarm(A, () => prisma.weightRecord.findFirst({ where: { batchId: flock, date: day("2026-11-21"), scope: "SAMPLE", liveOrDressed: "LIVE" } }));
+  assert.equal(w.quantity, 10, "the weighing is not combined with itself");
+  assert.equal((await history("DailyFlockCheck", row.id)).length, 1);
+  const deaths = await runAsFarm(A, () => prisma.mortalityEvent.count({ where: { batchId: flock, date: day("2026-11-21") } }));
+  assert.equal(deaths, 1);
+});
+
+test("a daily check with the same weighing as the day's weight is no conflict and no new version", async () => {
+  const w = await dayWeight();
+  const before = (await history("WeightRecord", w.id)).length;
+  const r = await check({ avgWeightKg: Number(w.avgWeightKg), weightSampleQuantity: w.quantity });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.equal((await history("WeightRecord", w.id)).length, before);
+  assert.equal((await dayWeight()).quantity, w.quantity);
+});
+
+test("a weighing added on the daily check cannot take the day's sample past the live birds", async () => {
+  const w = await dayWeight();
+  const r = await check({ mode: "ADD", liveCount: w.quantity + 5, avgWeightKg: 1.5, weightSampleQuantity: 10 });
+  assert.equal(r.status, 400, JSON.stringify(r.data));
+  assert.match(r.data.error, /cannot exceed the live bird count/);
+  assert.equal((await dayWeight()).quantity, w.quantity);
+});

@@ -12,6 +12,7 @@ import { lockFlockOperations } from "@/lib/poultry-lock";
 import { penRecordDenied } from "@/lib/pen-access";
 import { loadFlockLedger } from "@/lib/flock-ledger";
 import { ledgerHensOnDate } from "@/lib/egg-live-hens.mjs";
+import { submissionKeyFrom } from "@/lib/submission-rules.mjs";
 
 const GRADE_LABELS = {
   SMALL: "Small",
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
     const expectedUpdatedAt = typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null;
     if (mode === "EDIT" && !expectedUpdatedAt) return NextResponse.json({ error: "Open the day's figures again before editing them." }, { status: 400 });
     // Adding is not safe to repeat, so it needs a retry key: a double tap or a lost reply never adds the eggs twice.
-    const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(input.submissionId) ? input.submissionId : null;
+    const submissionId = submissionKeyFrom(input);
     if (mode === "ADD" && !submissionId) return NextResponse.json({ error: "This save is missing its retry key. Refresh the page and try again." }, { status: 400 });
     const addReceiptKey = mode === "ADD" && submissionId ? "EGG_ADD_RECEIPT::" + submissionId : null;
     const penDenied = await penRecordDenied(session.user, { batchId });

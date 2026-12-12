@@ -21,6 +21,8 @@ test("a weight for a day that has one: a choice, then combined on Add or replace
   assert.deepEqual(mergeWeight(was, now, "ADD"), { value: { quantity: 100, avgWeightKg: 2.1 }, conflict: false, action: "ADD" });
   assert.deepEqual(mergeWeight(was, now, "EDIT"), { value: now, conflict: false, action: "EDIT" });
   assert.deepEqual(mergeWeight(null, now, null), { value: now, conflict: false, action: "CREATE" });
+  // The same weighing again is no conflict and no change.
+  assert.deepEqual(mergeWeight(was, { ...was }, null), { value: was, conflict: false, action: null });
 });
 
 test("afternoon save with blanks: nothing recorded is wiped, feed adds, notes add", () => {

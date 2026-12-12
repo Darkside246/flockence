@@ -202,6 +202,14 @@ export async function POST(request: Request) {
 
       // 0. Before anything is written: does this save fit the day's check as it is now? (inventory fix 1)
       const existingCheck = syncId ? null : await tx.dailyFlockCheck.findUnique({ where: { batchId_date: { batchId, date } } });
+      // The same save sent again (the reply was lost, or a queued copy syncs) already made its revision of this check:
+      // return the check as it is, so its feed, water and weight are not added a second time.
+      if (existingCheck && submissionId && await tx.recordRevision.findFirst({
+        where: { farmId: currentFarmId(), entity: "DailyFlockCheck", entityId: existingCheck.id, submissionId }, select: { id: true },
+      })) {
+        const now = await loadFlockLedger(tx, batchId);
+        return { ...existingCheck, liveBirdsNow: now?.balance.live ?? null, lossesRecorded: diedCount + culledCount, waterBasis: null, feedBasis: null, repeated: true };
+      }
       const dayWeight = avgWeightKg != null || existingCheck
         ? await tx.weightRecord.findFirst({ where: { batchId, date, scope: "SAMPLE", liveOrDressed: "LIVE" }, orderBy: { createdAt: "desc" } })
         : null;
@@ -300,7 +308,9 @@ export async function POST(request: Request) {
       // The weighing goes to the day's weight record the same way: combined on Add, replaced on Edit, new otherwise.
       if (avgWeightKg != null && weightSampleQuantity != null) {
         const w = mergeWeight(dayWeight ? { quantity: dayWeight.quantity, avgWeightKg: Number(dayWeight.avgWeightKg) } : null, { quantity: weightSampleQuantity, avgWeightKg }, mode ?? (dayWeight ? null : "ADD"));
-        if (dayWeight && w.value) {
+        // A combined sample is held to the same limit as one typed in (as on the weights page).
+        if (w.value && w.value.quantity > liveCount) throw new Error("Birds weighed that day cannot exceed the live bird count for that date.");
+        if (dayWeight && w.value && w.action) {
           const updated = await tx.weightRecord.update({ where: { id: dayWeight.id }, data: { quantity: w.value.quantity, avgWeightKg: w.value.avgWeightKg } });
           await recordRevision(tx, { entity: "WeightRecord", entityId: dayWeight.id, batchId, action: w.action as "ADD" | "EDIT", before: dayWeight, after: updated, entered: mode === "ADD" ? { quantity: weightSampleQuantity, avgWeightKg } : null, userId: session.user!.id, channel, submissionId, reason: "From the daily flock check." });
         } else if (!dayWeight) {
