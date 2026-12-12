@@ -1,4 +1,5 @@
 import { readAccountForm } from "@/lib/account-form-security";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { offlineEventId } from "@/lib/offline-event";
 import { isCalendarDateNotFuture, parseCalendarDate } from "@/lib/poultry-metrics.mjs";
 import { NextResponse } from "next/server";
@@ -52,8 +53,8 @@ export async function POST(request: Request) {
     // Retry key (directive §68, KI-12): the form makes one id per expense it is filling in. Sending the same expense
     // again (a double tap, or Save pressed again after the connection dropped) returns the saved one; the same id with
     // different details is refused, never saved as a second expense.
-    const id = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "expense:" + input.submissionId : undefined;
-    if (!id) return NextResponse.json(await prisma.expense.create({ data }), { status: 201 });
+    const id = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "expense:" + input.submissionId : undefined;
+    if (!id) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2
     const result = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))::text`;
       const existing = await tx.expense.findUnique({ where: { id } });

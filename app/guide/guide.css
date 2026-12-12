@@ -1,0 +1,44 @@
+/* Guide & help: design-system cards; only the progress bar, the step rows and the help list are its own. */
+.guide-page { max-width: 1100px; display: grid; gap: var(--space-5, 24px); }
+.guide-page p { margin: 0; line-height: 1.55; }
+.guide-count { font-size: var(--text-md); }
+.guide-bar { height: 10px; border-radius: var(--radius-pill); background: var(--ds-surface-2); border: 1px solid var(--ds-border); overflow: hidden; }
+.guide-bar span { display: block; height: 100%; background: var(--ds-success); transition: width .3s ease; }
+.guide-foot { flex-wrap: wrap; align-items: center; }
+.guide-msg { margin-right: auto !important; color: var(--ds-success); font-size: var(--text-sm); }
+.guide-msg-error { color: var(--ds-danger); }
+
+/* Next steps: up to three cards of equal height in one row; one column on phones. */
+.guide-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-3); align-items: stretch; }
+.guide-next-card { display: flex; flex-direction: column; }
+.guide-next-card .ds-card-body { flex: 1; }
+.guide-next-card h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: var(--text-md); }
+.guide-next-card p, .guide-step-body p { color: var(--ds-text-2); }
+.guide-next-card ul, .guide-step-body :is(ul, ol) { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.guide-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ds-accent); color: var(--ds-on-accent, #fff); font-size: var(--text-xs); font-variant-numeric: tabular-nums; flex: none; }
+
+/* All steps and help topics: one row each, opened for the why and how. */
+.guide-steps { list-style: none; margin: 0; padding: 0; }
+.guide-steps > li + li { border-top: 1px solid var(--ds-border); }
+.guide-steps summary, .guide-topic summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-4); cursor: pointer; list-style: none; font-weight: var(--weight-semibold); }
+.guide-steps summary::-webkit-details-marker, .guide-topic summary::-webkit-details-marker { display: none; }
+.guide-steps summary::after, .guide-topic summary::after { content: "›"; color: var(--ds-text-3); transition: transform .2s ease; }
+.guide-steps details[open] summary::after, .guide-topic[open] summary::after { transform: rotate(90deg); }
+.guide-step-title { margin-right: auto; }
+.guide-step-body { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+.guide-learn { border-top: 1px solid var(--ds-border); background: var(--ds-surface-2); }
+
+.guide-help-head { flex-wrap: wrap; }
+.guide-search input { min-height: 44px; width: min(320px, 100%); }
+.guide-help-group h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--ds-text-2); text-transform: uppercase; letter-spacing: .04em; }
+.guide-topic { border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
+.guide-topic + .guide-topic { margin-top: var(--space-2); }
+.guide-topic summary { padding: var(--space-2) var(--space-3); }
+.guide-topic .guide-step-body { padding: 0 var(--space-3) var(--space-3); }
+.guide-page :is(summary, a, button, input):focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 3px; }
+
+@media (max-width: 620px) {
+  .guide-help-head { align-items: stretch; }
+  .guide-search, .guide-search input { width: 100%; }
+  .guide-foot .button, .guide-next-card .ds-card-foot .button { flex: 1 1 auto; }
+}

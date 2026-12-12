@@ -140,9 +140,12 @@ test("§68 (KI-12): an expense entered online and sent twice is one expense; cha
   assert.equal(saved.amountMinor, 18000, "the saved expense is unchanged");
   assert.equal(await inFarm(() => prisma.expense.count({ where: { farmId: A } })), before + 1);
 
-  // Without a key (an older page still open), an expense is still saved as before.
-  await ok(expenses.POST, "/api/expenses", { date: today, category: "Utilities", description: "Water", amountMinor: 4000 });
-  assert.equal(await inFarm(() => prisma.expense.count({ where: { farmId: A } })), before + 2);
+  // Without a key (a page opened before the update), the expense is refused with a "reload" message, never saved
+  // without protection (inventory fix 2).
+  const keyless = await send(expenses.POST, "/api/expenses", { date: today, category: "Utilities", description: "Water", amountMinor: 4000 });
+  assert.equal(keyless.status, 400);
+  assert.equal(keyless.data.code, "SUBMISSION_KEY_REQUIRED");
+  assert.equal(await inFarm(() => prisma.expense.count({ where: { farmId: A } })), before + 1);
 });
 
 test("§68: a weight sample sent twice is one record (one per flock, date and measurement)", async () => {

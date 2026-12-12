@@ -1,0 +1,12 @@
+export const HOT_HOUR_C: number;
+export const DAY_MIN_HOURS: number;
+export const NIGHT_MIN_HOURS: number;
+export const BAND_MIN_NIGHTS: number;
+export const NIGHT_BANDS: readonly { id: string; label: string; max: number }[];
+export type HourMean = { sensor: string; hour: string; c: number; rh: number | null };
+export type ClimateMonth = { sensor: string; month: string; days: number; meanC: number | null; dayMaxC: number | null; nightMinC: number | null; hotHoursPerDay: number | null; meanRh: number | null };
+export type NightBand = { id: string; label: string; nights: number; lossNights: number; lossesPer1000: number | null; eggNights: number; eggsPer100Hens: number | null };
+export function nextDate(date: string): string;
+export function monthlyClimate(hours: HourMean[]): ClimateMonth[];
+export function farmNights(hours: HourMean[]): { date: string; meanC: number }[];
+export function nightsAgainstNextDay(nights: { date: string; meanC: number }[], days?: { date: string; deaths: number; liveBirds: number }[], eggs?: { date: string; eggs: number; hens: number }[]): NightBand[];

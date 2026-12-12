@@ -1,4 +1,5 @@
 "use client";
+import { postEvent } from "@/lib/submission-key";
 import { formatDate } from "@/lib/ds-format.mjs";
 import { useSubmitOnce } from "@/components/use-submit-once";
 import { PageActions } from "@/components/page-actions";
@@ -63,10 +64,10 @@ export default function Finances() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const submit = async (url: string, body: unknown, successMessage: string) => {
+  const submit = async (url: string, body: object, successMessage: string) => {
     setStatus("");
     try {
-      const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const response = await postEvent(url, body);
       const result = await readJson(response);
       if (!result.ok) throw new Error(result.error || `Request failed (${response.status}).`);
       setStatus(successMessage);

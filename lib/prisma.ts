@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Prisma, PrismaClient } from "@prisma/client";
 import {
-  CHILD_MODELS, FARM_MODELS, FarmScopeError, GLOBAL_MODELS, currentFarmId, currentFarmIdOrNull, farmFilter, isUnscoped, linkedIds, rememberCreated, wasCreatedHere, withFarm,
+  CHILD_MODELS, FARM_MODELS, FarmScopeError, GLOBAL_MODELS, PROVENANCE_MODELS, SOURCE_MODELS, currentFarmId, currentRecordSource, currentFarmIdOrNull, farmFilter, isUnscoped, linkedIds, rememberCreated, wasCreatedHere, withFarm,
 } from "@/lib/farm-scope";
 
 /**
@@ -54,6 +54,14 @@ function buildClient(base: PrismaClient) {
               if (relation && relation.connect?.id !== farmId) throw new FarmScopeError("OTHER_FARM");
               if (row.farmId !== undefined && row.farmId !== farmId && (row.farmId as { set?: unknown })?.set !== farmId) throw new FarmScopeError("OTHER_FARM");
               if (creating && row.farmId === undefined && !relation) row.farmId = farmId;
+            }
+            // Who saved it and how (inventory fix 3). A value the route set itself is kept; nothing is guessed when the
+            // request has no signed-in person or channel (a script): the column stays empty, "not recorded".
+            if (creating && SOURCE_MODELS.has(model)) {
+              const source = currentRecordSource();
+              if (row.createdByUserId === undefined && source.userId) row.createdByUserId = source.userId;
+              if (row.channel === undefined && source.channel) row.channel = source.channel;
+              if (PROVENANCE_MODELS.has(model) && row.provenance === undefined && source.provenance) row.provenance = source.provenance;
             }
             const links = linkedIds(model, row);
             const child = CHILD_MODELS[model];

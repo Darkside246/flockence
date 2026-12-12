@@ -23,28 +23,54 @@ type RecognitionCtor = new () => Recognition;
 export const TITLES: Record<Entry["type"], string> = { MORTALITY: "Bird losses", EGGS: "Egg collection", FEED: "Feed put out", WEIGHT: "Weight sample", EXPENSE: "Expense" };
 export const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 export const num = (v: unknown) => (v === "" || v == null ? null : Number(v));
-export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random());
+export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : (String(Date.now()) + Math.random()).replace(".", ""));
 
-async function post(url: string, body: object) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+/** The day's collection already recorded for a flock, as the egg route returns it when a save would overwrite it. */
+export type EggDay = { totalEggs: number; saleableEggs: number; grades: Array<{ grade: string; quantity: number }> };
+/** The day's weight already recorded for a flock, as the weights route returns it (inventory fix 1). */
+export type WeightDay = { id: string; quantity: number; avgWeightKg: number; updatedAt: string };
+class SaveError extends Error {
+  readonly code?: string;
+  readonly existing?: EggDay & WeightDay;
+  constructor(message: string, code?: string, existing?: EggDay & WeightDay) { super(message); this.code = code; this.existing = existing; }
+}
+
+async function post(url: string, body: object, entry?: string) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(entry ? { "x-flockence-entry": entry } : {}) }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof d?.error === "string" ? d.error : "Flockence could not save this record.");
+  if (!r.ok) throw new SaveError(typeof d?.error === "string" ? d.error : "Flockence could not save this record.", typeof d?.code === "string" ? d.code : undefined, d?.existing);
   return d;
+}
+
+/**
+ * After a failed save: when the flock already has eggs recorded for that day, the card keeps them so it can offer
+ * "add these eggs to the day" (or editing on the egg page). Never overwritten silently.
+ */
+export function entryAfterError(e: Entry, err: unknown): Entry {
+  if (err instanceof SaveError && err.code === "WEIGHT_EXISTS" && err.existing && e.type === "WEIGHT") return { ...e, weightDay: err.existing };
+  return err instanceof SaveError && err.code === "EGG_COLLECTION_EXISTS" && err.existing && e.type === "EGGS" ? { ...e, eggDay: err.existing } : e;
 }
 
 /** Saves one checked proposal through the authoritative route for that record. */
 export async function saveEntry(e: Entry, submissionId: string) {
+  // Inventory fix 3: a record proposed from a note is saved as Quick log, and an AI reading the person checked says so;
+  // a record typed into the form is an ordinary web entry.
+  const entry = e.source === "ai" ? "quick-log-ai" : e.source === "rules" ? "quick-log" : undefined;
   const notes = e.source === "form" ? null : "Quick log" + (e.source === "ai" ? " (AI reading, checked)" : "") + ": " + e.text.slice(0, 200);
   switch (e.type) {
     case "MORTALITY":
-      return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId });
+      return post("/api/mortality", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), kind: e.kind, reason: e.reason || null, notes, submissionId }, entry);
     case "FEED":
-      return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId });
+      return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId }, entry);
     case "WEIGHT":
-      return post("/api/weights", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE" });
+      // A second weighing that day is added to it (one combined sample) or replaces it, only as the person chose.
+      return post("/api/weights", {
+        batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE", submissionId,
+        ...(e.weightMode === "ADD" ? { mode: "ADD" } : e.weightMode === "EDIT" ? { mode: "EDIT", expectedUpdatedAt: (e.weightDay as WeightDay | undefined)?.updatedAt } : {}),
+      }, entry);
     case "EXPENSE":
       // The retry key is ignored by a server without the expense key change (#148) and used once it has it.
-      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId });
+      return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId }, entry);
     case "EGGS": {
       // Live hens come from the flock ledger for that date, the same source the egg form uses; never typed twice.
       const r = await fetch("/api/flock-ledger?" + new URLSearchParams({ batchId: String(e.flockId), date: e.date }), { cache: "no-store" });
@@ -56,7 +82,9 @@ export async function saveEntry(e: Entry, submissionId: string) {
         batchId: e.flockId, date: e.date, liveHens: d.live, totalEggs: num(e.totalEggs), saleableEggs: saleable,
         dirtyEggs: num(e.dirtyEggs) ?? 0, crackedEggs: num(e.crackedEggs) ?? 0, floorEggs: num(e.floorEggs) ?? 0, rejectedEggs: num(e.rejectedEggs) ?? 0, brokenEggs: num(e.brokenEggs) ?? 0,
         householdEggs: 0, hatchingEggs: 0, averageEggWeightG: null, notes, grades: [{ grade: "UNGRADED", quantity: saleable }],
-      });
+        // Only when the person chose to add these eggs to a day already recorded; the retry key stops a double add.
+        ...(e.eggMode === "ADD" ? { mode: "ADD", submissionId } : {}),
+      }, entry);
     }
   }
 }
@@ -104,6 +132,18 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
         <NumberField label="Cracked" value={e.crackedEggs} onChange={set("crackedEggs")} />
         <NumberField label="Dirty" value={e.dirtyEggs} onChange={set("dirtyEggs")} />
         <NumberField label="Floor" value={e.floorEggs} onChange={set("floorEggs")} />
+        {(() => {
+          const day = e.eggDay as EggDay | undefined;
+          if (!day) return null;
+          const adding = e.eggMode === "ADD";
+          return <div className="quicklog-eggday" role="group" aria-label="Eggs already recorded for this day">
+            <p><strong>{day.totalEggs.toLocaleString()} eggs are already recorded for this flock that day.</strong> {adding ? `Saving adds these ${Number(num(e.totalEggs) ?? 0).toLocaleString()} eggs: day total ${(day.totalEggs + Number(num(e.totalEggs) ?? 0)).toLocaleString()}. Sizes already recorded are kept.` : "Add these eggs to the day, or correct the day's figures on the egg page."}</p>
+            <div className="ds-actions quicklog-eggday-actions">
+              <button type="button" className={"button" + (adding ? " button-primary" : "")} aria-pressed={adding} onClick={() => onChange({ ...e, eggMode: "ADD" })}>Add these eggs to the day</button>
+              <a className="button" href="/layers#collection">Edit on the egg page</a>
+            </div>
+          </div>;
+        })()}
         <p className="quicklog-hint">Saleable eggs: {saleableFromProposal({ totalEggs: num(e.totalEggs), brokenEggs: num(e.brokenEggs) ?? 0, crackedEggs: num(e.crackedEggs) ?? 0, dirtyEggs: num(e.dirtyEggs) ?? 0, floorEggs: num(e.floorEggs) ?? 0, rejectedEggs: num(e.rejectedEggs) ?? 0 }) ?? "check the numbers"}, saved as ungraded. Hens come from the flock record.</p>
       </>}
       {e.type === "FEED" && <>
@@ -114,6 +154,19 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
       {e.type === "WEIGHT" && <>
         <NumberField label="Birds weighed" value={e.quantity} onChange={set("quantity")} />
         <NumberField label="Average kg" value={e.avgWeightKg} onChange={set("avgWeightKg")} step="any" />
+        {(() => {
+          const day = e.weightDay as WeightDay | undefined;
+          if (!day) return null;
+          const q = Number(num(e.quantity) ?? 0), kg = Number(num(e.avgWeightKg) ?? 0);
+          const combined = q > 0 && kg > 0 ? Math.round((day.quantity * day.avgWeightKg + q * kg) / (day.quantity + q) * 1000) / 1000 : null;
+          return <div className="quicklog-eggday" role="group" aria-label="Weight already recorded for this day">
+            <p><strong>{day.quantity} birds at {day.avgWeightKg} kg are already recorded for this flock that day.</strong> {e.weightMode === "ADD" ? `Saving adds this weighing: ${day.quantity + q} birds at ${combined ?? "?"} kg.` : e.weightMode === "EDIT" ? "Saving replaces it with this weighing. The earlier one is kept in the history." : "Add this weighing to it, or replace it."}</p>
+            <div className="ds-actions quicklog-eggday-actions">
+              <button type="button" className={"button" + (e.weightMode === "ADD" ? " button-primary" : "")} aria-pressed={e.weightMode === "ADD"} onClick={() => onChange({ ...e, weightMode: "ADD" })}>Add to the day&apos;s weighing</button>
+              <button type="button" className={"button" + (e.weightMode === "EDIT" ? " button-primary" : "")} aria-pressed={e.weightMode === "EDIT"} onClick={() => onChange({ ...e, weightMode: "EDIT" })}>Replace it</button>
+            </div>
+          </div>;
+        })()}
       </>}
       {e.type === "EXPENSE" && <>
         <NumberField label="Amount" value={e.amount} onChange={set("amount")} step="any" />
@@ -124,7 +177,7 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
     {extra}
     {card.state === "open" && missing.length > 0 && <p className="quicklog-missing">Still needed: {missing.join(", ")}.</p>}
     {blocked && <p className="quicklog-missing">Expenses are recorded by the owner or a supervisor.</p>}
-    {card.error && <p className="quicklog-error" role="alert">{card.error}</p>}
+    {card.error && !(e.eggDay && e.eggMode === "ADD") && !(e.weightDay && e.weightMode) && <p className="quicklog-error" role="alert">{card.error}</p>}
     {card.state === "saved" && <p className="quicklog-saved" role="status">Saved.</p>}
     {card.state === "skipped" && <p className="quicklog-hint">{e.source === "form" ? "Cancelled" : "Skipped"}. Nothing was saved.</p>}
     {(card.state === "open" || card.state === "saving") && <div className="ds-actions">
@@ -190,7 +243,7 @@ export function QuickLogPanel({ canExpense }: { canExpense: boolean }) {
   async function save(card: Card) {
     update(card.key, { state: "saving", error: "" });
     try { await saveEntry(card.entry, card.submissionId); update(card.key, { state: "saved" }); }
-    catch (err) { update(card.key, { state: "open", error: err instanceof Error ? err.message : "Could not save." }); }
+    catch (err) { update(card.key, { state: "open", entry: entryAfterError(card.entry, err), error: err instanceof Error ? err.message : "Could not save." }); }
   }
   function reset() { setText(""); setReply(null); setCards([]); setError(""); }
 

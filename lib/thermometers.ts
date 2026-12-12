@@ -21,6 +21,30 @@ export async function storeReadings(readings: Array<{ sensor: string; readAt: Da
   return result.count;
 }
 
+/**
+ * History for one thermometer (CSV imports, SensorPush's history fill): a 5-minute slot that already has a reading for
+ * that thermometer (live, or an earlier import or fill) is left as it is, so filling the same time twice adds nothing.
+ */
+export async function storeHistory(sensor: string, readings: Array<{ readAt: Date; temperatureC: number; humidityPct: number | null }>, source: string): Promise<number> {
+  if (!readings.length) return 0;
+  await ensureFarm();
+  const farmId = currentFarmId();
+  const size = 5 * 60_000;
+  const times = readings.map((r) => r.readAt.getTime());
+  const existing = await prisma.thermometerReading.findMany({
+    where: { farmId, sensor, readAt: { gte: new Date(Math.floor(Math.min(...times) / size) * size), lt: new Date(Math.max(...times) + size) } },
+    select: { readAt: true }, take: 50_000,
+  });
+  const taken = new Set(existing.map((e) => Math.floor(e.readAt.getTime() / size)));
+  const fresh = readings.filter((r) => !taken.has(Math.floor(r.readAt.getTime() / size)));
+  if (!fresh.length) return 0;
+  const result = await prisma.thermometerReading.createMany({
+    data: fresh.map((r) => ({ farmId, sensor, readAt: r.readAt, temperatureC: r.temperatureC, humidityPercent: r.humidityPct, source })),
+    skipDuplicates: true,
+  });
+  return result.count;
+}
+
 /** Reads each configured SwitchBot thermometer once, at most every 5 minutes. Failures are counted, never thrown. */
 export async function pollSwitchbot(now = new Date()): Promise<{ polled: boolean; stored: number; failed: number }> {
   const config = switchbotConfig(process.env);

@@ -122,11 +122,17 @@ nvidia-smi
 On the droplet:
 
 ```sh
-apt update && apt install -y python3-venv libarchive-tools tmux unzip
+apt update && apt install -y python3-venv python3.12-dev libarchive-tools tmux unzip
 git clone https://github.com/Darkside246/flockence.git
 python3 -m venv ~/venv && . ~/venv/bin/activate
 pip install -r flockence/services/detector/requirements.txt
+pip install "rfdetr[train]==$(python -c 'import importlib.metadata as m; print(m.version("rfdetr"))')"
 ```
+
+- `rfdetr[train]` adds RF-DETR's training tools (PyTorch Lightning, COCO scoring, the box matcher). These are all
+  open-source with permissive licences. It is not `rfdetr[plus]`, which is never installed.
+- `python3.12-dev` is needed because the GPU kernels are compiled on first use, and that needs `Python.h`. Found on
+  the first real run, 8 Dec 2026.
 
 **PIO** (CC BY 4.0, 1.5 GB). Download `data.rar` from the Zenodo record
 [10.5281/zenodo.16686320](https://doi.org/10.5281/zenodo.16686320); check the file name on the record page:
@@ -134,8 +140,8 @@ pip install -r flockence/services/detector/requirements.txt
 ```sh
 mkdir -p /data/pio && cd /data/pio
 wget -O data.rar "https://zenodo.org/records/16686320/files/data.rar?download=1"
-bsdtar -xf data.rar && rm data.rar
-ls /data/pio/data    # expect images/ and labels/
+mkdir data && cd data && bsdtar -xf ../data.rar && cd ..
+ls /data/pio/data/data    # the archive holds data/images/{train,val} and data/labels/{train,val}
 cd ~
 ```
 
@@ -164,10 +170,18 @@ Run it inside `tmux`, so a dropped connection doesn't stop it:
 tmux new -s train
 . ~/venv/bin/activate
 python3 flockence/scripts/train-bird-detector.py --out runs/birds \
-  --dataset PIO=yolo:/data/pio/data \
+  --dataset PIO=yolo:/data/pio/data/data \
   --dataset FARM=coco:/data/farm/train/_annotations.coco.json:/data/farm/train \
-  --size medium --epochs 60
+  --size medium --epochs 60 --max-birds 1200
 ```
+
+- **Why `--max-birds 1200`:** in PIO, 391 of the 1,487 pictures have more than 300 boxed birds, and the busiest
+  has 1,151. RF-DETR's published weights find at most 300 objects per picture. So the script widens their query
+  tables to the number asked for, repeating the published ones with a little noise, and starts from that file
+  (`<out>/start-weights.pth`). Without this, loading the published weights fails with a size mismatch.
+- **Try a short run first:** copy about 40 training and 15 validation pictures (with their label files) into a small
+  `images/` + `labels/` folder, and run it with `--epochs 1`. On 8 Dec 2026 this found all three set-up problems
+  above in a few minutes. The whole run, up to `report.json`, took about 4 minutes.
 
 - **No farm pictures yet?** Leave out the `FARM` line.
 - **Getting disconnected:** detach with `Ctrl-b d`, and come back later with `tmux attach -t train`.

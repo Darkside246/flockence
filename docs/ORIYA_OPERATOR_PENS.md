@@ -62,3 +62,20 @@ The same warnings go by email to owners and supervisors who ticked **Farm alerts
 - An Operator Mode command, `/warnings`.
 - An optional check every 30–60 minutes that sends `formatted` when it is not empty, and remembers the ids it sent.
 - Respect the business's quiet hours, except for `URGENT`.
+
+## Setup guide on WhatsApp (Operator Mode)
+
+`POST /api/integrations/oriya/setup-guide` gives Oriya the linked farm's setup guide: what to set up and record to get
+the most out of Flockence, why each step matters and how to do it, ticked against the farm's own records. Flockence
+does not send WhatsApp itself; Oriya sends `formatted` from the authorised Operator Mode session.
+
+- Body: `{ "purpose": "flockence.setup-guide.v1", "farmId": "<farm>", "requestId": "oriya-<uuid>" }`, signed like the
+  warnings route (`x-flockence-farm`, `x-oriya-timestamp`, `x-oriya-signature`). 10 requests a minute per farm; each
+  `requestId` is accepted once.
+- Reply: `{ version: 1, kind: "SETUP_GUIDE", preparedAt, guide, emailed, formatted }`. `guide.steps[].done` is `true`,
+  `false`, or `null` when the step waits for a flock to be on the farm. `guide.next` is the three steps to do next.
+- The first request also emails the guide once to the farm's owners who have a real email address (`emailed` says how
+  many). Oriya sign-ins with an `@oriya.invalid` placeholder are never mailed. If no owner can be mailed yet, a later
+  request or sign-up tries again.
+- Suggested Oriya side (not built here): fetch and send the guide once when a farm is linked, and again when the farmer
+  sends "guide". The steps and wording live in `lib/setup-guide-rules.mjs`.

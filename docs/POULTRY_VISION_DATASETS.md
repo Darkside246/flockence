@@ -91,7 +91,36 @@ ChickenVerse is CC BY-NC-SA 4.0. The owner approved this test while the commerci
 | --- | --- | --- | --- |
 | Chicks4FreeID | doi:10.57967/hf/2345 (Hugging Face `dariakern/Chicks4FreeID`) | `cc-by-4.0` | Yes, with credit: "Chicks4FreeID, D. Kern et al., Towards Automated Chicken Monitoring, Animals 15(1):1 (2025), doi:10.57967/hf/2345, CC BY 4.0". |
 | PIO | 10.5281/zenodo.16686320 | `cc-by-4.0` | Yes, with credit: "PIO: A Large-Scale Dataset for Broiler Chicken Detection under Real Poultry Farming Conditions, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320, CC BY 4.0". |
-| ChickenVerse | 10.5281/zenodo.20672799 | `cc-by-nc-sa-4.0` | Only with written permission. The owner is writing to the authors (University of Tennessee). Until then it is for measuring only, as approved on 27 Nov. |
+| ChickenVerse | 10.5281/zenodo.20672799 | `cc-by-nc-sa-4.0` | **Yes, with attribution.** The owner confirmed on 8 Dec 2026 that the authors gave permission for Flockence to use it, with attribution. The owner keeps the authors' message. Credit: "ChickenVerse: Dataset for Chicken Detection, Segmentation, and Behavior Recognition", A. Amirivojdan, A. Nasiri, C. Badgujar, S. Hawkins, Y. Zhao and H. Gan (2026), doi:10.5281/zenodo.20672799, used with the authors' permission. |
+
+### Dead, sick and behaviour datasets (checked 8 Dec 2026)
+
+| Dataset | What it really is | Licence found | May Flockence train on it? |
+| --- | --- | --- | --- |
+| [AIdotyam/ML](https://github.com/AIdotyam/ML) | Code and a MobileNetV2 *classifier* (a whole picture is dead or alive, no boxes) | Code: MIT. Its pictures come from the Roboflow set [hen-v2](https://universe.roboflow.com/v1-tgwsx/hen-v2-dh1mf/dataset/1) (6,292 train / 592 valid / 196 test) | Not yet. The hen-v2 licence decides it, and it is not checked. The model does not mark which bird, so it is a reference only. |
+| [Dead chicken detector](https://universe.roboflow.com/ameer-ali-chandio-l3df5/dead-chicken-detector) | 86 pictures, boxes of dead birds | Not checked: Roboflow shows a bot check to automated visits. The owner can read the licence line on the page. | Not until the licence is read |
+| [Broiler healthy/sick](https://universe.roboflow.com/technicalresearch/broiler-chicken-healthy-and-sick) | Healthy and sick broiler boxes | Not checked (same Roboflow bot check) | Not until the licence is read |
+| [Laying-hen feeder and waterer set](https://doi.org/10.3390/agriculture15181963) (Italiya et al. 2025) | 700 pictures: hen, feeder and waterer boxes | Not published. The paper says the data is available from the authors on request. The paper itself is CC BY 4.0, which does not cover the data. | Only if the authors share it and say how it may be used |
+| [Birds' Eye View](https://arxiv.org/abs/2205.00069) (Joo et al. 2022) | Posture and eating/drinking behaviour | Not published. The abstract says the in-house data "will be made public after the publication"; no link found. | Not available |
+| [poultry chicken](https://universe.roboflow.com/loum/poultry-chicken-ssauy) (Roboflow, loum, version 1) | 2,112 pictures at 640×640, 18,219 boxes (train 1,602 / valid 265 / test 245). Classes Boiler-Chicken, chicks, poussin and Chicken, all birds. Median 3 birds a picture, at most 228 | **Public Domain** (the dataset's own README.dataset.txt, downloaded by the owner on 8 Dec 2026) | **Yes.** Trainer name `RFPOULTRY`. Mostly small groups, so it adds variety, not crowded pens; Roboflow sets often hold augmented copies, so PIO's own valid score stays the measure. |
+| [Poultry Farm](https://universe.roboflow.com/project-1-kzztr/poultry-farm) (Roboflow, project-1-kzztr, version 2) | 1,360 pictures, 2,471 boxes of `machine` and `human`; no birds | CC BY 4.0 (its README.dataset.txt) | Not for the bird counter. Possibly later for "person or machine in the pen". |
+| [chicken fecal](https://universe.roboflow.com/thesisai/chicken-fecal-eaafl) (Roboflow, thesisai, version 1) | Droppings | Not yet downloaded or read | Not for the bird counter; would sit beside the AI4D droppings data. |
+
+The safest source for dead and sick birds is still the farm's own pictures, labelled with the farmer's one-tap answers
+on each marked bird.
+
+### Repositories the owner collected (checked 8 Dec 2026)
+
+The licence was read from each repository's own LICENSE file and from GitHub. A repository with no licence gives no
+right to copy its code or data: read it for ideas only.
+
+| Repository | What it is | Licence | Use for Flockence |
+| --- | --- | --- | --- |
+| ezinne359/AI4D-Poultry-Dataset | Code and an Android app for sorting dropping (faecal) photos from 34 Tanzanian farms into healthy, coccidiosis, Newcastle and salmonella | Code: none. **Data: CC BY 4.0** on Zenodo [10.5281/zenodo.4628934](https://doi.org/10.5281/zenodo.4628934), "Machine Learning Dataset for Poultry Diseases Diagnostics": about 11 GB of photos in 4 classes, plus segmentation and YOLO box files | The data may be used with credit. A possible "photo of the droppings" check on WhatsApp: "these look abnormal, call your vet", never a diagnosis. Not for camera counting. |
+| amirivojdan/ChickenVerse (zip) | Notebooks, figures and statistics only; the pictures are on Zenodo | CC BY-NC-SA 4.0, with the authors' permission (see the licence table) | Train with `--dataset CHICKENVERSE=coco:… --chickenverse-commercial-licence`, crediting the authors |
+| amrhkm/POULTRY-POSE-DEEPLABCUT | Thesis: body keypoints (centre, head, tail, legs) with DeepLabCut; data on a university OneDrive | None | Ideas only: posture keypoints could tell a bird lying on its side from one sitting. Data only with the author's permission. |
+| oualidrouabah/poultry-disease-detection(-app) | Flutter app with a DenseNet TFLite model for dropping photos | None (empty LICENSE file; GitHub: no assertion) | Ideas only. Its model and app are not used, and its APK is never installed. The CC BY 4.0 Zenodo set above is the usable data. |
+| Smart_Poultry | Full-stack farm management app (React, Express, Prisma) | None found | Ideas only, for comparing features; no code copied |
 
 ## Bird-count test on PIO
 
@@ -119,7 +148,7 @@ There is no ready-made chicken counter that Flockence may simply download and se
 2. **Teach it chickens:**
    - with PIO (CC BY 4.0, allowed now)
    - with the farm's own labelled pictures from Farm Vision → Accuracy
-   - with ChickenVerse, if the authors give commercial permission
+   - with ChickenVerse (the authors gave permission with attribution, 8 Dec 2026)
 3. **Train on a rented graphics card** for a few hours, then copy the resulting weights file to the detector machine (`DETECTOR_WEIGHTS`).
 4. **Measure before switching on:**
    - run the PIO test split
@@ -145,7 +174,7 @@ There is no ready-made chicken counter that Flockence may simply download and se
    ```sh
    python3 flockence/scripts/train-bird-detector.py --out runs/birds --dataset PIO=yolo:/data/pio/data --epochs 60
    ```
-   Add `--dataset CHICKENVERSE=coco:<instances_Train.json>:<images/Train> --chickenverse-commercial-licence` once the authors' written permission arrives.
+   Add `--dataset CHICKENVERSE=coco:<instances_Train.json>:<images/Train> --chickenverse-commercial-licence` (permission given with attribution, 8 Dec 2026; credit the authors as in the licence table).
 
    To add Chicks4FreeID, download only its `full-dataset` files (about 22 GB) on the training machine. Do not `git clone` the repository, which holds every configuration:
    ```sh
@@ -161,3 +190,28 @@ There is no ready-made chicken counter that Flockence may simply download and se
 - The PIO test has not been run on the VPS yet. A local dry run stopped because the PC's disk was full, so it was not verified end to end; the file pairing and counting are unit-tested on PIO's real layout.
 - The licences above are as listed on their pages and are not legal advice.
 - The new checklist, earlier-picture comparison and still-bird flag have not yet been measured on real farm pictures.
+
+## Cut-offs measured on held-back pictures (9 December 2026)
+
+| Model | Best cut-off | Miss at best | At 0.25 |
+|---|---|---|---|
+| Birds (combined) | 0.40 | 5.5% PIO, 3.8% ChickenVerse | 10.9%, 7.3% (double guesses) |
+| Panting (open beaks) | 0.40 | 3.1%, 95% of pictures exactly right | 4.0% |
+| Eggs | 0.35 to 0.40 | 1.4%, 95% exactly right | 2.4% |
+
+All on public pictures. Check on the farm's own pictures before relying on any of them.
+
+## Droppings check (trained 9 December 2026)
+
+`scripts/train-droppings-classifier.py` trains a picture classifier (MobileNetV3-Large, torchvision, BSD) on the AI4D
+droppings photos (CC BY 4.0, credit Machuve et al.): four classes (healthy, coccidiosis, Newcastle, salmonella),
+split the same way every run, with the smaller classes weighted up. Its report counts above all how many abnormal
+pictures it called normal. In Flockence it would only ever say "looks normal" or "looks abnormal, show your vet",
+never name a disease. Photos from one farm visit can look alike, so held-back scores may read higher than real use;
+it needs the farm's own droppings photos to confirm before use.
+
+**Result (model `droppings-2026-12-09`, 10 rounds, 3 minutes on the GPU; all six AI4D files matched Zenodo's md5).**
+On 682 held-back photos: 97.7% right overall (healthy 97.6%, coccidiosis 99.5%, Newcastle 97.4%, salmonella 96.1%).
+The mistake that matters: **4 of 476 abnormal photos called normal** (all salmonella); 5 of 206 healthy photos called
+abnormal. Newcastle has only 377 photos, so its figure is the least certain. The photos come from 34 Tanzanian farms
+and one farm visit's photos look alike, so real use will score lower: check on the farm's own droppings photos first.

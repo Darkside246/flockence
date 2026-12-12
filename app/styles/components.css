@@ -625,6 +625,11 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 @media (max-width: 560px) { dialog.ui-dialog.ui-drawer { width: 100vw; border-width: 0; } }
 /* Egg collection: live hens shown read-only from the flock's records (D-17). */
 .egg-live-hens { display: grid; gap: 4px; align-content: start; }
+/* A day already recorded: two equal choices side by side, stacked on a phone. */
+.egg-day-choice { display: grid; gap: var(--space-2); }
+.egg-day-choice p { margin: 0; }
+.egg-day-choice-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-2); }
+.egg-day-choice-actions .button { width: 100%; justify-content: center; }
 .egg-live-hens-label { font-weight: var(--weight-semibold, 600); font-size: var(--text-sm, .875rem); }
 .egg-live-hens output { font-size: var(--text-lg, 1.25rem); font-weight: var(--weight-heavy, 700); font-variant-numeric: tabular-nums; }
 
@@ -799,3 +804,54 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .heat-actions, .heat-about { margin-top: var(--space-3); font-size: var(--text-sm); }
 .heat-actions ul { margin: var(--space-2) 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
 .heat-about p { margin: var(--space-2) 0 0; }
+
+/* Water by water point (components/water-points.tsx). Answer buttons are one equal row; lists and fields line up. */
+.water-reading, .water-points { border-top: 1px solid var(--ds-border, rgba(0,0,0,.1)); padding-top: var(--space-3); }
+.water-reading h4, .water-points h4 { margin: 0; }
+.water-choice { display: grid; gap: 6px; }
+.water-choice-label { font-weight: 600; }
+.water-choice-buttons { display: grid; gap: var(--space-2); }
+.water-choice-buttons .button { width: 100%; min-height: 44px; justify-content: center; padding-inline: 4px; }
+.water-dims { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--space-2) var(--space-3); align-items: end; }
+.water-point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.water-point-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.water-point-list .ds-actions .button, .water-actions .button { min-width: 96px; justify-content: center; }
+.water-flocks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.water-flocks legend { font-weight: 600; margin-bottom: 4px; }
+
+/* Thermometer history import (Settings > Devices, Dec 2026): one row per file, name | thermometer | state. */
+.thermo-import-pick { position: relative; justify-self: start; overflow: hidden; }
+.thermo-import-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.thermo-import-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.thermo-import-file { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr) minmax(150px, auto); gap: 12px; align-items: end; padding: 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.thermo-import-file.is-done { border-color: var(--ds-accent); }
+.thermo-import-name { display: grid; gap: 2px; min-width: 0; align-self: center; }
+.thermo-import-name strong { overflow-wrap: anywhere; }
+.thermo-import-name span { font-size: 13px; }
+.thermo-import-sensor { display: grid; gap: 6px; margin: 0; }
+.thermo-import-state { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 40px; }
+.thermo-import-state progress { width: 100%; min-width: 100px; }
+@media (max-width: 720px) { .thermo-import-file { grid-template-columns: 1fr; align-items: stretch; } .thermo-import-state { justify-content: flex-start; } }
+
+/* Climate over time (Performance, Dec 2026). */
+.climate-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.climate-controls label { display: grid; gap: 6px; margin: 0; min-width: 200px; }
+.climate-measures { display: grid; grid-template-columns: repeat(4, minmax(96px, 1fr)); gap: 6px; flex: 1; max-width: 520px; }
+.climate-chip { min-height: 40px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
+.climate-chip.on { border-color: var(--ds-accent); background: color-mix(in srgb, var(--ds-accent) 14%, var(--ds-surface)); font-weight: 600; }
+.climate-hint { margin: 8px 0; }
+.climate-table td { white-space: nowrap; }
+.climate-diff { margin-left: 6px; font-size: 12px; font-weight: 600; }
+.climate-diff.up { color: var(--ds-danger, #b42318); }
+.climate-diff.down { color: var(--ds-success, #067647); }
+.climate-few { font-size: 12px; }
+.climate-sub { margin: 20px 0 4px; }
+.climate-bands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.climate-band { display: grid; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.climate-band h5 { margin: 0; font-size: var(--text-md, 16px); }
+.climate-band dl { display: grid; gap: 8px; margin: 8px 0 0; }
+.climate-band dl div { display: grid; gap: 2px; }
+.climate-band dt { font-size: 12px; color: var(--ds-text-2); }
+.climate-band dd { margin: 0; font-weight: 600; }
+@media (max-width: 900px) { .climate-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .climate-measures { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; } .climate-controls label { min-width: 0; flex: 1 1 100%; } }

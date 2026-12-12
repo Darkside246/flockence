@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
   if (type === "TRANSFER" && (!fromHouse || !toHouse || fromHouse === toHouse)) return NextResponse.json({ error: "A move needs the house the birds left and a different house they went to." }, { status: 400 });
   const costMinor = input.costMinor == null || input.costMinor === "" ? null : Number(input.costMinor);
   if (costMinor !== null && (!Number.isSafeInteger(costMinor) || costMinor < 0)) return NextResponse.json({ error: "Cost must be zero or more." }, { status: 400 });
-  const key = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "move:" + input.submissionId : undefined;
+  const key = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "move:" + input.submissionId : undefined;
+  if (!key) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2: a retry key is required
 
   try {
     const result = await prisma.$transaction(async tx => {

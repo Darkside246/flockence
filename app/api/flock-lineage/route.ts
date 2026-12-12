@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { agridataAccess, agridataError, agridataHeaders, dateFrom } from "@/lib/agridata";
 import { listLineages, recordLineage, reverseLineage } from "@/lib/ledger-gaps";
+import { earlierSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 
 const leg = z.object({ batchId: z.string().min(1).max(128), quantity: z.number().int().positive() });
 const target = z.object({ existingBatchId: z.string().min(1).max(128).nullish(), name: z.string().max(120).optional(), house: z.string().max(120).nullish(), quantity: z.number().int().positive() });
@@ -27,10 +28,14 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   const access = await agridataAccess(request, true);
   if (access.response) return access.response;
-  const input = schema.safeParse(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  // Inventory fix 2: every save carries a retry key; a resend gets the first record back, never a second one.
+  const submission = requireSubmissionKey(body, agridataHeaders); if (submission.response) return submission.response;
+  const earlier = await earlierSubmission(submission.key, "FlockLineage", body, agridataHeaders); if (earlier) return earlier;
+  const input = schema.safeParse(body);
   const date = input.success ? dateFrom(input.data.date) : null;
   if (!input.success || !date) return NextResponse.json({ error: "Choose the flocks, the birds moved and the date." }, { status: 400, headers: agridataHeaders });
   try {
-    return NextResponse.json(await recordLineage({ ...input.data, date }, access.user.id), { status: 201, headers: agridataHeaders });
-  } catch (error) { return agridataError(error); }
+    return NextResponse.json(await recordLineage({ ...input.data, date }, access.user.id, { key: submission.key, input: body }), { status: 201, headers: agridataHeaders });
+  } catch (error) { return submissionErrorResponse(error, agridataHeaders) ?? agridataError(error); }
 }

@@ -65,3 +65,24 @@ test("keys, emails, polling and the encrypted store", () => {
   assert.deepEqual(unseal(box, secret), { apiKey: "k" });
   assert.equal(unseal(box, "y".repeat(40)), null);
 });
+
+test("SensorPush history: minute samples become 5-minute averages, filled a window at a time", async () => {
+  const { sensorPushHistory, historyWindow, HISTORY_FIRST_DAYS, HISTORY_STEP_HOURS } = await import("../lib/sensor-account-rules.mjs");
+  const json = { sensors: { "9.x": [
+    { observed: "2026-12-01T10:01:00.000Z", temperature: 86, humidity: 70 },
+    { observed: "2026-12-01T10:03:00.000Z", temperature: 87.8, humidity: 72 },
+    { observed: "2026-12-01T10:06:00.000Z", temperature: 89.6 },
+    { observed: "nonsense", temperature: 80 },
+  ] }, truncated: false };
+  const h = sensorPushHistory(json).get("9.x");
+  assert.deepEqual(h.readings.map((r) => [r.readAt.toISOString(), r.temperatureC, r.humidityPct]), [
+    ["2026-12-01T10:00:00.000Z", 30.5, 71], ["2026-12-01T10:05:00.000Z", 32, null]]);
+  assert.equal(h.newest.toISOString(), "2026-12-01T10:06:00.000Z");
+
+  const now = Date.parse("2026-12-09T12:00:00Z");
+  const first = historyWindow(null, now);
+  assert.equal(first.start.getTime(), now - HISTORY_FIRST_DAYS * 86_400_000, "first fill reaches 30 days back");
+  assert.equal(first.stop.getTime() - first.start.getTime(), HISTORY_STEP_HOURS * 3_600_000);
+  assert.equal(historyWindow("2026-12-09T11:50:00Z", now), null, "up to date: live reads cover the rest");
+  assert.equal(historyWindow("2026-12-09T08:00:00Z", now).stop.getTime(), now, "never past now");
+});

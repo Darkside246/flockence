@@ -20,6 +20,8 @@ anything without one gets a seeded 15% held out. Licences decide what may be use
                 ducks are left out)
   CHICKENVERSE  CC BY-NC-SA 4.0: only with --chickenverse-commercial-licence (pass it once the authors' written
                 permission is in hand)
+  RFPOULTRY     Public Domain: allowed (Roboflow loum/poultry-chicken-ssauy v1; 640x640 pictures; broilers, chicks
+                and poussins all count as birds). Use its train/_annotations.coco.json with the train folder.
 Other names are refused.
 
 RF-DETR (Roboflow) is Apache 2.0 for the Nano, Small, Medium and Large sizes used here. It starts from its COCO
@@ -39,13 +41,74 @@ ALLOWED = {
     "PIO": "CC BY 4.0 (PIO, Scientific Data 13, 801 (2026), doi:10.5281/zenodo.16686320)",
     "FARM": "The farm's own labelled pictures",
     "CHICKS4FREEID": "CC BY 4.0 (Chicks4FreeID, D. Kern et al., Animals 15(1):1 (2025), doi:10.57967/hf/2345)",
+    "RFPOULTRY": "Public Domain (Roboflow Universe loum/poultry-chicken-ssauy, version 1, licence read from its README.dataset.txt on 8 Dec 2026)",
+    "RFRAKESH": "CC BY 4.0 (Roboflow Universe rakesh-m-wngv4/poultry-6dvtg, version 3; chicken boxes only)",
+    "RFCHICKS": "CC BY 4.0 (Roboflow Universe charan-7q0md/chickens-a4wpd, version 63; chicks of 1 to 4 weeks)",
+    "RFSTRESS": "CC BY 4.0 (Roboflow Universe avitwins02/stress-detection-9jua6, version 2; normal and stressed chickens, both birds)",
+    # Not birds: for the separate panting and egg models (--label open-beak / egg).
+    "RFPANTING": "CC BY 4.0 (Roboflow Universe kltn-hi8uu/heat-stress-wuyw9, version 1; open beaks only)",
+    "RFEGGS": "CC BY 4.0 (Roboflow Universe detel/eggs-0yyby, version 18; whole and broken eggs)",
+    "RFEGGS2": "Public Domain (Roboflow Universe 2024-2ndsem-castisimo-khobee-3b/eggs-zf0pb, version 2)",
+    # The same eggs set, broken eggs only: whole eggs become "nothing here", so the model learns cracked from whole.
+    "RFCRACKED": "CC BY 4.0 (Roboflow Universe detel/eggs-0yyby, version 18; broken eggs only)",
 }
+# The categories that are birds, for COCO sets that also box other things. A name missing here keeps every box.
+BIRD_CLASSES = {
+    "RFRAKESH": {"chicken", "coloured"},  # leaves out HUMAN, fan, egg and Machine
+    "RFCHICKS": {"1WOC", "2WOC", "3WOC", "4WOC"},
+    "RFSTRESS": {"Chicken", "Stressed chicken"},
+    "RFPOULTRY": {"Boiler-Chicken", "chicks", "poussin", "Chicken"},
+    "RFPANTING": {"open-mouth"},  # a panting bird; the share panting is open beaks / birds counted
+    "RFEGGS": {"Eggs", "-Break"},
+    "RFEGGS2": {"egg"},
+    "RFCRACKED": {"-Break"},
+}
+# What each non-bird dataset boxes; a run takes only datasets whose label matches --label.
+DATASET_LABEL = {"RFPANTING": "open-beak", "RFEGGS": "egg", "RFEGGS2": "egg", "RFCRACKED": "cracked-egg"}
 # Chicks4FreeID animal categories: 0 chicken, 1 duck, 2 rooster. Ducks are not counted as birds in a poultry pen.
 CHICKS_BIRD_CATEGORIES = {0, 2}
-NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used under the authors' written commercial permission"}
+NEEDS_LICENCE = {"CHICKENVERSE": "CC BY-NC-SA 4.0; used commercially with the authors' permission and attribution (owner, 8 Dec 2026): \"ChickenVerse: Dataset for Chicken Detection, Segmentation, and Behavior Recognition\", A. Amirivojdan, A. Nasiri, C. Badgujar, S. Hawkins, Y. Zhao and H. Gan (2026), doi:10.5281/zenodo.20672799"}
 SIZES = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium", "large": "RFDETRLarge"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
-GROUPS = 13  # RF-DETR trains with 13 query groups; the query count must divide by it
+GROUPS = 13  # RF-DETR trains with 13 query groups (kept as a multiple, as before)
+
+
+def widened_start(size, queries, out):
+    """
+    RF-DETR's published weights find up to 300 objects per picture (300 queries in each of 13 training groups), but a
+    pen picture can hold far more birds: the PIO dataset's busiest has 1,151. Loading them into a model with more
+    queries fails on the two query tables, so this writes a starting point for this run: every published weight kept,
+    and each group's query tables widened by repeating the published queries, the copies nudged by a little noise so
+    they do not start identical. Returns the file, or None when the published size already fits.
+    """
+    import os
+    import torch
+    import rfdetr
+    from rfdetr import config as rf_config
+    conf = getattr(rf_config, SIZES[size] + "Config")()
+    if queries <= conf.num_queries:
+        return None
+    getattr(rfdetr, SIZES[size])()  # downloads the published weights (checked by RF-DETR) if not already here
+    published = Path(os.path.expanduser("~/.roboflow/models")) / str(conf.pretrain_weights)
+    if not published.is_file():
+        published = Path(str(conf.pretrain_weights))
+    checkpoint = torch.load(published, map_location="cpu", weights_only=False)  # RF-DETR's own published file
+    state, groups = checkpoint["model"], conf.group_detr
+    generator = torch.Generator().manual_seed(42)
+    for key in ("refpoint_embed.weight", "query_feat.weight"):
+        table = state[key]
+        base = table.shape[0] // groups
+        table = table.reshape(groups, base, -1)
+        wide = table[:, torch.arange(queries) % base, :].clone()
+        noise = torch.randn(wide[:, base:, :].shape, generator=generator) * float(table.std()) * 0.02
+        wide[:, base:, :] += noise
+        state[key] = wide.reshape(groups * queries, -1)
+    if "args" in checkpoint:
+        for name in ("num_queries", "num_select"):
+            setattr(checkpoint["args"], name, queries)
+    start = out / "start-weights.pth"
+    torch.save({"model": state, "args": checkpoint.get("args")}, start)
+    return start
 
 
 def queries_for(max_birds):
@@ -181,11 +244,16 @@ def add_yolo(folder, prefix, work, seed=42):
     return counts
 
 
-def add_coco(annotations, images_dir, prefix, work, seed=42):
-    """Convert a COCO dataset to YOLO labels (one class, bird), with a seeded held-out set."""
+def add_coco(annotations, images_dir, prefix, work, seed=42, keep=None):
+    """Convert a COCO dataset to YOLO labels (one class, bird), with a seeded held-out set. keep, when given, is the
+    set of category names that are birds; boxes of other categories (people, fans, eggs) are left out."""
     data = json.loads(Path(annotations).read_text(encoding="utf-8"))
+    names = {c["id"]: str(c.get("name", "")).strip().lower() for c in data.get("categories", [])}
+    wanted = {n.lower() for n in keep} if keep else None
     by_image = {}
     for a in data.get("annotations", []):
+        if wanted is not None and names.get(a.get("category_id")) not in wanted:
+            continue
         by_image.setdefault(a["image_id"], []).append(a["bbox"])
     train, valid = held_out(data.get("images", []), seed) if data.get("images") else ([], [])
     counts = {"train": 0, "valid": 0}
@@ -208,7 +276,7 @@ def parse_dataset(text, chickenverse_ok):
     if name in NEEDS_LICENCE and not chickenverse_ok:
         raise SystemExit(f"{name} is {NEEDS_LICENCE[name].split(';')[0]}: pass --chickenverse-commercial-licence once the written permission is in hand.")
     if name not in ALLOWED and name not in NEEDS_LICENCE:
-        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID or CHICKENVERSE.")
+        raise SystemExit(f"Unknown dataset {name}. Use PIO, FARM, CHICKS4FREEID, RFPOULTRY, RFRAKESH, RFCHICKS, RFSTRESS, CHICKENVERSE, RFPANTING, RFEGGS, RFEGGS2 or RFCRACKED.")
     if rest.startswith("parquet:"):
         folder = rest[len("parquet:"):]
         if not folder:
@@ -252,7 +320,10 @@ def main():
     p.add_argument("--max-birds", type=int, default=1000, help="most birds the model may find in one picture")
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--score", type=float, default=0.25, help="score above which a box counts as a bird when measuring")
+    p.add_argument("--label", default="bird", help="what the model finds: bird (default), or open-beak / egg for the panting and egg models")
     p.add_argument("--chickenverse-commercial-licence", action="store_true")
+    p.add_argument("--start-from", type=Path, default=None,
+                   help="a checkpoint from an earlier run of this script (checkpoint_best_total.pth) to keep training from; use the same --max-birds")
     args = p.parse_args()
     work = args.out / "data"
     if work.exists():
@@ -260,32 +331,44 @@ def main():
     credits = []
     for text in args.dataset:
         name, kind, paths = parse_dataset(text, args.chickenverse_commercial_licence)
+        if DATASET_LABEL.get(name, "bird") != args.label:
+            raise SystemExit(f"{name} boxes {DATASET_LABEL.get(name, 'bird')}, not {args.label}: it cannot go in this run.")
         counts = (add_yolo(paths[0], name, work) if kind == "yolo"
                   else add_chicks4freeid(paths[0], name, work) if kind == "parquet"
-                  else add_coco(paths[0], paths[1], name, work))
+                  else add_coco(paths[0], paths[1], name, work, keep=BIRD_CLASSES.get(name)))
         credits.append({"dataset": name, "licence": ALLOWED.get(name) or NEEDS_LICENCE[name], **counts})
         print(f"{name}: " + ", ".join(f"{v} {k}" for k, v in counts.items()))
-    (work / "data.yaml").write_text("names:\n  - bird\nnc: 1\ntrain: train/images\nval: valid/images\n" + ("test: test/images\n" if (work / "test").exists() else ""), encoding="utf-8")
+    (work / "data.yaml").write_text(f"names:\n  - {args.label}\nnc: 1\ntrain: train/images\nval: valid/images\n" + ("test: test/images\n" if (work / "test").exists() else ""), encoding="utf-8")
 
     import rfdetr  # on the training machine only
     queries = queries_for(args.max_birds)
     options = {"num_queries": queries, "num_select": queries, **({"resolution": args.resolution} if args.resolution else {})}
+    if args.start_from and not args.start_from.is_file():
+        raise SystemExit(f"{args.start_from} is not a file.")
+    start = args.start_from or widened_start(args.size, queries, args.out)
+    if start:
+        # Our own file: an earlier run's result, or made just above from RF-DETR's published weights.
+        options.update(pretrain_weights=str(start), trust_checkpoint=True)
     model = getattr(rfdetr, SIZES[args.size])(**options)
     model.train(dataset_dir=str(work), epochs=args.epochs, batch_size="auto", lr=args.lr, output_dir=str(args.out / "train"))
 
     best = args.out / "train" / "checkpoint_best_total.pth"
-    trained = rfdetr.RFDETR.from_checkpoint(str(best))
+    trained = rfdetr.RFDETR.from_checkpoint(str(best), trust_checkpoint=True)  # this run's own result
     from PIL import Image
-    measured = {}
+    measured, by_dataset = {}, {}
     for split in ("valid", "test"):
-        pairs = []
+        pairs, named = [], {}
         for image in sorted((work / split / "images").glob("*")) if (work / split).exists() else []:
             real = len(yolo_bird_lines((work / split / "labels" / (image.stem + ".txt")).read_text(encoding="utf-8")))
             found = trained.predict(Image.open(image).convert("RGB"), threshold=args.score, include_source_image=False)
             pairs.append((len(found.xyxy), real))
+            named.setdefault(image.stem.split("_", 1)[0], []).append((len(found.xyxy), real))
         measured[split] = count_errors(pairs)
+        # Each dataset's own pictures scored apart, so runs with different datasets can be compared on the same ones.
+        by_dataset[split] = {name: count_errors(rows) for name, rows in sorted(named.items())} if named else None
     report = {"model": f"RF-DETR {args.size} (Apache 2.0)", "maxBirds": queries, "datasets": credits, "birdCount": measured,
-              "scoreThreshold": args.score, "weights": str(best)}
+              "birdCountByDataset": by_dataset, "startedFrom": str(start) if start else "RF-DETR published weights",
+              "label": args.label, "scoreThreshold": args.score, "weights": str(best)}
     (args.out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     print(f"\nSet DETECTOR_WEIGHTS={best} on the detector machine.")

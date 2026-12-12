@@ -83,6 +83,42 @@ Suggested cron on the Flockence droplet:
   numbers and thermometers every 10 minutes; Live View at dawn (05:00-07:00) every 15 minutes, 11:00-17:00 every
   30, otherwise hourly; sooner when Oriya's answer asks; never more than `ORIYA_DAILY_LIVE_VIEWS` (default 40) a day.
 
+## Thermometer history from export files (2026-12-09)
+
+Settings > Devices > **Import thermometer readings** brings in past readings from a thermometer app's CSV export (the
+Govee Home app: the thermometer, then Export data, which Govee sends by email; other files with time, temperature and
+humidity columns work too). It is the in-app version of `scripts/thermometer-import.mjs` above, which keeps every
+minute and is run on the server.
+
+- The file is read on the farmer's device (`lib/thermometer-csv.mjs`); only **5-minute averages** are sent, 2,000 rows
+  per request, to `POST /api/thermometers/import` (owner only, same-site, rate-limited, strict body). A month of
+  1-minute Govee rows (about 43,000) becomes about 8,600 readings, the same density as live sensors, so the heat
+  forecast and hot-hours queries are not crowded out. The averaging drops the minute-by-minute detail inside each
+  5 minutes; the original file stays with the farmer.
+- Times in the file are the farm's own clock, turned into real time with the farm time zone (any zone, daylight
+  saving included).
+- A 5-minute slot that already has a reading for that thermometer (live, or an earlier import) is left alone, so
+  importing the same file twice adds nothing.
+- The thermometer name defaults from the file name ("Smart Thermometer 1") and can be changed to match the pen layout.
+- Each reading is labelled by origin: `source` = `CSV_GOVEE` or `CSV_OTHER` (live readings are `SWITCHBOT`, `API`,
+  or the sensor account's brand), so imported history can always be told apart, including if farm data is ever shared
+  by opt-in later.
+- Rows outside -20 to 70 °C or 0 to 100% humidity, and times that do not exist, are left out and counted.
+
+### History pulled automatically (SensorPush)
+
+A connected SensorPush account (Settings > Devices) fills its own history in the background, with no file needed:
+
+- The last 30 days after connecting, then any gap later (Flockence's server down, or the gateway offline and catching
+  up), from `POST /api/v1/samples` with `startTime`/`stopTime` (`fillSensorPushHistory` in `lib/sensor-accounts.ts`).
+- At most 2 calls of 48 hours per 5-minute round, so a month for a few sensors takes about 75 minutes and the account's
+  API is not hammered. Minute samples become 5-minute averages labelled `SENSORPUSH_HISTORY`; slots with a live reading
+  are left alone (`storeHistory` in `lib/thermometers.ts`, shared with the CSV import).
+- **Batteries:** this reads SensorPush's cloud, where the gateway has already sent each minute's sample. The
+  thermometers are never contacted, so it uses no battery. The same holds for the live reads of every brand.
+- **SwitchBot and Govee** share only the latest reading with other apps (no history in their APIs), so their past
+  readings come from the app's export file through the import above. Their live readings are already automatic.
+
 ## One account and many farms (2026-11-02)
 
 - **Many farms, walled off.** Every database call goes through `lib/prisma.ts`, which limits it to the farm of the

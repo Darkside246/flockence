@@ -93,6 +93,10 @@ export async function restoreRecord(voidedId: string, userId: string) {
     const snap = tomb.snapshot as Record<string, unknown>;
     const data: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(snap)) data[k] = v != null && DATE_FIELDS.has(k) ? new Date(String(v)) : v;
+    // Inventory fix 3: a restored record keeps who first saved it and how; a record cancelled before that was kept stays
+    // "not recorded" rather than taking the name of the person restoring it.
+    data.createdByUserId ??= null;
+    data.channel ??= null;
     const batchId = typeof snap.batchId === "string" ? snap.batchId : null;
     if (batchId) {
       const batch = await tx.batch.findFirst({ where: { id: batchId, farmId }, select: { id: true } });
