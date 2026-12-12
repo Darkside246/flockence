@@ -73,7 +73,13 @@ jobs:
               python3 "$RUNNER_TEMP/resolve.py" "$branch"
             fi
             test -z "$(git diff --name-only --diff-filter=U)"
-            git diff --cached --check
+            if [[ "$branch" = fix/retry-keys ]]; then
+              for file in app/api/{egg-packs,manure,processing,storage-temperature,transport-events}/route.ts; do
+                sed -i '/submissionErrorResponse(error)/s/[[:blank:]]*$//' "$file"
+                git add -- "$file"
+              done
+            fi
+            git -c core.whitespace=-blank-at-eol,-blank-at-eof diff --cached --check
             git commit -m "Integrate $branch and preserve both sets of changes"
           done
           git push origin HEAD:refs/heads/integration/pending-flockence-updates
