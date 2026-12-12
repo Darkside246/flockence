@@ -28,7 +28,7 @@ jobs:
           import sys
           
           branch = sys.argv[1]
-          pattern = re.compile(r"^<<<<<<< .*\n(.*?)^\|\|\|\|\|\|\| .*\n(.*?)^=======\n(.*?)^>>>>>>> .*\n", re.M | re.S)
+          pattern = re.compile(r"^<<<<<<< [^\n]*\n(.*?)^\|\|\|\|\|\|\| [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n", re.M | re.S)
           def resolve(path, ours, base, theirs):
               if path == "app/api/daily-flock-check/route.ts" and branch == "fix/retry-keys" and "const submissionId" in theirs:
                   if not ours:
