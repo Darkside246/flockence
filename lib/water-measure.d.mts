@@ -1,0 +1,13 @@
+export type TankShape = { type: string; [k: string]: unknown };
+export type WaterResult<T> = ({ ok: true } & T) | { ok: false; error: string };
+export const WATER_METHODS: readonly string[];
+export const TANK_SHAPES: readonly string[];
+export const LITRES_PER: Readonly<Record<string, number>>;
+export const WATER_UNITS: readonly string[];
+export const FULLNESS: Readonly<Record<string, number>>;
+export function toLitres(value: unknown, unit?: string): number | null;
+export function tankLitresAtDepth(shape: unknown, depthCm: unknown): WaterResult<{ litres: number; capacityL: number }>;
+export function drinkerVisit(input: { capacityL: unknown; count: unknown; before: unknown; emptied: unknown; after: unknown }): WaterResult<{ beforeL: number; tippedL: number; afterL: number; addedL: number; capacityL: number }>;
+export function drawdownRate(shape: unknown, input: { startDepthCm: unknown; endDepthCm: unknown; minutes: unknown }): WaterResult<{ litres: number; litresPerHour: number; minutes: number; basis: string }>;
+export function readingFromEntry(point: unknown, entry: Record<string, unknown>): WaterResult<{ kind: "METER" | "TANK"; readingL: number; addedL: number | null; otherUseL: number | null; raw: string }>;
+export function checkWaterPoint(input: unknown): WaterResult<{ point: { name: string; method: string; batchIds?: string[]; [k: string]: unknown } }>;
