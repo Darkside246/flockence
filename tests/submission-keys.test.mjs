@@ -22,7 +22,7 @@ test("the same details in any order give the same fingerprint; the key itself is
 });
 
 test("every route that records a farm event refuses a save without a retry key", () => {
-  const withReceipts = ["health/observations", "health/cases", "layer-stage", "egg-packs", "processing", "household", "manure", "transport", "transport-events", "storage-temperature", "feed-stock", "flock-lineage"];
+  const withReceipts = ["health/observations", "health/cases", "layer-stage", "egg-packs", "processing", "household", "manure", "transport", "transport-events", "storage-temperature", "feed-stock", "flock-lineage", "water-readings"];
   for (const r of withReceipts) {
     const src = read(`app/api/${r}/route.ts`);
     assert.match(src, /requireSubmissionKey\(/, `${r} requires a key`);
@@ -30,7 +30,7 @@ test("every route that records a farm event refuses a save without a retry key",
     assert.match(src, /createOnce\(|claimSubmission\(|\{ key: submission\.key/, `${r} claims the key in the saving transaction`);
     assert.match(src, /submissionErrorResponse\(/, `${r} answers a repeated or reused key`);
   }
-  for (const r of ["mortality", "feed-usage", "feed", "water-readings", "slaughter", "bird-movements", "expenses", "daily-flock-check"]) {
+  for (const r of ["mortality", "feed-usage", "feed", "slaughter", "bird-movements", "expenses", "daily-flock-check"]) {
     assert.match(read(`app/api/${r}/route.ts`), /SUBMISSION_KEY_REQUIRED/, `${r} requires a key`);
   }
   const ledger = read("lib/ledger-gaps.ts");
