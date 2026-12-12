@@ -28,3 +28,36 @@ Directive §23 asks that every target, ceiling and coefficient name its source a
 2. Make one constant per value, carrying its source, edition, page and table, and point `pen-layout-rules.mjs` and `house-advisor.ts` at it. This is a versioned change (§20) after the decisions above.
 3. Add the hot-climate rule for open-sided houses with no environmental control: no target live weight above 3 kg.
 4. Check the Cobb values against the Cobb guide (with the owner's OK to download it), and settle the edition: 2020 or 2021.
+
+## Checked for the projection engine (8 December 2026)
+
+The owner gave the OK to download the guides (8 December 2026, for [docs/projection-engine/DESIGN.md](../projection-engine/DESIGN.md)). The PDFs are not stored in the repository. **No value in the code was changed:** the projection engine does not exist in code yet.
+
+| Source | Downloaded from | What was checked |
+|---|---|---|
+| *Ross 308 AP Broiler: Performance Objectives 2022*, Aviagen | `https://aviagen.com/assets/Tech_Center/Ross_Broiler/RossxRoss308AP-BroilerPerformanceObjectives2022-EN.pdf`, linked from aviagen.com/na Ross 308 AP page | See the first list below the table. |
+| *Ross 308 / Ross 308 FF Broiler: Performance Objectives 2022*, Aviagen | `https://aviagen.com/assets/Tech_Center/Ross_Broiler/RossxRoss308-BroilerPerformanceObjectives2022-EN.pdf`, linked from aviagen.com/eu Ross 308 page | The same layout. Day 42: as-hatched 2,998 g, 207 g a day, 4,586 g cumulative, FCR 1.531. Male 3,222 g, 226 g, 4,886 g, 1.517. Female 2,774 g, 189 g, 4,286 g, 1.545. The same footnotes. |
+| *Ross Broiler Management Handbook 2025* (read again) | the address above | See the second list below the table. |
+| Cobb 500 guide and supplement | cobb-vantress.com | **Not reached:** the site dropped every connection from this machine. Still unchecked (KI-06). |
+| CIMH Caribbean Climatology 1991-2020 | rcc.cimh.edu.bb/caribbean-climatology/1991-2020/ | See the third list below the table. |
+
+**Ross 308 AP 2022:**
+
+- Metric tables, day 0 to 56, for as-hatched, male and female: body weight, daily gain, average daily gain, daily intake, cumulative intake and FCR.
+- Day 42 female: 2,856 g, 193 g a day, 4,369 g cumulative, FCR 1.530. This matches the owner's brief exactly.
+- Day 42 male: 3,316 g, 231 g, 4,980 g, 1.502.
+- Day 42 as-hatched: 3,086 g, 212 g, 4,674 g, 1.516.
+- Footnotes: body weight is on-farm weight, with feed in the gut. Feed is per living bird. FCR includes the weight at placement and does not account for mortality.
+- The booklet itself says that local factors, such as extreme climate or raw-material limits, may mean "average performance may be lower than the figures presented".
+
+**Ross Broiler Management Handbook 2025:**
+
+- **Water** (p. 56): at 21 °C, birds drink enough when water (L) ÷ feed (kg) "remains close to 1.6-1.8". Water usage = water drunk + spillage. **There is no ratio by drinker type in this edition.**
+- **Weighing:** at least 100 birds or 1 % of the population, whichever is larger, every week (p. 36 and the weekly weighing steps).
+
+**CIMH Caribbean Climatology 1991-2020:**
+
+- Barbados normals are published only as charts, for the CIMH and GAIA stations: rainfall, mean, maximum and minimum temperature. There is no data file.
+- The page says its information may be shared "on the condition that the source is clearly cited".
+- Commercial use is not addressed. Access for organisations outside CariCOF goes through CIMH, at rcc@cimh.edu.bb.
+- Not used until CIMH confirms.
