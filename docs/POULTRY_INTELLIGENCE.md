@@ -41,3 +41,21 @@ The nullable `HealthObservation.visionAssessment` field inherits existing Postgr
 | 7. Release | Mobile entry and offline retries, performance and retention, alert deduplication, recovery and deployment | Authorized VPS staging smoke tests, database restore rehearsal, live device validation and verified plan boundaries |
 
 A future scoring model needs reviewed reference data by age, strain, housing, stocking density and production type. Build camera and sensor trust separately before joining observations. Keep evidence, model estimates and recommendations distinct. Avoid sending continuous feeds to a language model or inferring ammonia, humidity, water quality or disease from images. Any private footage used beyond the original inspection requires explicit permission and a review workflow.
+
+## Climate over time (started 9 December 2026)
+
+Performance has a **Climate over time** card, built on the thermometer readings Flockence keeps (they are never
+deleted). It is a start, so patterns over seasons and years can be seen and built on.
+
+- **Month by month, year on year, per thermometer:** day high (warmest hour, averaged), night low (coolest hour of
+  18:00 to 06:00), hot hours a day (32 °C or more) and humidity. Each month sits beside the same month in other
+  years, with the change from the year before. A day needs 18 hours of readings and a night 9. Up to 3 years back.
+- **Warm nights and the day after (whole farm):** nights grouped as under 27, 27 to 29, 29 to 31 and 31 °C and over
+  (tropical values: the owner's pens averaged 26 to 32 °C at night, July to October 2026), each against the next
+  day's losses per 1,000 birds (analysis area, FlockDayFact) and eggs per 100 hens (egg collections). The night's
+  temperature is the median across thermometers each hour, so a brooder does not decide it. A group needs 5 nights
+  with records to show a figure. The card says plainly these show what happened together, not cause.
+- Readings are averaged per hour in PostgreSQL in the farm's time zone (`lib/climate-history.ts`); the rules are pure
+  (`lib/climate-history.mjs`, tested). Cached per farm for 6 hours, never shared between farms. Owners and managers.
+- **Next:** pen by pen (thermometer to pen from the sensor layout, losses by house), and the heat index in place of
+  the plain 32 °C once the heat forecast (PR #182) is in.
