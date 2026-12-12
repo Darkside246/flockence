@@ -30,7 +30,9 @@ jobs:
           branch = sys.argv[1]
           pattern = re.compile(r"^<<<<<<< .*\n(.*?)^\|\|\|\|\|\|\| .*\n(.*?)^=======\n(.*?)^>>>>>>> .*\n", re.M | re.S)
           def resolve(path, ours, base, theirs):
-              if path == "app/api/daily-flock-check/route.ts" and branch == "fix/retry-keys" and "const submissionId" in ours and "const submissionId" in theirs:
+              if path == "app/api/daily-flock-check/route.ts" and branch == "fix/retry-keys" and "const submissionId" in theirs:
+                  if not ours:
+                      return theirs
                   return theirs + ours[ours.index("\n") + 1:]
               if path == "docs/DEPLOY_RELEASE.md":
                   rows = re.findall(r"^\s+\d+\. .+$", ours, re.M)
@@ -60,6 +62,8 @@ jobs:
               edited, count = pattern.subn(lambda m: resolve(name, *m.groups()), source)
               if not count or re.search(r"^(<<<<<<<|>>>>>>>|\|\|\|\|\|\|\|)", edited, re.M):
                   raise ValueError(f"Unresolved file: {name}")
+              if branch == "fix/retry-keys" and name == "app/api/daily-flock-check/route.ts" and "SUBMISSION_KEY.test(input.submissionId)" in edited:
+                  edited = re.sub(r"^    const submissionId = .*?\^\[A-Za-z0-9-\].*\n", "", edited, flags=re.M)
               file.write_text(edited)
               subprocess.run(["git", "add", "--", name], check=True)
           PY
