@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
+import { createOnce, earlierSubmission, requireSubmissionKey, submissionErrorResponse } from "@/lib/submission";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
@@ -34,6 +34,7 @@ export async function POST(request: Request) {
   await ensureFarm();
   let input: Record<string, unknown>;
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Send the reading." }, { status: 400 }); }
+  const payload = { ...input };
   const n = (v: unknown) => (v === "" || v == null ? null : Number(v));
   let source = typeof input.source === "string" ? input.source.trim().slice(0, 80) : "";
   let kind = input.kind === "TANK" ? "TANK" : "METER";
@@ -61,14 +62,28 @@ export async function POST(request: Request) {
   const penDenied = await penRecordDenied(session.user, { batchId }, true);
   if (penDenied) return penDenied;
   if (batchId && !(await prisma.batch.findFirst({ where: { id: batchId, farmId: currentFarmId() }, select: { id: true } }))) return NextResponse.json({ error: "Flock not found." }, { status: 404 });
-  const id = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "water:" + input.submissionId : undefined;
-  if (!id) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2: a retry key is required
-  if (id) {
-    const again = await prisma.waterReading.findUnique({ where: { id } });
-    if (again) return NextResponse.json({ reading: again, repeated: true });
-  }
+  const submission = requireSubmissionKey(payload);
+  if (submission.response) return submission.response;
+  const earlier = await earlierSubmission(submission.key, "WaterReading", payload);
+  if (earlier) return earlier;
+  // Preserve retries of readings saved by the previous client-key-as-id implementation.
+  const legacy = await prisma.waterReading.findFirst({ where: { id: "water:" + submission.key, farmId: currentFarmId() } });
+  if (legacy) return NextResponse.json({ reading: legacy, repeated: true });
   const prev = await prisma.waterReading.findFirst({ where: { farmId: currentFarmId(), source, kind, readAt: { lt: readAt } }, orderBy: { readAt: "desc" } });
-  const reading = await prisma.waterReading.create({ data: { ...(id ? { id } : {}), farmId: currentFarmId(), batchId, source, kind, readingL, addedL: kind === "TANK" ? addedL : null, otherUseL: kind === "TANK" ? otherUseL : null, readAt, notes: [raw, typeof input.notes === "string" ? input.notes : null].filter(Boolean).join(" · ").slice(0, 300) || null, createdByUserId: session.user!.id } });
+  const result = await createOnce(submission.key, "WaterReading", payload, (tx) => tx.waterReading.create({
+    data: {
+      farmId: currentFarmId(), batchId, source, kind, readingL,
+      addedL: kind === "TANK" ? addedL : null, otherUseL: kind === "TANK" ? otherUseL : null, readAt,
+      notes: [raw, typeof input.notes === "string" ? input.notes : null].filter(Boolean).join(" · ").slice(0, 300) || null,
+      createdByUserId: session.user!.id,
+    },
+  })).catch((error) => {
+    const response = submissionErrorResponse(error);
+    if (response) return response;
+    throw error;
+  });
+  if (result instanceof NextResponse) return result;
+  const reading = result;
   const [interval] = !prev ? [null] : kind === "METER"
     ? meterUsage([{ at: prev.readAt, reading: Number(prev.readingL) }, { at: reading.readAt, reading: readingL }])
     : tankUsage([{ at: prev.readAt, levelL: Number(prev.readingL) }, { at: reading.readAt, levelL: readingL, addedL: addedL ?? 0, otherUseL: otherUseL ?? 0 }]);

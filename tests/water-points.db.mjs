@@ -69,14 +69,24 @@ test("a tank that refills itself: level readings refused, inlet meter in m³ sto
   assert.equal(level.status, 400);
   assert.match(level.data.error, /refills itself/);
   const at = (h) => new Date(Date.now() - h * 3600000).toISOString();
-  assert.equal((await call(readings.POST, "/api/water-readings", { waterPoint: "Roof tank", entry: { meter: "1203.250" }, readAt: at(24) }, worker)).status, 201);
-  const second = await call(readings.POST, "/api/water-readings", { waterPoint: "Roof tank", entry: { meter: "1203.730" }, readAt: at(0) }, worker);
+  assert.equal((await call(readings.POST, "/api/water-readings", { waterPoint: "Roof tank", entry: { meter: "1203.250" }, readAt: at(24), submissionId: randomUUID() }, worker)).status, 201);
+  const second = await call(readings.POST, "/api/water-readings", { waterPoint: "Roof tank", entry: { meter: "1203.730" }, readAt: at(0), submissionId: randomUUID() }, worker);
   assert.equal(second.data.usedSinceLast.litres, 480);
   assert.equal(Number(second.data.reading.readingL), 1203730);
 });
 
 test("an unknown water point is refused; the old litres form still works", async () => {
   assert.equal((await call(readings.POST, "/api/water-readings", { waterPoint: "Nowhere", entry: {} }, worker)).status, 404);
-  const old = await call(readings.POST, "/api/water-readings", { source: "House 1 meter", kind: "METER", readingL: 500 }, worker);
+  const old = await call(readings.POST, "/api/water-readings", { source: "House 1 meter", kind: "METER", readingL: 500, submissionId: randomUUID() }, worker);
   assert.equal(old.status, 201);
+});
+
+
+test("concurrent water submissions with the same key save only once", async () => {
+  const data = { source: "Concurrent meter", kind: "METER", readingL: 500, submissionId: randomUUID() };
+  const send = (body) => call(readings.POST, "/api/water-readings", body, worker);
+  const result = await Promise.all([send(data), send(data)]);
+  assert.deepEqual(result.map(r => r.status).sort(), [200, 201]);
+  assert.equal(result.find(r => r.status === 200).data.repeated, true);
+  assert.equal((await send({ ...data, readingL: 501 })).status, 409);
 });
