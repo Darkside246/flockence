@@ -24,5 +24,11 @@ jobs:
           for branch in fix/retry-keys fix/record-source feat/water-points feat/thermometer-csv-import feat/climate-over-time docs/release-2a7e80b; do
             echo "Branch: $branch"
             git merge-base HEAD "origin/$branch"
-            git merge-tree --write-tree --name-only HEAD "origin/$branch" || test "$?" = 1
+            if ! git -c merge.conflictStyle=diff3 merge --no-commit --no-ff "origin/$branch"; then
+              while IFS= read -r file; do
+                echo "FILE: $file"
+                awk '/^<<<<<<< /{show=1} show{print} /^>>>>>>> /{show=0}' "$file"
+              done < <(git diff --name-only --diff-filter=U)
+            fi
+            git merge --abort
           done
