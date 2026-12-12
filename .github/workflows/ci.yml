@@ -99,6 +99,11 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/day-records.db.mjs 2>&1 | tee ci-day-records.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/finance-overview.db.mjs 2>&1 | tee ci-finance-overview.log
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/environment-readings.db.mjs 2>&1 | tee ci-environment-readings.log
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-add-or-edit.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-revisions.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-source.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/retry-keys.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/water-points.db.mjs
 
       - name: Install FFmpeg for live video sampling tests
         run: |
@@ -180,6 +185,11 @@ jobs:
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/day-records.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/finance-overview.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/environment-readings.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/egg-add-or-edit.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-revisions.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/record-source.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/retry-keys.db.mjs
+          node --experimental-strip-types --import ./tests/support/register-alias.mjs --test tests/water-points.db.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-gateway.http.mjs
           node --experimental-strip-types --import ./tests/support/register-alias.mjs tests/camera-workers.http.mjs
           python3 -m py_compile scripts/push-camera-frame.py scripts/sync-wyze-bridge.py scripts/push-device-gateway.py
