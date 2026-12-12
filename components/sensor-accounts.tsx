@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 type Provider = "GOVEE" | "SENSORPUSH";
-type SensorRow = { id: string; name: string; on: boolean; reading: { readAt: string; temperatureC: number; humidityPercent: number | null } | null };
+type SensorRow = { id: string; name: string; on: boolean; historyTo?: string | null; reading: { readAt: string; temperatureC: number; humidityPercent: number | null } | null };
 type Account =
   | { provider: Provider; connected: false }
   | { provider: Provider; connected: true; connectedAt: string; lastPollAt: string | null; lastError: string | null; account: string; sensors: SensorRow[] };
@@ -105,6 +105,7 @@ function AccountCard({ account, onChange }: { account: Account; onChange: (a: Ac
     {account.connected && <>
       <p className="sensor-meta">{account.account} · {account.lastPollAt ? `Last read ${ago(account.lastPollAt)}` : "Not read yet"}</p>
       {account.lastError && <p className="notice" role="status">{account.lastError}</p>}
+      {account.provider === "SENSORPUSH" && account.sensors.some(s => s.on) && <p className="muted sensor-meta">{historyText(account.sensors.filter(s => s.on))}</p>}
       {account.sensors.length === 0 ? <p className="muted">No thermometers were found in this account. Add them in the {brand.name} app, then reconnect.</p>
         : <ul className="sensor-list">{account.sensors.map(s => <li key={s.id}>
           <label className={"sensor-row" + (ticked.includes(s.id) ? " is-on" : "")}>
@@ -121,4 +122,12 @@ function AccountCard({ account, onChange }: { account: Account; onChange: (a: Ac
     {err && <p className="dialog-error" role="alert">{err}</p>}
     {msg && <p className="sensor-ok" role="status">{msg}</p>}
   </article>;
+}
+
+/** SensorPush history fill: filled automatically from SensorPush's cloud (never from the thermometers themselves). */
+function historyText(sensors: SensorRow[]) {
+  const behind = sensors.map(s => s.historyTo ? Date.parse(s.historyTo) : 0).reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY);
+  if (!Number.isFinite(behind) || behind === 0) return "History: the last 30 days are being brought in from SensorPush in the background. This reads SensorPush's cloud, not the thermometers, so batteries are not used.";
+  if (Date.now() - behind < 30 * 60_000) return "History: up to date. Any gap (server or gateway offline) is filled in automatically from SensorPush.";
+  return `History: being brought in from SensorPush, filled up to ${new Date(behind).toLocaleDateString(undefined, { day: "numeric", month: "short" })}. Batteries are not used.`;
 }

@@ -11,6 +11,7 @@ import { Nav } from "@/components/nav";
 import { SettingsCameraProviders } from "@/components/settings-camera-providers";
 import { DashboardCameraPicker } from "@/components/dashboard-camera-picker";
 import { SensorAccounts } from "@/components/sensor-accounts";
+import { ThermometerImport } from "@/components/thermometer-import";
 import { SensorLayout } from "@/components/sensor-layout";
 import { FarmDeletionCard } from "@/components/farm-deletion-card";
 import { SettingsEmailTemplates } from "@/components/settings-email-templates";
@@ -200,6 +201,7 @@ export default function SettingsPage() {
       </section>}
       {section === "devices" && editable && <SensorAccounts />}
       {section === "devices" && editable && <SensorLayout />}
+      {section === "devices" && editable && <ThermometerImport />}
 
       {section === "cameras" && <><SettingsCameraProviders /><DashboardCameraPicker /></>}
 
