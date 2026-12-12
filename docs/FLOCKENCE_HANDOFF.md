@@ -1,10 +1,18 @@
 # Flockence engineering handoff
 
-_Updated December 9, 2026. Includes the VPS release notes and the data foundation, projection engine and setup guide handoff._
+_Updated December 12, 2026 (release 89c718e). Includes the VPS release notes and the data foundation, projection engine and setup guide handoff._
 
 This handoff records the production release, what was verified, and where to resume. Use GitHub for source and the Spaceship VPS for deployment and staging. Production is [flockence.com](https://flockence.com). The Flockence repository is `Darkside246/flockence` and the deployment source is `main`. Keep work in Flockence. Changes to the Oriya repository, its deployment, and its Operator configuration are outside the current instructions. Use its existing contracts for compatibility checks.
 
 ## Production state
+
+### Release 89c718e, December 12, 2026
+
+- **Live release.** `/opt/flockence-release-89c718e/app`, `main` at `89c718e2409f8c368c1190eed0d0c6cd5e892918`. It adds PR #200 (birds marked on larger Farm Vision report photos) and PR #201, which combined PRs #177–#195: every version of daily checks, weights and eggs kept (a second save asks to add or edit), a retry key on every save that records a farm event, who saved each core record and how, unknowns never counted as zero, water points in litres, thermometer CSV import, climate year on year, the WhatsApp capture handover (off: `ORIYA_CAPTURE` unset), the setup guide, and the data foundation and projection engine design documents. It also has the review fixes on #201 (commit `0e3e05d`): a resent daily check is recognised by its retry key and adds nothing twice, an identical weighing is no conflict, a weighing added on the check stays within the live birds, and Feed used keeps its retry key.
+- **Database.** The script ran `add-record-revisions.sql`, `add-submission-receipts.sql` and `add-record-source.sql` (all additive) and re-applied farm row security for the new tables `RecordRevision` and `SubmissionReceipt`. The "policy ... does not exist, skipping" notices are the script dropping policies before creating them, as expected for new tables.
+- **Backup** `/var/backups/flockence-before-89c718e-20261212T205941Z.dump`. **Undo the app switch** (the database stays; the previous release keeps working with the added tables and columns): `sudo cp -p /var/backups/flockence-zz-release-before-89c718e.conf /etc/systemd/system/flockence.service.d/zz-release.conf && sudo systemctl daemon-reload && sudo systemctl restart flockence.service`. Keep `/opt/flockence-release-787180d` until the checks below pass.
+- **How.** The operator ran `ops/release/switch-release.sh --check` and then the switch as `flockadmin`. The first readiness probe ran before the port opened (as in 2a7e80b); the script then reported running revision `89c718e` and HTTP 200 from https://flockence.com/login. The login page also answered 200 from outside. The bird counter was not changed (only its tests changed since 787180d), so `enable-detector.sh` was not needed.
+- **Still to do.** Signed-in checks: a daily check saved twice for the same day asks to add or edit and never saves a second copy; eggs and a weight for a day that has them ask the same; report photos show the marked birds. Then the pending Ubuntu updates and the restart the server asks for, checking afterwards that `flockence`, `flockence-detector` and `postgresql` are active. The Ubuntu 26.04 upgrade is to be planned separately (provider snapshot first; PostgreSQL major version and the detector's Python environment both change).
 
 ### Release 787180d, December 9, 2026
 
