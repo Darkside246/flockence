@@ -5,7 +5,7 @@ import { tabListKeys } from "@/lib/tab-keys.mjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "@/components/auth-gate";
-import { ProposalCard, QuickLogPanel, localToday, newId, saveEntry, type Card, type Entry, type Feed, type Flock } from "@/components/quick-log";
+import { ProposalCard, QuickLogPanel, entryAfterError, localToday, newId, saveEntry, type Card, type Entry, type Feed, type Flock } from "@/components/quick-log";
 import { DayRecordsNotice } from "@/components/day-records-notice";
 import { activitiesFor, feedPreview, lossPreview, type Activity } from "@/lib/record-activity.mjs";
 
@@ -65,7 +65,7 @@ function ActivityForm({ activity, context, canExpense, onBack, onDone }: { activ
   async function save() {
     setCard((c) => ({ ...c, state: "saving", error: "" }));
     try { await saveEntry(card.entry, card.submissionId); setCard((c) => ({ ...c, state: "saved" })); }
-    catch (err) { setCard((c) => ({ ...c, state: "open", error: err instanceof Error ? err.message : "Could not save." })); }
+    catch (err) { setCard((c) => ({ ...c, state: "open", entry: entryAfterError(c.entry, err), error: err instanceof Error ? err.message : "Could not save." })); }
   }
   function another() {
     setCard({ key: newId(), entry: blankEntry(activity, context.flocks, card.entry), state: "open", error: "", submissionId: newId() });

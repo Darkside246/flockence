@@ -3,7 +3,7 @@ import { Unit } from "@/components/ds";
 import { formatDate } from "@/lib/ds-format.mjs";
 import { compareToBaseline } from "@/lib/farm-engine.mjs";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Nav } from "@/components/nav";
 import { PageActions } from "@/components/page-actions";
 import { LayerOpsNav } from "@/components/layer-ops-nav";
@@ -61,6 +61,11 @@ const gradeLabels: Record<Grade, string> = {
 const gradeOrder: Grade[] = ["SMALL", "MEDIUM", "LARGE", "EXTRA_LARGE", "JUMBO", "UNGRADED"];
 const localToday = () => calendarDateInTimeZone(new Date()) ?? new Date().toISOString().slice(0, 10);
 const number = (value: unknown) => Number(value ?? 0);
+/** A retry key for one "add more eggs" save: the same key is sent again if the reply is lost, so eggs are added once. */
+function newAddKey() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? "eggadd-" + crypto.randomUUID() : "eggadd-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+}
+
 async function readJson(response: Response) {
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
@@ -123,6 +128,12 @@ export default function LayersPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  // One collection per flock per day. When the day already has one, the farmer chooses: edit its figures (the form
+  // opens filled in) or add more eggs to it (the form opens empty and the server adds them to the day under its lock).
+  const [entryMode, setEntryMode] = useState<"EDIT" | "ADD">("EDIT");
+  const [addKey, setAddKey] = useState(newAddKey);
+  // Set when the server says the day was already recorded: the farmer's typed numbers stay in the form.
+  const keepTyped = useRef(false);
   const [stageSaving, setStageSaving] = useState(false);
   const [stageMessage, setStageMessage] = useState("");
   const [stageError, setStageError] = useState("");
@@ -155,6 +166,9 @@ export default function LayersPage() {
   const activeLayerBatches = useMemo(() => layerBatches.filter((batch) => batch.status === "ACTIVE"), [layerBatches]);
   const selectedBatch = layerBatches.find((batch) => batch.id === batchId);
   const selectedCollection = collections.find((row) => row.batchId === batchId && row.date.slice(0, 10) === date);
+  const adding = Boolean(selectedCollection) && entryMode === "ADD";
+
+  useEffect(() => { if (!keepTyped.current) setEntryMode("EDIT"); }, [batchId, date]);
 
   useEffect(() => {
     if (!batchId) {
@@ -165,7 +179,8 @@ export default function LayersPage() {
       return;
     }
 
-    if (selectedCollection) {
+    if (keepTyped.current) { keepTyped.current = false; return; }
+    if (selectedCollection && entryMode === "EDIT") {
       setSaleableEggs(String(selectedCollection.saleableEggs));
       setDirtyEggs(String(selectedCollection.dirtyEggs));
       setCrackedEggs(String(selectedCollection.crackedEggs));
@@ -188,7 +203,7 @@ export default function LayersPage() {
     setSaleableEggs("0"); setDirtyEggs("0"); setCrackedEggs("0");
     setFloorEggs("0"); setRejectedEggs("0"); setBrokenEggs("0"); setHouseholdEggs("0"); setHatchingEggs("0"); setAverageEggWeightG(""); setNotes("");
     setGrades({ SMALL: "0", MEDIUM: "0", LARGE: "0", EXTRA_LARGE: "0", JUMBO: "0", UNGRADED: "0" });
-  }, [batchId, date, selectedCollection?.id, selectedCollection?.updatedAt, collections.length, batches.length]);
+  }, [batchId, date, selectedCollection?.id, selectedCollection?.updatedAt, collections.length, batches.length, entryMode]);
 
   // The flock's live hens on the collection date, from the flock ledger (the same figure as the Flocks page).
   useEffect(() => {
@@ -262,7 +277,9 @@ export default function LayersPage() {
   const baseline = henDayRate == null ? null : compareToBaseline(henDayRate, trendDays.filter((day) => day.date < date && day.henDayRate != null).map((day) => day.henDayRate as number));
   const trendTotalEggs = trendDays.reduce((sum, day) => sum + day.eggs, 0);
   const stageOnCollectionDate = selectedBatch ? layerStageOnDate(selectedBatch, date) : null;
-  const canSave = Boolean(batchId) && stageOnCollectionDate === "LAYING" && !saving && allCountsValid && gradeTotal === number(saleableEggs);
+  const canSave = Boolean(batchId) && stageOnCollectionDate === "LAYING" && !saving && allCountsValid && gradeTotal === number(saleableEggs) && (!adding || currentTotal > 0);
+  const dayTotalAfterAdd = adding && selectedCollection ? number(selectedCollection.totalEggs) + currentTotal : null;
+  const savedSizes = selectedCollection ? selectedCollection.grades.filter((row) => row.quantity > 0).map((row) => `${row.quantity.toLocaleString()} ${gradeLabels[row.grade].toLowerCase()}`).join(", ") : "";
 
   const allowedLayerTransitions: Record<string, string[]> = {
     CHICK: ["GROWER"], GROWER: ["PULLET"], PULLET: ["PRE_LAY"], PRE_LAY: ["LAYING"],
@@ -341,11 +358,14 @@ export default function LayersPage() {
     }
     setSaving(true);
     try {
-      const savedCollection = await readJson(await fetch("/api/egg-collections", {
+      const mode = selectedCollection ? entryMode : null;
+      const response = await fetch("/api/egg-collections", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           batchId, date, totalEggs: currentTotal,
+          ...(mode === "ADD" ? { mode, submissionId: addKey } : {}),
+          ...(mode === "EDIT" ? { mode, expectedUpdatedAt: selectedCollection?.updatedAt } : {}),
           saleableEggs: number(saleableEggs), dirtyEggs: number(dirtyEggs),
           crackedEggs: number(crackedEggs), floorEggs: number(floorEggs),
           rejectedEggs: number(rejectedEggs),
@@ -354,8 +374,28 @@ export default function LayersPage() {
           notes,
           grades: gradeOrder.map((grade) => ({ grade, quantity: number(grades[grade]) })),
         }),
-      }));
-      setMessage(savedCollection.withdrawalBlocked
+      });
+      if (response.status === 409) {
+        // Saved from another phone, or older than the list on this page: show that day's figures and let the farmer choose.
+        const conflict = await response.clone().json().catch(() => null);
+        if (conflict?.code === "EGG_COLLECTION_EXISTS" && conflict.existing) {
+          const existing = conflict.existing;
+          setCollections((current) => [
+            { ...existing, batchId, date: date + "T00:00:00.000Z", batch: { name: selectedBatch.name } } as EggCollection,
+            ...current.filter((row) => row.id !== existing.id),
+          ]);
+          keepTyped.current = true;
+          setEntryMode("ADD");
+          setError(`${Number(existing.totalEggs).toLocaleString()} eggs were already recorded for this flock on that day. Your numbers are still here: save them as more eggs for the day, or choose Edit to correct the day's figures.`);
+          return;
+        }
+      }
+      const savedCollection = await readJson(response);
+      if (mode === "ADD") setAddKey(newAddKey());
+      setEntryMode("EDIT");
+      setMessage(mode === "ADD"
+        ? `Added ${currentTotal.toLocaleString()} eggs. This flock now has ${Number(savedCollection.totalEggs).toLocaleString()} eggs for the day.${savedCollection.withdrawalBlocked ? " They are not saleable: the flock is inside a medication withdrawal period." : ""}`
+        : savedCollection.withdrawalBlocked
         ? "Collection recorded, but the eggs are not saleable. All graded lots from this collection were condemned because the flock was inside a medication withdrawal period. Any cartons using these eggs were also condemned."
         : "Collection saved. Graded egg lots have been added to inventory and recorded in the stock ledger.");
       await loadData();
@@ -386,7 +426,7 @@ export default function LayersPage() {
 
       <div className="layers-layout">
       <section className="card layers-capture" id="collection">
-        <div className="section-head"><div><div className="hero-kicker">Fast capture</div><h3>{selectedCollection ? "Edit daily collection" : "Record a flock collection"}</h3><p>Enter the egg outcomes, then split saleable eggs by size. A saved flock/date opens with its recorded values so you can make a controlled correction.</p></div><span className="badge">ONE ENTRY</span></div>
+        <div className="section-head"><div><div className="hero-kicker">Fast capture</div><h3>{adding ? "Add more eggs to the day" : selectedCollection ? "Edit daily collection" : "Record a flock collection"}</h3><p>Enter the egg outcomes, then split saleable eggs by size. A flock has one collection a day: later rounds are added to it, and a correction edits its recorded values.</p></div><span className="badge">ONE ENTRY</span></div>
         {loading ? <div className="empty">Loading layer flocks and collections…</div> : layerBatches.length === 0 ? <div className="empty"><strong>No layer flocks yet</strong><span>Create a flock and set its production type to Layer. Broiler flocks stay in the meat-production workflow.</span><p><a href="/batches" className="button button-primary">Create a layer flock</a></p></div> : <div className="form">
           <div className="form layers-stage">
             <div className="section-head"><div><h3>Flock lifecycle stage</h3><p>Egg collection is enabled only when the flock is in the Laying stage.</p></div><span className="badge">{selectedBatch?.layerStage ? selectedBatch.layerStage.replaceAll("_", " ") : "STAGE NOT SET"}</span></div>
@@ -426,7 +466,15 @@ export default function LayersPage() {
               {selectedCollection && liveHensOnDate && selectedCollection.liveHens != null && selectedCollection.liveHens !== Number(liveHensOnDate) && <span className="muted">This collection was saved with {selectedCollection.liveHens.toLocaleString()} hens. Saving it again uses {Number(liveHensOnDate).toLocaleString()}.</span>}
             </div>
           </div>
-          <div className="section-head"><div><h3>Egg collection</h3><p>Use exclusive categories so every egg is counted once.</p></div><strong>{currentTotal.toLocaleString()} total eggs</strong></div>
+          {selectedCollection && <div className="card egg-day-choice" role="group" aria-label="This day already has a collection">
+            <p><strong>Already recorded for this day: {number(selectedCollection.totalEggs).toLocaleString()} eggs</strong>{savedSizes ? ` (${savedSizes})` : ""}.</p>
+            <div className="ds-actions egg-day-choice-actions">
+              <button type="button" className={"button" + (entryMode === "ADD" ? " button-primary" : "")} aria-pressed={entryMode === "ADD"} onClick={() => { setEntryMode("ADD"); setMessage(""); }}>Add more eggs</button>
+              <button type="button" className={"button" + (entryMode === "EDIT" ? " button-primary" : "")} aria-pressed={entryMode === "EDIT"} onClick={() => { setEntryMode("EDIT"); setError(""); setMessage(""); }}>Edit the day's figures</button>
+            </div>
+            <p className="muted">{adding ? "Enter only the eggs from this round. They are added to the day; the sizes already recorded are kept." : "The form shows the day's recorded figures. Change what was wrong; the previous figures are kept in the farm's history."}</p>
+          </div>}
+          <div className="section-head"><div><h3>{adding ? "Eggs from this round" : "Egg collection"}</h3><p>Use exclusive categories so every egg is counted once.</p></div><strong>{adding ? `${currentTotal.toLocaleString()} more eggs · day total ${(dayTotalAfterAdd ?? 0).toLocaleString()}` : `${currentTotal.toLocaleString()} total eggs`}</strong></div>
           <div className="ds-form-grid layers-counts">
             <label>Saleable eggs<input type="number" min="0" step="1" value={saleableEggs} onChange={(event) => updateSaleable(event.target.value)}/></label>
             <label>Dirty eggs<input type="number" min="0" step="1" value={dirtyEggs} onChange={(event) => setDirtyEggs(event.target.value)}/></label>
@@ -448,7 +496,7 @@ export default function LayersPage() {
           </div>
           {gradeTotal !== number(saleableEggs) && <p className="notice" role="status">Grade totals are {Math.abs(gradeTotal - number(saleableEggs))} eggs {gradeTotal > number(saleableEggs) ? "over" : "short"}. Correct the grades before saving.</p>}
           <label>Notes, optional<textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder="Collection rounds, nest issues, unusual eggs or observations"/></label>
-          <button className="button button-primary" type="submit" disabled={!canSave}>{saving ? "Saving collection…" : selectedCollection ? "Update collection and stock" : "Save collection and update stock"}</button>
+          <button className="button button-primary" type="submit" disabled={!canSave}>{saving ? "Saving collection…" : adding ? "Add these eggs to the day" : selectedCollection ? "Save corrected figures" : "Save collection and update stock"}</button>
           </form>
         </div>}
       </section>

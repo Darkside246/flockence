@@ -625,6 +625,11 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 @media (max-width: 560px) { dialog.ui-dialog.ui-drawer { width: 100vw; border-width: 0; } }
 /* Egg collection: live hens shown read-only from the flock's records (D-17). */
 .egg-live-hens { display: grid; gap: 4px; align-content: start; }
+/* A day already recorded: two equal choices side by side, stacked on a phone. */
+.egg-day-choice { display: grid; gap: var(--space-2); }
+.egg-day-choice p { margin: 0; }
+.egg-day-choice-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-2); }
+.egg-day-choice-actions .button { width: 100%; justify-content: center; }
 .egg-live-hens-label { font-weight: var(--weight-semibold, 600); font-size: var(--text-sm, .875rem); }
 .egg-live-hens output { font-size: var(--text-lg, 1.25rem); font-weight: var(--weight-heavy, 700); font-variant-numeric: tabular-nums; }
 
