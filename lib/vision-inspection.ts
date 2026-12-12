@@ -180,7 +180,7 @@ export async function runVisionInspection(request: InspectionRequest): Promise<I
         birdBoxes.push([left, top, right, bottom]);
       }
     }
-    const flagged = (parsed.stillBirds ?? []).flatMap(({ where, box }) => box ? [{ where, box }] : []);
+    const flaggedBirdBoxes = (parsed.stillBirds ?? []).flatMap(({ where, box }) => box ? [{ where, box }] : []);
 
     const fileName = `${automatic ? AUTOMATIC_MEDIA_PREFIX : ""}${randomUUID()}.${extensions[mimeType]}`;
     const uploadDir = visionStorageDir();
@@ -222,7 +222,7 @@ export async function runVisionInspection(request: InspectionRequest): Promise<I
         keepPeople,
         ...(counted ? { detector: { model: counted.model, count: counted.count, counts: counted.counts, still: counted.still } } : {}),
         birds,
-        ...((counted || flagged.length) ? { photo: { birds: birdBoxes, flagged } } : {}),
+        ...((counted || flaggedBirdBoxes.length) ? { photo: { birds: birdBoxes, flagged: flaggedBirdBoxes } } : {}),
         model: modelUsed, inspectionCategory: category, evidenceId: media.id,
         ...(pen ? { pen } : {}),
         ...(request.requestId ? { requestId: request.requestId } : {}),
