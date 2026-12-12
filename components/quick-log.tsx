@@ -27,10 +27,12 @@ export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in cry
 
 /** The day's collection already recorded for a flock, as the egg route returns it when a save would overwrite it. */
 export type EggDay = { totalEggs: number; saleableEggs: number; grades: Array<{ grade: string; quantity: number }> };
+/** The day's weight already recorded for a flock, as the weights route returns it (inventory fix 1). */
+export type WeightDay = { id: string; quantity: number; avgWeightKg: number; updatedAt: string };
 class SaveError extends Error {
   readonly code?: string;
-  readonly existing?: EggDay;
-  constructor(message: string, code?: string, existing?: EggDay) { super(message); this.code = code; this.existing = existing; }
+  readonly existing?: EggDay & WeightDay;
+  constructor(message: string, code?: string, existing?: EggDay & WeightDay) { super(message); this.code = code; this.existing = existing; }
 }
 
 async function post(url: string, body: object) {
@@ -45,6 +47,7 @@ async function post(url: string, body: object) {
  * "add these eggs to the day" (or editing on the egg page). Never overwritten silently.
  */
 export function entryAfterError(e: Entry, err: unknown): Entry {
+  if (err instanceof SaveError && err.code === "WEIGHT_EXISTS" && err.existing && e.type === "WEIGHT") return { ...e, weightDay: err.existing };
   return err instanceof SaveError && err.code === "EGG_COLLECTION_EXISTS" && err.existing && e.type === "EGGS" ? { ...e, eggDay: err.existing } : e;
 }
 
@@ -57,7 +60,11 @@ export async function saveEntry(e: Entry, submissionId: string) {
     case "FEED":
       return post("/api/feed-usage", { batchId: e.flockId, date: e.date, amount: num(e.amount), unit: e.unit, feedProductId: e.feedProductId || null, notes, submissionId });
     case "WEIGHT":
-      return post("/api/weights", { batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE" });
+      // A second weighing that day is added to it (one combined sample) or replaces it, only as the person chose.
+      return post("/api/weights", {
+        batchId: e.flockId, date: e.date, quantity: num(e.quantity), avgWeightKg: num(e.avgWeightKg), scope: "SAMPLE", liveOrDressed: "LIVE", submissionId,
+        ...(e.weightMode === "ADD" ? { mode: "ADD" } : e.weightMode === "EDIT" ? { mode: "EDIT", expectedUpdatedAt: (e.weightDay as WeightDay | undefined)?.updatedAt } : {}),
+      });
     case "EXPENSE":
       // The retry key is ignored by a server without the expense key change (#148) and used once it has it.
       return post("/api/expenses", { date: e.date, category: e.category, description: e.description, amountMinor: Math.round(Number(e.amount) * 100), submissionId });
@@ -144,6 +151,19 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
       {e.type === "WEIGHT" && <>
         <NumberField label="Birds weighed" value={e.quantity} onChange={set("quantity")} />
         <NumberField label="Average kg" value={e.avgWeightKg} onChange={set("avgWeightKg")} step="any" />
+        {(() => {
+          const day = e.weightDay as WeightDay | undefined;
+          if (!day) return null;
+          const q = Number(num(e.quantity) ?? 0), kg = Number(num(e.avgWeightKg) ?? 0);
+          const combined = q > 0 && kg > 0 ? Math.round((day.quantity * day.avgWeightKg + q * kg) / (day.quantity + q) * 1000) / 1000 : null;
+          return <div className="quicklog-eggday" role="group" aria-label="Weight already recorded for this day">
+            <p><strong>{day.quantity} birds at {day.avgWeightKg} kg are already recorded for this flock that day.</strong> {e.weightMode === "ADD" ? `Saving adds this weighing: ${day.quantity + q} birds at ${combined ?? "?"} kg.` : e.weightMode === "EDIT" ? "Saving replaces it with this weighing. The earlier one is kept in the history." : "Add this weighing to it, or replace it."}</p>
+            <div className="ds-actions quicklog-eggday-actions">
+              <button type="button" className={"button" + (e.weightMode === "ADD" ? " button-primary" : "")} aria-pressed={e.weightMode === "ADD"} onClick={() => onChange({ ...e, weightMode: "ADD" })}>Add to the day&apos;s weighing</button>
+              <button type="button" className={"button" + (e.weightMode === "EDIT" ? " button-primary" : "")} aria-pressed={e.weightMode === "EDIT"} onClick={() => onChange({ ...e, weightMode: "EDIT" })}>Replace it</button>
+            </div>
+          </div>;
+        })()}
       </>}
       {e.type === "EXPENSE" && <>
         <NumberField label="Amount" value={e.amount} onChange={set("amount")} step="any" />
@@ -154,7 +174,7 @@ export function ProposalCard({ card, flocks, feeds, canExpense, onChange, onSave
     {extra}
     {card.state === "open" && missing.length > 0 && <p className="quicklog-missing">Still needed: {missing.join(", ")}.</p>}
     {blocked && <p className="quicklog-missing">Expenses are recorded by the owner or a supervisor.</p>}
-    {card.error && !(e.eggDay && e.eggMode === "ADD") && <p className="quicklog-error" role="alert">{card.error}</p>}
+    {card.error && !(e.eggDay && e.eggMode === "ADD") && !(e.weightDay && e.weightMode) && <p className="quicklog-error" role="alert">{card.error}</p>}
     {card.state === "saved" && <p className="quicklog-saved" role="status">Saved.</p>}
     {card.state === "skipped" && <p className="quicklog-hint">{e.source === "form" ? "Cancelled" : "Skipped"}. Nothing was saved.</p>}
     {(card.state === "open" || card.state === "saving") && <div className="ds-actions">

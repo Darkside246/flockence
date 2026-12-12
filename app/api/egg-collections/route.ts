@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { recordRevision } from "@/lib/record-revisions";
 import { offlineEventId } from "@/lib/offline-event";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
@@ -379,10 +380,20 @@ export async function POST(request: Request) {
       if (receiptKey && payloadHash) {
         await tx.setting.create({ data: { farmId: currentFarmId(), key: receiptKey, value: payloadHash } });
       }
-      return tx.eggCollection.findUniqueOrThrow({
+      const final = await tx.eggCollection.findUniqueOrThrow({
         where: { id: collection.id },
         include: { batch: true, grades: { include: { inventoryItem: { include: { product: true } } }, orderBy: { grade: "asc" } } },
       });
+      // Every version of the day's eggs is kept, with who saved it and how (inventory fix 1).
+      const { batch: _batch, grades: finalGrades, ...finalRow } = final;
+      await recordRevision(tx, {
+        entity: "EggCollection", entityId: final.id, batchId, action: existing ? (mode === "ADD" ? "ADD" : "EDIT") : "CREATE",
+        before: existing ? (({ grades, ...row }) => ({ ...row, grades: grades.map((g) => ({ grade: g.grade, quantity: g.quantity })) }))(existing) : null,
+        after: { ...finalRow, grades: finalGrades.map((g) => ({ grade: g.grade, quantity: g.quantity })) },
+        entered: existing && mode === "ADD" ? entered : null,
+        userId: session.user!.id, channel: syncId ? "OFFLINE" : "WEB", submissionId,
+      });
+      return final;
     });
 
     return NextResponse.json(saved, { status: 200 });

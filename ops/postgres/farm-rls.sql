@@ -36,6 +36,7 @@ BEGIN
       ('BirdMovement', 'farmId', NULL),
       ('WaterReading', 'farmId', NULL),
       ('VoidedRecord', 'farmId', NULL),
+      ('RecordRevision', 'farmId', NULL),
       ('FlockLineage', 'farmId', NULL),
       ('FarmTransfer', 'farmId', NULL),
       ('FeedStockCount', 'farmId', NULL),

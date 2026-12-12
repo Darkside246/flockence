@@ -160,3 +160,11 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .heat-guidance.heat-act { border-inline-start-color: var(--ds-danger); background: var(--ds-danger-soft); }
 .heat-guidance.heat-watch { border-inline-start-color: var(--ds-warning); background: var(--ds-warning-soft); }
 .heat-guidance.heat-ok { border-inline-start-color: var(--ds-success); }
+
+/* Daily check, inventory fix 1: the day already had different readings. Two equal choices, side by side on a computer,
+   stacked on a phone. */
+.check-conflict { display: grid; gap: var(--space-2, 8px); }
+.check-conflict p, .check-conflict ul { margin: 0; }
+.check-conflict ul { padding-left: 1.2em; display: grid; gap: 2px; }
+.check-conflict-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-2, 8px); }
+.check-conflict-actions .button { width: 100%; min-height: 44px; }

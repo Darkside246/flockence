@@ -221,6 +221,7 @@ model Farm {
   manureRecords ManureRecord[]
   visionMedia VisionMedia[]
   voidedRecords VoidedRecord[]
+  recordRevisions RecordRevision[]
   flockLineages FlockLineage[]
   farmTransfers FarmTransfer[]
   feedStockCounts FeedStockCount[]
@@ -902,6 +903,8 @@ model WeightRecord {
   liveOrDressed String
   batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  /// Inventory fix 10 / fix 1: an edit needs the version the person opened.
+  updatedAt DateTime @default(now()) @updatedAt
   @@index([batchId, date])
 }
 
@@ -1367,6 +1370,34 @@ model CameraPenLink {
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
   @@index([farmId, cameraName, fromAt])
   @@index([farmId, penId, fromAt])
+}
+
+/// Every version of a daily observation (inventory fix 1): one row each time a daily check, weight or egg collection
+/// is created, added to or edited. Only ever added to. The live tables keep the current figures for the screens; this
+/// keeps what was first recorded and every change, with who, how and why (lib/record-revisions.ts).
+/// action: BASELINE (as it stood before history began), CREATE, ADD or EDIT.
+model RecordRevision {
+  id String @id @default(cuid())
+  farmId String
+  entity String
+  entityId String
+  batchId String?
+  revision Int
+  action String
+  /// The record after this save, as JSON (Decimal values as strings, dates as ISO text).
+  snapshot Json
+  /// Fields that changed: { field: [before, after] }.
+  changes Json?
+  /// What was typed, when it differs from what was kept (for example a reading kept out on an Add).
+  entered Json?
+  userId String?
+  channel String @default("WEB")
+  reason String?
+  submissionId String?
+  createdAt DateTime @default(now())
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  @@unique([farmId, entity, entityId, revision])
+  @@index([farmId, batchId, createdAt])
 }
 
 /// A farm record cancelled because it was entered by mistake. The record is moved here whole (snapshot), with who
