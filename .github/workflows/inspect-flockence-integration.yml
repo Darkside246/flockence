@@ -21,6 +21,8 @@ jobs:
       - name: List merge conflicts
         shell: bash
         run: |
+          git config user.name "Flockence integration"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for branch in fix/retry-keys fix/record-source feat/water-points feat/thermometer-csv-import feat/climate-over-time docs/release-2a7e80b; do
             echo "Branch: $branch"
             git merge-base HEAD "origin/$branch"
