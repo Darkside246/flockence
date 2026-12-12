@@ -1,4 +1,5 @@
 import { offlineEventId } from "@/lib/offline-event";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
@@ -78,7 +79,9 @@ export async function POST(request: Request) {
     }
     const disposal = ["BURIED", "BURNED", "COMPOSTED", "RENDERED", "COLLECTED"].includes(String(input.disposal)) ? String(input.disposal) : null;
     const diedReason = typeof input.diedReason === "string" && input.diedReason.trim() ? input.diedReason.trim().slice(0, 120) : null;
-    const submissionId = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? input.submissionId : null;
+    const submissionId = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? input.submissionId : null;
+    // Inventory fix 2: deaths, culls, feed and water saved with the check are keyed, so a resend never counts them twice.
+    if (!submissionId && !syncId) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 });
     // A second save for the same day (inventory fix 1): none = fill and add, refused if a reading differs; ADD = keep the
     // recorded reading where they differ; EDIT = replace it (needs the version the person opened). Blank = unchanged.
     const mode: SaveMode | null = input.mode === "ADD" || input.mode === "EDIT" ? input.mode : null;

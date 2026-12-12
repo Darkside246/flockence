@@ -29,7 +29,7 @@ const today = calendarDateInTimeZone(new Date());
 let cookie = "", flockId = "";
 
 const call = async (handler, path, body) => {
-  const response = await handler(new Request("http://flockence.test" + path, { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(body) }));
+  const response = await handler(new Request("http://flockence.test" + path, { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify({ submissionId: randomUUID(), ...body }) }));
   const data = await response.json();
   assert.ok(response.ok, `${path} ${response.status}: ${JSON.stringify(data)}`);
   return data;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { ensureFarm, currentFarmId } from "@/lib/operations";
 import { prisma } from "@/lib/prisma";
@@ -116,7 +117,8 @@ export async function POST(request: Request) {
     }
 
     // One id per press of Save: a retry after a dropped connection returns the first record, never a second slaughter.
-    const key = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "slaughter:" + input.submissionId : undefined;
+    const key = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "slaughter:" + input.submissionId : undefined;
+    if (!key) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2: a retry key is required
     const event = await prisma.$transaction(async (tx) => {
       await lockFlockOperations(tx, [batch.id]);
       if (key) {

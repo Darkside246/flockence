@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
@@ -42,7 +43,8 @@ export async function POST(request: Request) {
       if (!supplier) return NextResponse.json({ error: "Supplier not found." }, { status: 404 });
     }
     // One id per press of Save: a retry after a dropped connection returns the first purchase, not a second one.
-    const id = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "feed:" + input.submissionId : undefined;
+    const id = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "feed:" + input.submissionId : undefined;
+    if (!id) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2: a retry key is required
     if (id) {
       const again = await prisma.feedPurchase.findUnique({ where: { id } });
       if (again) return NextResponse.json({ ...again, repeated: true });

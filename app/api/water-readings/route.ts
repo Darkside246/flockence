@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId, ensureFarm } from "@/lib/operations";
@@ -44,7 +45,8 @@ export async function POST(request: Request) {
   const penDenied = await penRecordDenied(session.user, { batchId }, true);
   if (penDenied) return penDenied;
   if (batchId && !(await prisma.batch.findFirst({ where: { id: batchId, farmId: currentFarmId() }, select: { id: true } }))) return NextResponse.json({ error: "Flock not found." }, { status: 404 });
-  const id = typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId) ? "water:" + input.submissionId : undefined;
+  const id = typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId) ? "water:" + input.submissionId : undefined;
+  if (!id) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 }); // inventory fix 2: a retry key is required
   if (id) {
     const again = await prisma.waterReading.findUnique({ where: { id } });
     if (again) return NextResponse.json({ reading: again, repeated: true });

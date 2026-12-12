@@ -1,4 +1,5 @@
 import { offlineEventId as scopedOfflineEventId } from "@/lib/offline-event";
+import { MISSING_KEY_MESSAGE, SUBMISSION_KEY } from "@/lib/submission-rules.mjs";
 import { NextResponse } from "next/server";
 import { currentUserOrResponse, currentUserOrRoleResponse } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
@@ -55,9 +56,11 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!offlineEventId && typeof input.submissionId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(input.submissionId)) {
+    if (!offlineEventId && typeof input.submissionId === "string" && SUBMISSION_KEY.test(input.submissionId)) {
       offlineEventId = "loss:" + input.submissionId;
     }
+    // Inventory fix 2: every loss carries a retry key (or its offline id), so a resend never counts the birds twice.
+    if (!offlineEventId) return NextResponse.json({ error: MISSING_KEY_MESSAGE, code: "SUBMISSION_KEY_REQUIRED" }, { status: 400 });
 
     if (!batchId || !date || !isCalendarDateNotFuture(date) || !Number.isSafeInteger(quantity) || quantity < 1) {
       return NextResponse.json(
