@@ -180,13 +180,13 @@ function landing(){home=true;render();window.scrollTo(0,0)}
 function explore(){home=false;render();window.scrollTo(0,0)}
 function paintHome(){
 $('app').innerHTML=`<div class="title"><div><h1>Explore farm data</h1><p class="intro">Browse Flockence records by category or search for a specific field.</p></div><button class="primary" onclick="explore()">${ic('chart')} Open explorer</button></div>
-<div class="lookup"><div class="flex">${ic('find',19)}<input aria-label="Search Flockence categories and fields" type="search" id="query" placeholder="Search records, e.g. water, weight or temperature" oninput="tiles()"></div><button onclick="dictionary()">${ic('book')} Agriculture catalogue · ${available().length}</button></div>
+<div class="lookup"><div class="flex">${ic('find',19)}<input aria-label="Search Flockence categories and fields" type="search" id="query" placeholder="Search records, e.g. water or weight" oninput="tiles()"></div><button onclick="dictionary()">${ic('book')} Agriculture catalogue · ${available().length}</button></div>
 <div class="between lens"><span class="sectionname">FLOCKENCE RECORDS</span><span id="found" aria-live="polite"></span></div><div class="library" id="groups"></div><footer>This index describes record types and selected fields only. No farm records are loaded. The wider agriculture catalogue includes proposed sectors and simulated measures.</footer>`;tiles()}
 function matches(n,q){return [human(n),n,...(recordFields[n]||[]).map(human)].join(' ').toLowerCase().includes(q)}
 function tiles(){
 const q=$('query').value.trim().toLowerCase()
 let ids=allowedCats().filter(i=>{let c=categories[i];return (c[0]+' '+c[2]).toLowerCase().includes(q)||c[3].split(' ').some(n=>matches(n,q))})
-$('found').textContent=ids.length+' categories · '+ids.reduce((a,i)=>a+categories[i][3].split(' ').length,0)+' record types'
+$('found').textContent=ids.length+(ids.length===1?' category · ':' categories · ')+ids.reduce((a,i)=>a+categories[i][3].split(' ').length,0)+' record types'
 $('groups').innerHTML=ids.map(i=>{let [name,k,desc,models]=categories[i],list=models.split(' '),color=colors[(i%4+Math.floor(i/4))%5]
 return `<button class="card category" onclick="openCategory(${i})"><span class="between"><span class="symbol" style="background:${color}1d;color:${color}">${ic(k,21)}</span>${ic('arrow',17)}</span><b>${name}</b><span class="muted">${desc}</span><span class="between"><span>${list.length} types</span><span>${list.reduce((n,j)=>n+(recordFields[j]||[]).length,0)} fields</span></span></button>`}).join('')||'<p>No matching category. Try a shorter search or open the agriculture catalogue.</p>'}
 function openCategory(i){
@@ -202,7 +202,7 @@ function render(){
 const menu=(i,t,a,on=false)=>`<button class="${on?'on':''}" onclick="$('rail').classList.remove('open');${a}">${ic(i)}${t}</button>`
 $('rail').innerHTML=`<div class="brand flex"><div class="logo">${ic('bird',25)}</div><div>Flockence<small>AGRIDATA STUDIO</small></div><button class="mobile" aria-label="Close menu" onclick="$('rail').classList.remove('open')">×</button></div><div class="cap">Workspace</div>
 ${menu('grid','All categories','landing()',home)+menu('chart','Data Explorer','explore()',!home)+menu('book','Data catalogue','dictionary()')+(!home?menu('grid','Measures','chooser()'):'')+menu('time','Saved views','restore()')+(!home?menu('down','Save this view','save()'):'')}
-${home?`<div class="cap">Browse topics</div>${allowedCats().slice(0,6).map(i=>menu(categories[i][1],categories[i][0],"openCategory("+i+")")).join("")}`:`<div class="cap">Quick filters</div>${menu('pin','Only Christ Church','fast(0)')+menu('pin','Exclude Christ Church','fast(1)')+menu('chart',bands(Q.sector)[0]+' '+sizeOf(Q.sector),'fast(2)')+menu('x','Clear filters','fast(3)')}
+${home?`<div class="cap">Browse topics</div>${allowedCats().map(i=>menu(categories[i][1],categories[i][0],"openCategory("+i+")")).join("")}`:`<div class="cap">Quick filters</div>${menu('pin','Only Christ Church','fast(0)')+menu('pin','Exclude Christ Church','fast(1)')+menu('chart',bands(Q.sector)[0]+' '+sizeOf(Q.sector),'fast(2)')+menu('x','Clear filters','fast(3)')}
 <div class="cap">Reports</div>${menu('grid','View table','document.getElementById(&quot;records&quot;).scrollIntoView()')+menu('down','Download CSV','download()')}
 `}
 <div class="profile flex"><span>${ic(firm?'firm':'gov')}</span><div>${firm?'Feed supplier':'Government'}<br><small>Partner analyst · Demo</small></div></div>`
