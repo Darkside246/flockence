@@ -16,8 +16,22 @@
 .setup-stages li[aria-current] .setup-stage-number { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-on-accent, #fff); }
 .setup-stages li + li::before { content: ""; width: 16px; height: 1px; background: var(--ds-border-strong); margin-right: 2px; }
 
-/* Production type: two radio cards per row. */
+/* Progress (owner, 16 Dec 2026): "Step 3 of 8 · Location", a bar, then the named steps. Finished steps are links back. */
+.setup-progress { display: grid; gap: var(--space-2); }
+.setup-panel .setup-progress-count { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: 0; color: var(--ds-text); font-size: var(--text-sm); }
+.setup-progress-count span { color: var(--ds-accent); font-weight: var(--weight-semibold); }
+.setup-progress-bar { width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; appearance: none; background: var(--ds-surface-2); }
+.setup-progress-bar::-webkit-progress-bar { background: var(--ds-surface-2); border-radius: 999px; }
+.setup-progress-bar::-webkit-progress-value { background: var(--ds-accent); border-radius: 999px; transition: width .25s ease; }
+.setup-progress-bar::-moz-progress-bar { background: var(--ds-accent); border-radius: 999px; }
+.setup-stage-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tap-to-choose cards: grids of 2, 3 or 4 that fill evenly (every list's count divides its columns). */
 .setup-panel .setup-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.setup-panel .setup-choices[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.setup-panel .setup-choices[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.setup-choices legend { grid-column: 1 / -1; }
+.setup-panel .setup-counts .ds-form-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
 .setup-choices legend { margin-bottom: var(--space-2); }
 .setup-panel .setup-choice { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-card-radius); background: var(--ds-surface-2); color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .setup-panel .setup-choice:has(input:checked) { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
@@ -34,8 +48,14 @@
 .setup-panel :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 3px; }
 .setup-summary { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 
+@media (max-width: 860px) {
+  .setup-panel .setup-choices[data-columns="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) {
-  .setup-panel .setup-choices { grid-template-columns: 1fr; }
+  .setup-panel .setup-choices[data-columns="3"] { grid-template-columns: 1fr; }
+  .setup-panel .setup-choices[data-columns="4"], .setup-panel .setup-choices[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* On a phone the bar and "Step 3 of 8" carry the place; the named list would wrap into many lines. */
+  .setup-stages { display: none; }
   .setup-stages li + li::before { display: none; }
   .setup-foot { justify-content: stretch; }
   .setup-foot .button { flex: 1 1 auto; }

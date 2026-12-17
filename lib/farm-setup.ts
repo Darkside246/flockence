@@ -12,6 +12,24 @@ export const operationLabels = {
   OTHER: "Other poultry",
 } as const;
 
+// Onboarding (owner, 16 Dec 2026; docs/data-foundation/FARM_DATA_CATALOGUE.md, steps 1 and 2). Codes, never free text,
+// so answers can be added up. Every list has a count that fills its grid evenly.
+export const roleLabels = { OWNER: "Owner", MANAGER: "Manager", FAMILY: "Family member", EMPLOYEE: "Employee" } as const;
+export const purposeLabels = { BUSINESS: "A business", FAMILY: "Food for my family", BOTH: "Both", HOBBY: "A hobby" } as const;
+export const speciesLabels = {
+  CHICKEN_MEAT: "Chickens for meat", CHICKEN_EGGS: "Chickens for eggs", DUCKS: "Ducks", TURKEYS: "Turkeys",
+  SHEEP_BLACKBELLY: "Blackbelly sheep", SHEEP_OTHER: "Other sheep", GOATS: "Goats", CATTLE_BEEF: "Beef cattle",
+  CATTLE_DAIRY: "Dairy cattle", PIGS: "Pigs", RABBITS: "Rabbits", BEES: "Bees",
+} as const;
+export const waterLabels = { MAINS: "Mains water", WELL: "Well", RAINWATER: "Rainwater tank", STANDPIPE: "Standpipe", TRUCKED: "Trucked in", OTHER: "Other" } as const;
+export const treatmentLabels = { NONE: "No treatment", CHLORINE: "Chlorine", FILTER: "Filter", OTHER: "Other", UNKNOWN: "Not sure" } as const;
+export const powerLabels = { MAINS: "Mains electricity", SOLAR: "Solar", GENERATOR: "Generator", NONE: "No power" } as const;
+export const vetLabels = { REGULAR: "Yes, a regular vet", WHEN_NEEDED: "Only when needed", NONE: "No vet" } as const;
+export const buyerLabels = { PROCESSOR: "Processor", BUTCHER: "Butcher", MARKET: "Market or roadside", SHOPS: "Shops and restaurants", NEIGHBOURS: "Neighbours and friends", HOUSEHOLD: "Our own household" } as const;
+const codes = <T extends Record<string, string>>(labels: T) => Object.keys(labels) as [keyof T & string, ...(keyof T & string)[]];
+const animalSchema = z.object({ species: z.enum(codes(speciesLabels)), count: z.number().int().min(0).max(1000000).nullable() }).strict();
+export type SetupAnimal = z.infer<typeof animalSchema>;
+
 export const housingLabels = { OPEN_SIDED_HOT: "Open-sided, hot climate", OPEN_SIDED_GOOD: "Open-sided, ventilated", CONTROLLED: "Controlled environment" } as const;
 const setupPenSchema = z.object({
   id: z.uuid(), name: z.string().trim().min(1).max(80),
@@ -60,7 +78,20 @@ export const farmSetupSchema = z.object({
   unit: z.enum(["ft", "m"]),
   pens: z.array(setupPenSchema).max(30).default([]),
   flocks: z.array(setupFlockSchema).max(30).default([]),
+  role: z.enum(["", ...codes(roleLabels)]).default(""),
+  purpose: z.enum(["", ...codes(purposeLabels)]).default(""),
+  animals: z.array(animalSchema).max(12).default([]),
+  water: z.object({
+    sources: z.array(z.enum(codes(waterLabels))).max(6),
+    tankLitres: z.number().int().min(0).max(10000000).nullable(),
+    treatment: z.enum(["", ...codes(treatmentLabels)]),
+  }).strict().default({ sources: [], tankLitres: null, treatment: "" }),
+  power: z.object({ sources: z.array(z.enum(codes(powerLabels))).max(4), backup: z.enum(["", "YES", "NO"]) }).strict().default({ sources: [], backup: "" }),
+  services: z.object({ vet: z.enum(["", ...codes(vetLabels)]), buyers: z.array(z.enum(codes(buyerLabels))).max(6) }).strict().default({ vet: "", buyers: [] }),
 }).strict().superRefine((profile, ctx) => {
+  if (new Set(profile.animals.map((a) => a.species)).size !== profile.animals.length) {
+    ctx.addIssue({ code: "custom", path: ["animals"], message: "Each kind of animal is listed once." });
+  }
   if (profile.country.toLowerCase() === "barbados" && profile.parish
     && !barbadosParishes.some((parish) => parish === profile.parish)) {
     ctx.addIssue({ code: "custom", path: ["parish"], message: "Select a Barbados parish." });

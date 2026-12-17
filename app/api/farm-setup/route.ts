@@ -36,7 +36,10 @@ export async function GET(request: Request) {
     const draft = parseProfile(settings.find((row) => row.key === DRAFT)?.value);
     return NextResponse.json({
       profile: { name: farm.name, operation: profile?.operation ?? "", country: profile?.country ?? "Barbados",
-        parish: profile?.parish ?? "", community: profile?.community ?? "", unit: profile?.unit ?? "ft", pens: [], flocks: [] },
+        parish: profile?.parish ?? "", community: profile?.community ?? "", unit: profile?.unit ?? "ft", pens: [], flocks: [],
+        role: profile?.role ?? "", purpose: profile?.purpose ?? "", animals: profile?.animals ?? [],
+        water: profile?.water ?? { sources: [], tankLitres: null, treatment: "" }, power: profile?.power ?? { sources: [], backup: "" },
+        services: profile?.services ?? { vet: "", buyers: [] } },
       existingPens: setupPenChoices(penSettings, penPrefix),
       draft,
     }, { headers });
@@ -55,7 +58,7 @@ export async function PUT(request: Request) {
 
   const profile = parsed.data;
   if (mode === "finish" && (profile.name.length < 2 || !profile.operation)) {
-    return NextResponse.json({ error: "Enter a farm name and choose a production type." }, { status: 400, headers });
+    return NextResponse.json({ error: "Enter a farm name and choose the animals you keep." }, { status: 400, headers });
   }
 
   const farmId = access.user.farmId;

@@ -58,8 +58,8 @@ test("the dashboard and Performance show only the farm's kinds", () => {
   assert.match(read("app/performance/page.tsx"), /\{!only && <div className="segmented"/);
 });
 
-test("a new farm owner goes straight to Farm setup, where the first question is what the farm raises", () => {
+test("a new farm owner goes straight to Farm setup, which asks early which animals the farm keeps", () => {
   assert.match(read("components/auth-form.tsx"), /window\.location\.href=data\.user\?\.role==="OWNER"\?"\/farm-setup":"\/"/);
   assert.match(read("components/free-signup-form.tsx"), /router\.replace\("\/farm-setup"\)/);
-  assert.match(read("app/farm-setup/page.tsx"), /What type of poultry do you manage\?/);
+  assert.match(read("app/farm-setup/page.tsx"), /Tap every kind you keep/);
 });
