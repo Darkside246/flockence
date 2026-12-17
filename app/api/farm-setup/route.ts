@@ -1,4 +1,5 @@
 import { SETTINGS_ROLES } from "@/lib/farm-roles";
+import { preferencesFromSetup } from "@/lib/onboarding-autofill.mjs";
 import { NextResponse } from "next/server";
 import { currentUserOrRoleResponse } from "@/lib/current-user";
 import { runAsFarm } from "@/lib/farm-scope";
@@ -89,6 +90,11 @@ export async function PUT(request: Request) {
         }
         await createSetupFlocks(tx, farmId, access.user.id, flocks);
         await tx.farm.update({ where: { id: farmId }, data: { name: profile.name } });
+        // Fill the farm's empty settings from the answers (weather pin from the parish, usual breed); never overwrite.
+        const prefRows = await tx.setting.findMany({ where: { farmId, key: { in: ["weather_latitude", "weather_longitude", "weather_location_name", "default_breed"] } }, select: { key: true, value: true } });
+        for (const { key: prefKey, value: prefValue } of preferencesFromSetup(profile, Object.fromEntries(prefRows.map((row) => [row.key, row.value])))) {
+          await tx.setting.upsert({ where: { farmId_key: { farmId, key: prefKey } }, create: { farmId, key: prefKey, value: prefValue }, update: { value: prefValue } });
+        }
         await tx.setting.deleteMany({ where: { key: DRAFT } });
       }
     }));
