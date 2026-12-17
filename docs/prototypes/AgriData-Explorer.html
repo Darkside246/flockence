@@ -10,6 +10,9 @@ main{margin-left:228px}header{height:68px;padding:0 2.4%;border-bottom:1px solid
 
 aside{width:275px;padding:0 16px}main{margin-left:275px}aside label,.choice{display:flex;align-items:center;gap:9px;padding:6px 0;cursor:pointer;font-size:13px}input[type=checkbox]{width:16px;height:16px;accent-color:#397dfa;margin:0;flex-shrink:0}input[type=search],aside select{width:100%;margin:6px 0}summary{cursor:pointer;font-weight:600;padding:13px 0;display:flex;justify-content:space-between}summary:after{content:'＋'}details[open] summary:after{content:'−'}details{border-top:1px solid var(--line)}.action{position:sticky;bottom:0;background:var(--nav);padding:12px 0;box-shadow:0 -8px 12px var(--nav)}.action button{width:100%}.chips{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}.tag{border:1px solid var(--line);padding:5px 10px;border-radius:20px;color:var(--c);font-size:12px;background:var(--hi)}.kpis{grid-template-columns:repeat(auto-fit,minmax(156px,1fr))}.kpi{min-height:104px}.kpi strong{font-size:25px}.kpi.on{border-color:var(--c);background:var(--panel);color:var(--t)}.wrap{padding-top:20px}.card h2{margin-bottom:5px}.sheet{min-width:0;margin-bottom:16px}.grid{grid-template-columns:1.4fr 1fr}.panelList{max-height:45vh;overflow:auto}.panelList label{border-bottom:1px solid var(--line);padding:10px 4px}.panelList b{font-weight:500}.plot{height:200px}#alert{color:var(--gold);font-size:12px}td,th{padding:10px}.row button{font-size:12px}.selected{color:var(--mint)}.primary:disabled{opacity:.5;cursor:default}.tabs{flex-wrap:wrap}.map{height:220px}.filters{margin:10px 0}.filters button{font-size:12px}.filters select{max-width:100%}#side .brand{flex-shrink:0}.brand button{width:auto}#side .mini{width:auto;padding:4px;color:var(--c)}.small{font-size:12px}.bar{padding:12px 0}.scroll th{color:var(--m)}@media(max-width:1170px){.grid{grid-template-columns:1fr}.map{height:238px}.crumb{display:none}}@media(max-width:1050px){main{margin:0}aside.open{width:min(330px,94vw)}}@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.kpi strong{font-size:20px}.plot text{font-size:17px}.plot text[y="212"]{font-size:15px}.plot{height:170px}.filters button{padding:6px}.kpi:last-child{grid-column:auto}.title button{font-size:13px}.small{font-size:11px}}@media print{main{margin:0}}
 #side{margin:0 0 0 auto;width:min(410px,100vw);height:100dvh;max-height:100dvh;max-width:100vw;border-radius:16px 0 0 16px;background:var(--nav);padding:0 23px 0;overflow:auto}#side label{display:flex;gap:10px;align-items:center;cursor:pointer;padding:6px;font-size:14px}#side label:hover{background:var(--hi)}#side .action{padding:16px 0}#side .action .flex button:first-child{width:40%}#side .mini{margin:0}#side .between:first-child{position:sticky;top:0;background:var(--nav);padding:20px 0 12px;z-index:1}#side details{padding-bottom:9px}#side details:nth-of-type(1) .choices{display:grid;grid-template-columns:1fr 1fr}#side details:nth-of-type(1) label{font-size:13px}#rail{width:226px}main{margin-left:226px}.filterToggle{background:var(--hi);color:var(--c);border-color:var(--c)}.chips{margin:10px 0}.tag{border-radius:7px}#rail .brand button{width:auto}.filters button{padding:9px 12px;font-size:13px}.legend button{font-size:12px;padding:4px 8px}#rail .profile{font-size:13px}#rail .profile span{padding:8px}.filters .flex{gap:10px}#sums{overflow-wrap:anywhere}@media(max-width:1050px){main{margin:0}#rail.open{width:250px}}@media(max-width:420px){#side{padding:0 13px}.filters button{padding:8px 10px}.filters .flex{gap:6px}}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;align-items:end}.qa label{display:grid;gap:6px;color:var(--m);font-weight:600;font-size:13px}.qa select,.qa button{width:100%;min-width:0;height:43px;margin:0;background:var(--nav);color:var(--t);font-weight:500}.qa button{color:var(--c);background:var(--hi)}.qscope{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--m);font-size:13px}.qscope button{flex-shrink:0}.qcaption{margin:22px 0 12px;flex-wrap:wrap}.qcaption span{color:var(--gold);font-size:12px}.results{align-items:stretch;margin-bottom:16px}.results strong{display:block;font-size:clamp(17px,1.65vw,27px);margin-top:7px;overflow-wrap:anywhere}.results .card{min-height:0;display:flex;flex-direction:column;justify-content:space-between}.quick{margin-top:18px}#records{margin-top:16px}
+@media(max-width:940px){.qa{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qa select{padding:5px;font-size:12px}}
+@media(max-width:359px){.qa{grid-template-columns:1fr}}
 </style><style>
 body{font-family:"Segoe UI",system-ui,sans-serif;--gap:16px}
 #rail{padding:0 14px}#rail button{min-height:42px}#rail .brand{height:68px;border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -198,18 +201,66 @@ function related(i){let s=categories[i][4],m=categories[i][5];$('dlg').close();h
 const x=fields().find(a=>a.name===m)
 if(x){Q.keys=[x.id,...Q.keys.filter(id=>id!==x.id)].slice(0,4);sync()}
 window.scrollTo(0,0)}
+let indexOpen=false
+const families={
+'Animals':['Chickens','Ducks','Turkeys','Geese','Quail','Sheep','Goats','Cattle','Pigs','Rabbits','Horses','Bees'],
+'Crops':['Vegetables','Fruit','Roots and tubers','Sugar cane','Grains','Forage'],
+'Fish & aquatic systems':['Aquaponics','Aquaculture','Fisheries'],
+'Land & environment':['Land and water','Climate and energy'],
+'Business & services':['Business and labour','Processing and trade','Farm services']}
+const choices=f=>families[f].filter(s=>groups().includes(s))
+function assess(){indexOpen=false;landing()}
+function recordsIndex(){indexOpen=true;landing()}
+function changeSubject(s){
+ const prev=selected()[metric],old=Q
+ Q=defaults(s);Q.p=old.p
+ if(sizeOf(s)===sizeOf(old.sector))Q.b=old.b
+ const ms=fields(),first=ms.find(x=>x.name===prev.name)||ms[0]
+ Q.keys=[first,...ms.filter(x=>x!==first)].slice(0,4).map(x=>x.id)
+ metric=0;sync()
+}
+function pick(k,v){if(v==='custom')return;
+ if(k==='family')changeSubject(choices(v)[0])
+ if(k==='subject')changeSubject(v)
+ if(k==='measure'){Q.keys=[v,...Q.keys.filter(x=>x!==v)].slice(0,4);metric=0;sync()}
+ if(k==='period'){len=+v;sync()}
+ if(k==='p'||k==='b'){Q[k]=v==='all'?seq(k==='p'?11:4):[+v];sync()}
+ $(k).focus({preventScroll:true})
+}
+function quick(){
+ const m=selected()[metric],family=Object.keys(families).find(f=>choices(f).includes(Q.sector))
+ const select=(id,name,opts,current)=>`<label>${name}<select id="${id}" onchange="pick('${id}',this.value)">${opts.map(([v,n])=>`<option value="${v}" ${v===current?'selected':''}>${n}</option>`).join('')}</select></label>`
+ const scope=(id,name,names,all)=>select(id,name,[['all',all],...names.map((n,i)=>[i,n]),...(Q[id].length>1&&Q[id].length<names.length?[['custom',Q[id].length+' selected']]:[])],Q[id].length===names.length?'all':Q[id].length===1?Q[id][0]:'custom')
+ const now=value(m),before=value(m,Q.p,span().map(i=>i-12)),delta=before&&now!=null?(now-before)*100/before:null
+ const loc=label(Q.p,parishes,'All parishes'),size=sizeOf(Q.sector)
+ $('app').innerHTML=`<div class="title"><div><h1>Quick assessment</h1><p class="intro">Choose a location, a subject and a measure to see the results below.</p></div><button class="primary" onclick="explore()">Full report ${ic('arrow')}</button></div>
+ <section class="card quick"><div class="qa">
+ <label>Country<select disabled><option>Barbados</option></select></label>
+ ${scope('p','Parish',parishes,'All parishes')}
+ ${select('family','Category',Object.keys(families).filter(f=>choices(f).length).map(f=>[f,f]),family)}
+ ${select('subject',family==='Animals'?'Animal':family==='Crops'?'Crop':'Subject',choices(family).map(s=>[s,s]),Q.sector)}
+ ${scope('b','Size · '+size,bands(Q.sector),'All sizes')}
+ ${select('measure','Measure',fields().map(x=>[x.id,x.name]),m.id)}
+ ${select('period','Period',[12,6,3].map(n=>[n,months[12-n]+' – Aug 2026']),len)}
+ <button class="filterToggle" onclick="openFilters()" aria-haspopup="dialog">☷ More filters</button></div>
+ <div class="between qscope"><span>${loc} · ${Q.sector} · ${label(Q.b,bands(Q.sector),'All sizes')} ${Q.b.length===4?'':size} · ${prod()}</span><button class="mini" onclick="fast(3)">Clear filters</button></div></section>
+ <div class="between qcaption"><b>${m.name} · ${Q.sector}</b><span>Simulated data · Barbados only</span></div>
+ <div class="qa results" aria-live="polite">${[[m.name,fmt(now)+' '+m.unit],['Same period last year',fmt(before)+' '+m.unit],['Year-on-year change',delta===null?'—':(delta>0?'+':'')+fmt(delta)+'%'],['Parishes selected',Q.p.length+' of 11']].map(([a,b])=>`<div class="card"><small>${a}</small><strong>${b}</strong></div>`).join('')}</div>
+ <div class="grid">${trend()+geography(m)}</div>
+ <div id="records" class="card"><div class="between"><h2>By ${mode==='parish'?'parish':'month'}</h2><button onclick="download()">${ic('down')} CSV</button></div>${rows()}</div><footer>Illustrative figures for participating sites only. The country selector currently supports Barbados. Use More filters for multiple parishes or size bands.</footer>`
+}
 function render(){
 const menu=(i,t,a,on=false)=>`<button class="${on?'on':''}" onclick="$('rail').classList.remove('open');${a}">${ic(i)}${t}</button>`
 $('rail').innerHTML=`<div class="brand flex"><div class="logo">${ic('bird',25)}</div><div>Flockence<small>AGRIDATA STUDIO</small></div><button class="mobile" aria-label="Close menu" onclick="$('rail').classList.remove('open')">×</button></div><div class="cap">Workspace</div>
-${menu('grid','All categories','landing()',home)+menu('chart','Data Explorer','explore()',!home)+menu('book','Data catalogue','dictionary()')+(!home?menu('grid','Measures','chooser()'):'')+menu('time','Saved views','restore()')+(!home?menu('down','Save this view','save()'):'')}
-${home?`<div class="cap">Browse topics</div>${allowedCats().map(i=>menu(categories[i][1],categories[i][0],"openCategory("+i+")")).join("")}`:`<div class="cap">Quick filters</div>${menu('pin','Only Christ Church','fast(0)')+menu('pin','Exclude Christ Church','fast(1)')+menu('chart',bands(Q.sector)[0]+' '+sizeOf(Q.sector),'fast(2)')+menu('x','Clear filters','fast(3)')}
+${menu('grid','Quick assessment','assess()',home&&!indexOpen)+menu('book','Record types','recordsIndex()',home&&indexOpen)+menu('chart','Data Explorer','explore()',!home)+menu('book','Data catalogue','dictionary()')+(!home?menu('grid','Measures','chooser()'):'')+menu('time','Saved views','restore()')+(!home?menu('down','Save this view','save()'):'')}
+${home&&indexOpen?`<div class="cap">Browse topics</div>${allowedCats().map(i=>menu(categories[i][1],categories[i][0],"openCategory("+i+")")).join("")}`:`<div class="cap">Quick filters</div>${menu('pin','Only Christ Church','fast(0)')+menu('pin','Exclude Christ Church','fast(1)')+menu('chart',bands(Q.sector)[0]+' '+sizeOf(Q.sector),'fast(2)')+menu('x','Clear filters','fast(3)')}
 <div class="cap">Reports</div>${menu('grid','View table','document.getElementById(&quot;records&quot;).scrollIntoView()')+menu('down','Download CSV','download()')}
 `}
 <div class="profile flex"><span>${ic(firm?'firm':'gov')}</span><div>${firm?'Feed supplier':'Government'}<br><small>Partner analyst · Demo</small></div></div>`
 
 cache.clear();$('tip').hidden=true;let m=selected()[metric],size=sizeOf(Q.sector)
-$('top').innerHTML=`<button class="mobile" onclick="$('rail').classList.add('open')">☰ Menu</button><div class="crumb">AgriData Studio　 /　 <b>${home?"Categories":"Data Explorer"}</b></div><div class="tabs"><button class="${!firm?'on':''}" onclick="chooseFirm(false)">${ic('gov')}Government</button><button class="${firm?'on':''}" onclick="chooseFirm(true)">${ic('firm')}Private company</button></div><button onclick="document.body.classList.toggle('light')" aria-label="Change theme">${ic('sun')}</button>`
-if(home){paintHome();return}
+$('top').innerHTML=`<button class="mobile" onclick="$('rail').classList.add('open')">☰ Menu</button><div class="crumb">AgriData Studio　 /　 <b>${home?(indexOpen?"Record types":"Quick assessment"):"Data Explorer"}</b></div><div class="tabs"><button class="${!firm?'on':''}" onclick="chooseFirm(false)">${ic('gov')}Government</button><button class="${firm?'on':''}" onclick="chooseFirm(true)">${ic('firm')}Private company</button></div><button onclick="document.body.classList.toggle('light')" aria-label="Change theme">${ic('sun')}</button>`
+if(home){if(indexOpen)paintHome();else quick();return}
 $('app').innerHTML=`<div class="title"><div><h1>Agriculture explorer</h1><p>Barbados　·　<span class="pill">SIMULATED PARTICIPANTS</span></p></div><div class="flex"><button onclick="dictionary()">${ic('book')} Catalogue · ${available().length}</button><button class="primary" onclick="download()">${ic('down')} CSV</button></div></div>
 <div class="filters"><div class="flex" style="flex-wrap:wrap"><select aria-label="Sector" onchange="reset(this.value)">${groups().map(s=>'<option '+(Q.sector===s?'selected':'')+'>'+s+'</option>').join('')}</select><select aria-label="Period" onchange="len=+this.value;render()">${[12,6,3].map(n=>'<option value="'+n+'" '+(len===n?'selected':'')+'>'+n+' months</option>').join('')}</select><button class="filterToggle" aria-haspopup="dialog" onclick="openFilters()">☷ Filters · ${Number(Q.p.length<11)+Number(Q.b.length<4)+Number(Q.sector==='Chickens'&&Q.t.length<2)}</button><button onclick="chooser()">${ic('grid')} Measures · ${Q.keys.length}</button><button onclick="fast(3)">Clear filters</button></div></div>
 <div class="between bar" id="sums"><div><b>${label(Q.p,parishes,'All 11 parishes')}　·　${label(Q.b,bands(Q.sector),'All sizes')} ${Q.b.length===4?'':size}　·　${prod()}</b><br><small>${months[12-len]} – Aug 2026 · Size at start of period · ${compare?"Changes vs previous year":"Comparison off"}</small></div><small>${fmt(count())} simulated holdings</small></div>
