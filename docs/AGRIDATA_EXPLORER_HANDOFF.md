@@ -30,3 +30,23 @@ In the prototype choose Chickens, Only Christ Church, 1–100 birds, then Measur
 - [SDMX code lists](https://sdmx.org/sdmx_cdcl/) for interoperable codes
 - [Power BI slicers](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-slicers) for visible multi-select patterns
 - [Barbados GIS poultry imports](https://gisbarbados.gov.bb/blog/local-poultry-production-remains-strong-as-imports-decline/) for national context only
+
+## Category navigation and alignment
+The latest docs/prototypes/AgriData-Explorer.html starts with 12 topic cards. A user can search for "spillage", open Feed & water and review the field examples before opening a related demo. The 61 operational record types and 258 selected field names are a design inventory from the baseline Prisma schema. Fourteen internal models are excluded. No database values are embedded. The role switch is illustrative. The separate agriculture catalogue is for proposed cross-sector coverage. Never use demo figures as national statistics.
+
+- **Farms & facilities** — Farm Equipment ProductionPlan Setting
+- **Flocks & growth** — Batch BirdCount WeightRecord BirdMovement FlockLineage FarmTransfer FlockDayFact
+- **Feed & water** — FeedPurchase FeedUsage FeedProduct FeedProductSupplier FeedMeasure FeedStockCount WaterReading
+- **Eggs & packing** — LayerStageEvent EggCollection EggCollectionGrade EggPackRun EggPackInput
+- **Health & welfare** — HealthCase HealthCaseEvent HealthObservation Treatment DiagnosticTest MortalityEvent BiosecurityLog
+- **Climate & sensors** — WeatherSnapshot ThermometerReading StorageTemperatureLog
+- **Cameras & vision** — CameraPenLink VisionMedia VisionFinding
+- **Daily operations** — DailyFlockCheck FarmTask BeddingPurchase BeddingUsage ManureRecord
+- **Processing & logistics** — SlaughterEvent ProcessingOutput TransportEvent TransportationExpense
+- **Inventory & storage** — InventoryItem Product StorageLocation InventoryMovement
+- **Sales & expenses** — Sale SaleItem HouseholdConsumption Expense RecurringExpense Supplier Customer
+- **Programmes & reports** — OfficialImport OfficialObservation SharingProgramme SharingConsent StudioDashboard
+
+Studio's real Data Catalogue and Explorer share app/studio/topics.ts. The catalogue builds its options from existing metadata. A source can contribute to several topics, so a measure search also finds its source. Metadata-only topics can have zero approved measures. Unmapped entries remain discoverable in Other records. The grid aligns labels and values across each row using subgrid where supported. Filters stay behind a button in Explorer.
+
+To expand coverage, reconcile new schema entries against this inventory, confirm consent, grain, units, quality checks and safe publication rules, then add approved measures and a topic mapping. Never enumerate Prisma tables into a partner response. Check newly added topics with both role scopes, long labels, an empty result, keyboard navigation and small screens. Verify dataset links and Explore links survive filtering.

@@ -9,7 +9,7 @@ import { ChartWidget } from "@/components/studio/widget";
 import { DemoBanner } from "@/components/studio/page-parts";
 import { chartsFor, checkQuery, type ChartType, type Dashboard, type Query } from "@/lib/studio-rules.mjs";
 
-const GROUP_OF: Record<string, string> = { FLOCK_POPULATION: "Flock population", MORTALITY: "Losses and health", FEED: "Feed and inputs", SLAUGHTER: "Slaughter and processing" };
+import { topicFor } from "../topics";
 const PRESET_LABEL: Record<string, string> = { published_12m: "Last 12 publishable months", published_24m: "Last 24 publishable months", previous_year: "Previous calendar year", ytd: "Year to date", last_12m: "Last 12 months", last_90d: "Last 90 days" };
 const CHART_LABEL: Record<string, string> = { line: "Line", area: "Area", bar: "Bars", barh: "Bars", stacked: "Stacked", donut: "Donut", heatmap: "Heatmap", map: "Map", table: "Table", kpi: "Figure" };
 
@@ -50,8 +50,8 @@ function Explorer() {
 
   const groups = useMemo(() => {
     const t = search.trim().toLowerCase();
-    const list = meta.measures.filter((x) => !t || (x.name + " " + x.definition).toLowerCase().includes(t));
-    return Object.entries(GROUP_OF).map(([key, label]) => ({ label, items: list.filter((x) => x.consent === key) })).filter((g) => g.items.length);
+    const list = meta.measures.filter((x) => !t || [topicFor(x.consent), x.name, x.definition, x.unit, x.source, x.id].join(" ").toLowerCase().includes(t));
+    return Array.from(new Set(list.map(x => topicFor(x.consent))), label => ({ label, items: list.filter(x => topicFor(x.consent) === label) }));
   }, [meta.measures, search]);
 
   async function ask() {
