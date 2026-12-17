@@ -530,3 +530,23 @@ html .studio.studio .st-context select { background-color: transparent !importan
 html .studio.studio .st-context select:focus { box-shadow: none; }
 .st-kpi-row { flex-wrap: nowrap; }
 .st-kpi-row svg { flex: none; width: 96px !important; }
+
+/* Filter drafts stay off the dashboard until explicitly applied. */
+.studio .st-filter-drawer {
+  margin: 0 0 0 auto;
+  padding: 20px;
+  width: min(480px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  color: var(--st-text);
+  background: var(--st-surface);
+  border: 1px solid var(--st-border);
+  border-radius: 14px 0 0 14px;
+}
+.studio .st-filter-drawer::backdrop { background: rgb(0 0 0 / 55%); }
+.studio .st-filter-drawer .st-page-actions { justify-content: space-between; }
+.studio .st-filter-drawer .st-checks > div { display: flex; align-items: center; justify-content: space-between; }
+.studio .st-filter-footer { position: sticky; bottom: 0; padding-block: 12px; background: var(--st-surface); }

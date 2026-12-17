@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/studio/icons";
 import { useStudio } from "@/components/studio/studio-shell";
 import { ChartWidget } from "@/components/studio/widget";
@@ -72,6 +72,7 @@ function Explorer() {
   }
   // Missing key = unrestricted. An empty draft must never be sent to checkQuery
   // because the server treats [] as absence of a restriction.
+  const drawer = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState<Query["filters"] | null>(null);
   const [match, setMatch] = useState("");
   const selection = pending ?? filters ?? {};
@@ -136,8 +137,13 @@ function Explorer() {
               <label className="st-field"><span>From</span><input className="st-input" type="date" value={custom.from} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} /></label>
               <label className="st-field"><span>To</span><input className="st-input" type="date" value={custom.to} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} /></label>
             </div>}
-            <details>
-              <summary style={{cursor:"pointer"}}><Icon name="filter" /> Filters {applied.length ? "(" + applied.length + ")" : ""}{pending && " · Unapplied"}</summary>
+            <button className="st-btn" type="button" aria-haspopup="dialog" onClick={() => {
+              setPending(null); setMatch(""); drawer.current?.showModal();
+            }}><Icon name="filter" /> Filters {applied.length ? "(" + applied.length + ")" : ""}</button>
+            <dialog ref={drawer} className="st-filter-drawer" aria-label="Filter records" onClose={() => { setPending(null); setMatch(""); }}>
+              <div className="st-page-actions"><h2>Filter records</h2>
+                <button type="button" className="st-btn st-btn-ghost" onClick={() => drawer.current?.close()}>Close</button>
+              </div>
               <p>Tick any values within each group. Both groups must match. Charts and exports use applied filters.</p>
               <input type="search" className="st-input" aria-label="Search filter choices" placeholder="Search choices" value={match} onChange={e => setMatch(e.target.value)} />
               <div className="st-query-row" style={{marginTop:12,gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,100%),1fr))"}}>
@@ -159,16 +165,16 @@ function Explorer() {
                 })}
               </div>
               <div role="status">{invalidSelection ? "Choose at least one value in each group before applying." : pending ? "Apply to update the report." : ""}</div>
-              <div className="st-chips">
+              <div className="st-chips st-filter-footer">
                 <button type="button" className="st-btn" disabled={!pending || invalidSelection} onClick={() => {
                   if (!pending || invalidSelection) return;
                   const next = {...pending};
                   for (const d of meta.dimensions) if (d.values.every(v => next[d.id]?.includes(v))) delete next[d.id];
-                  setFilters(next); setPending(null); setMatch("");
+                  setFilters(next); drawer.current?.close();
                 }}>Apply filters</button>
-                <button type="button" className="st-btn st-btn-ghost" onClick={() => { setPending(null); setMatch(""); }}>Cancel edits</button>
+                <button type="button" className="st-btn st-btn-ghost" onClick={() => drawer.current?.close()}>Cancel</button>
               </div>
-            </details>
+            </dialog>
             {applied.length > 0 && <div className="st-chips">{applied.map(label => <span className="st-chip is-brand" key={label}>{label}</span>)}<button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => {setFilters({});setPending(null);setMatch("");}}>Clear filters</button></div>}
 
             {checked.error && <div className="st-alert is-error" role="alert"><Icon name="warning" /><span>{checked.error}</span></div>}
