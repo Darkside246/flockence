@@ -144,3 +144,23 @@ test("demo data is invented, deterministic, and still goes through the rules", (
   const r = runQuery(a, checkQuery({ measure: "losses", period, grain: "month", groupBy: "parish" }).query, { now: NOW });
   assert.ok(r.coverage.published > 0 && r.coverage.suppressed > 0, "some parishes pass the rules, small ones are hidden");
 });
+
+test("empty, malformed or unsupported filters cannot silently return all participants", () => {
+  for (const filters of [null, [], "all", { parish: [] }, { production: null }, { size: ["1-100"] }]) {
+    assert.ok(checkQuery({measure:"feed_kg", period:OLD, filters}).error);
+  }
+  assert.deepEqual(q({filters:{}}).filters, {});
+});
+
+test("selected parishes combine with production, with each farm counted once", () => {
+  const rows = farmsRows(20, OLD, () => ({feedKg:1}), i => ({
+    parish:["Christ Church","Saint Lucy","Saint Philip","Saint Peter"][Math.floor(i/5)],
+    production:i>=10?"Layer":"Broiler"
+  }));
+  const query = q({measure:"feed_kg", grain:"none", filters:{
+    parish:["Christ Church","Saint Lucy","Christ Church","Saint Philip"], production:["Broiler"]
+  }});
+  assert.equal(query.filters.parish.length,3);
+  const result = runQuery(rows,query,{now:NOW});
+  assert.equal(result.series[0].points[0].value,10 * 90);
+});

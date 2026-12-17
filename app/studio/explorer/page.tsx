@@ -64,17 +64,28 @@ function Explorer() {
       setAsked({ via: d.via, understood: d.understood ?? [], message: d.ok ? undefined : d.message, aiFailed: d.aiFailed });
       if (d.ok && d.query) {
         const q = d.query as Query;
-        setMeasure(q.measure); setGrain(q.grain); setGroupBy(q.groupBy); setCompare(q.compare); setFilters(q.filters ?? {});
+        setMeasure(q.measure); setGrain(q.grain); setGroupBy(q.groupBy); setCompare(q.compare); setFilters(q.filters ?? {}); setPending(null); setMatch("");
         const match = Object.entries(meta.presets).find(([, p]) => p.from === q.period.from && p.to === q.period.to)?.[0];
         if (match) setPreset(match); else { setPreset("custom"); setCustom(q.period); }
       }
     } finally { setAsking(false); }
   }
-  const toggle = (dim: "parish" | "production", value: string) => setFilters((f) => {
-    const cur = new Set(f[dim] ?? []); if (cur.has(value)) cur.delete(value); else cur.add(value);
-    const next = { ...f }; if (cur.size) next[dim] = [...cur]; else delete next[dim]; return next;
+  // Missing key = unrestricted. An empty draft must never be sent to checkQuery
+  // because the server treats [] as absence of a restriction.
+  const [pending, setPending] = useState<Query["filters"] | null>(null);
+  const [match, setMatch] = useState("");
+  const selection = pending ?? filters ?? {};
+  const invalidSelection = meta.dimensions.some(d => selection[d.id]?.length === 0);
+  function choose(dim: "parish" | "production", values: string[]) {
+    setPending({ ...selection, [dim]: values });
+  }
+  const applied = meta.dimensions.flatMap(d => {
+    const list = filters?.[d.id];
+    if (!list?.length) return [];
+    const other = d.values.filter(v => !list.includes(v));
+    return [d.name + ": " + (other.length && other.length < list.length
+      ? "all except " + other.join(", ") : list.join(", "))];
   });
-  const activeChips = Object.entries(filters).flatMap(([dim, vals]) => (vals ?? []).map((v) => ({ dim: dim as "parish" | "production", v })));
 
   return <>
     <header className="st-page-head">
@@ -126,16 +137,40 @@ function Explorer() {
               <label className="st-field"><span>To</span><input className="st-input" type="date" value={custom.to} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} /></label>
             </div>}
             <details>
-              <summary style={{ cursor: "pointer", color: "var(--st-text-2)", fontSize: 13, fontWeight: 550 }}><Icon name="filter" /> Filters {activeChips.length ? `(${activeChips.length})` : ""}</summary>
-              <div className="st-query-row" style={{ marginTop: 12, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-                {meta.dimensions.map((d) => <fieldset key={d.id} className="st-field" style={{ border: 0, padding: 0, margin: 0 }}>
-                  <legend style={{ color: "var(--st-text-2)", fontSize: 12, fontWeight: 550, marginBottom: 6, display: "flex", justifyContent: "space-between", width: "100%" }}>{d.name}
-                    <span style={{ display: "inline-flex", gap: 6 }}><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => ({ ...f, [d.id]: [...d.values] }))}>All</button><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => { const n = { ...f }; delete n[d.id]; return n; })}>Clear</button></span></legend>
-                  <div className="st-checks">{d.values.map((v) => <label key={v}><input type="checkbox" checked={Boolean(filters[d.id]?.includes(v))} onChange={() => toggle(d.id, v)} />{v}</label>)}</div>
-                </fieldset>)}
+              <summary style={{cursor:"pointer"}}><Icon name="filter" /> Filters {applied.length ? "(" + applied.length + ")" : ""}{pending && " · Unapplied"}</summary>
+              <p>Tick any values within each group. Both groups must match. Charts and exports use applied filters.</p>
+              <input type="search" className="st-input" aria-label="Search filter choices" placeholder="Search choices" value={match} onChange={e => setMatch(e.target.value)} />
+              <div className="st-query-row" style={{marginTop:12,gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,100%),1fr))"}}>
+                {meta.dimensions.map(d => {
+                  const values = selection[d.id] ?? d.values;
+                  const visible = d.values.filter(v => v.toLowerCase().includes(match.trim().toLowerCase()));
+                  return <fieldset key={d.id} className="st-field" style={{border:0,padding:0,margin:0}}>
+                    <legend>{d.name} · {values.length} of {d.values.length}</legend>
+                    <div>
+                      <button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => choose(d.id,[...d.values])}>All</button>
+                      <button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => choose(d.id,[])}>None</button>
+                    </div>
+                    <div className="st-checks">{visible.map(v => <div key={v}><label>
+                      <input type="checkbox" checked={values.includes(v)} onChange={() => choose(d.id,values.includes(v) ? values.filter(x => x !== v) : [...values,v])} /> {v}</label>
+                      <button type="button" aria-label={"Only " + v} className="st-btn st-btn-ghost st-btn-sm" onClick={e => { e.preventDefault(); choose(d.id,[v]); }}>Only</button>
+                    </div>)}</div>
+                    {!visible.length && <small>No matching choices</small>}
+                  </fieldset>;
+                })}
+              </div>
+              <div role="status">{invalidSelection ? "Choose at least one value in each group before applying." : pending ? "Apply to update the report." : ""}</div>
+              <div className="st-chips">
+                <button type="button" className="st-btn" disabled={!pending || invalidSelection} onClick={() => {
+                  if (!pending || invalidSelection) return;
+                  const next = {...pending};
+                  for (const d of meta.dimensions) if (d.values.every(v => next[d.id]?.includes(v))) delete next[d.id];
+                  setFilters(next); setPending(null); setMatch("");
+                }}>Apply filters</button>
+                <button type="button" className="st-btn st-btn-ghost" onClick={() => { setPending(null); setMatch(""); }}>Cancel edits</button>
               </div>
             </details>
-            {activeChips.length > 0 && <div className="st-chips">{activeChips.map(({ dim, v }) => <span key={dim + v} className="st-chip is-brand">{v}<button type="button" aria-label={`Remove ${v}`} onClick={() => toggle(dim, v)}><Icon name="close" /></button></span>)}<button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters({})}>Clear all</button></div>}
+            {applied.length > 0 && <div className="st-chips">{applied.map(label => <span className="st-chip is-brand" key={label}>{label}</span>)}<button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => {setFilters({});setPending(null);setMatch("");}}>Clear filters</button></div>}
+
             {checked.error && <div className="st-alert is-error" role="alert"><Icon name="warning" /><span>{checked.error}</span></div>}
             {query && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span style={{ color: "var(--st-muted)", fontSize: 12 }}>Chart</span>
