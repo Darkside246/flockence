@@ -171,19 +171,31 @@ function LiveView({ camera, source, ffmpeg }: { camera: string; source: "blink" 
     <div style={{ display: "flex", gap: 8 }}>
       {state === "playing" || state === "starting"
         ? <button className="button" onClick={stop}>Stop</button>
-        : <button className="button" onClick={start} disabled={!ffmpeg}>Start live view</button>}
+        : <button className="button button-primary" onClick={start} disabled={!ffmpeg}>Start live view</button>}
       {state === "playing" && <button className="button" onClick={() => void video.current?.requestFullscreen?.()}>Fullscreen</button>}
       <button className="button" onClick={() => setNear((v) => !v)}>{near ? "Stop near-live" : "Near-live stills"}</button></div></div>
     {!ffmpeg && <p role="alert">ffmpeg is not installed on the camera service, so live video is unavailable. Still images and recordings still work.</p>}
     {message && <p role={state === "failed" ? "alert" : "status"}>{message}</p>}
     <video ref={video} controls playsInline style={{ width: "100%", maxHeight: 520, background: "#000", display: state === "playing" ? "block" : "none" }} />
     {state === "starting" && !near && <WakeOverlay camera={camera} />}
+    {(state === "idle" || state === "failed") && !near && <LastPicture camera={camera} />}
     {near && state !== "playing" && (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={api(`cameras/${enc(camera)}/snapshot?fresh=true&t=${tick}`)} alt={`Latest picture from ${camera}`} style={{ width: "100%" }} />
     )}
   </div>;
 }
+/** Before live view starts: the camera's last saved picture, clearly marked as not live. Loading it does not wake the camera. */
+function LastPicture({ camera }: { camera: string }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <div className="ds-empty"><strong>No saved picture from this camera yet</strong><p>Start live view to see it now.</p></div>;
+  return <figure className="live-last">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={api(`cameras/${enc(camera)}/snapshot`)} alt={`Last saved picture from ${camera}`} onError={() => setMissing(true)} />
+    <figcaption>Last saved picture, not live</figcaption>
+  </figure>;
+}
+
 /**
  * While live video starts: the camera's last picture at full quality (from Blink's cloud, so the camera is not woken
  * twice), with a clear "waking" badge and a seconds counter on top, so it is never mistaken for the live picture.
@@ -207,7 +219,7 @@ function Stills({ cameras }: { cameras: Camera[] }) {
   return <div className="grid2">{cameras.map((c) => <div className="card" key={c.name}>
     <div className="section-head"><div><h3>{c.name}</h3><p>{c.source === "blink" ? `Battery: ${String(c.battery ?? "unknown")}` : "Network camera"}</p></div>
       <div style={{ display: "flex", gap: 8 }}>
-        <a className="button" href={api(`cameras/${enc(c.name)}/snapshot${stamp[c.name] ? `?fresh=true&t=${stamp[c.name]}` : ""}`)} download={`${c.name.trim().replace(/s+/g, "-")}.jpg`} aria-label={`Save the latest picture from ${c.name}`}>Save</a>
+        <a className="button" href={api(`cameras/${enc(c.name)}/snapshot${stamp[c.name] ? `?fresh=true&t=${stamp[c.name]}` : ""}`)} download={`${c.name.trim().replace(/\s+/g, "-")}.jpg`} aria-label={`Save the latest picture from ${c.name}`}>Save</a>
         <button className="button" disabled={busy === c.name} onClick={() => take(c.name)}>{busy === c.name ? "Taking picture…" : "Take new picture"}</button></div></div>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img key={stamp[c.name] || 0} src={api(`cameras/${enc(c.name)}/snapshot${stamp[c.name] ? `?fresh=true&t=${stamp[c.name]}` : ""}`)} alt={`Latest picture from ${c.name}`} style={{ width: "100%" }} />
@@ -237,7 +249,7 @@ function ImportClips({ cameras, onDone }: { cameras: Camera[]; onDone: () => voi
   }
 
   return <div className="card" style={{ marginTop: 16 }}><div className="section-head"><div><h3>Import clips</h3><p>Blink clips can&apos;t be fetched automatically right now. Download them in the Blink app, then add them here under the camera&apos;s name. MP4 or MOV, up to 500 MB each.</p></div></div>
-    <form onSubmit={upload}>
+    <form className="form grid2 clip-import" onSubmit={upload}>
       <label>Camera name<input list="import-cameras" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Backyard" maxLength={60} /></label>
       <datalist id="import-cameras">{cameras.map((c) => <option key={c.name} value={c.name.trim()} />)}</datalist>
       <label>Video files<input type="file" multiple accept="video/mp4,video/quicktime,.mp4,.mov" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></label>
@@ -249,6 +261,7 @@ function ImportClips({ cameras, onDone }: { cameras: Camera[]; onDone: () => voi
   </div>;
 }
 
+const CLIPS_PER_PAGE = 60; // full rows at two, four and five across
 const clipTime = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /**
@@ -260,9 +273,10 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
   const [period, setPeriod] = useState("7");
   const [camera, setCamera] = useState(""), [clips, setClips] = useState<Clip[] | null>(null), [error, setError] = useState(""), [playing, setPlaying] = useState<Clip | null>(null), [refresh, setRefresh] = useState(0);
   const [autoNext, setAutoNext] = useState(false);
+  const [shown, setShown] = useState(CLIPS_PER_PAGE);
   const [stickyTop, setStickyTop] = useState(8);
   useEffect(() => {
-    setClips(null); setError("");
+    setClips(null); setError(""); setShown(CLIPS_PER_PAGE);
     const query = new URLSearchParams({ period, ...(camera ? { camera } : {}) });
     let active = true;
     json<Clip[]>(api("clips?" + query)).then((clips) => { if (active) setClips(clips); })
@@ -294,14 +308,14 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
     try { await json(api(clip.media), { method: "DELETE" }); setPlaying(null); setRefresh((n) => n + 1); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not remove the clip"); }
   }
-  return <><div className="card recordings-card"><div className="section-head"><div><h3>Stored recordings</h3><p>Available Blink, network camera, and imported clips.</p></div>
-    <label>Period<select value={period} onChange={(event) => { setPlaying(null); setPeriod(event.target.value); }}><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
-    <select value={camera} onChange={(e) => { setPlaying(null); setCamera(e.target.value); }} aria-label="Camera"><option value="">All cameras</option>{cameras.map((c) => <option key={c.name}>{c.name}</option>)}</select></div>
+  return <><div className="card recordings-card"><div className="section-head"><div><h3>Stored recordings</h3><p>Available Blink, network camera, and imported clips.</p></div></div>
+    <div className="recordings-filters"><label>Period<select value={period} onChange={(event) => { setPlaying(null); setPeriod(event.target.value); }}><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+      <label>Camera<select value={camera} onChange={(e) => { setPlaying(null); setCamera(e.target.value); }}><option value="">All cameras</option>{cameras.map((c) => <option key={c.name}>{c.name}</option>)}</select></label></div>
     {error && <p role="alert">{error}</p>}
     <p className="recordings-tools"><a href={api("archives?format=csv")} download>Download archive index (CSV)</a>
       {clips && clips.length > 0 && <label className="recordings-autonext"><input type="checkbox" checked={autoNext} onChange={(e) => chooseAutoNext(e.target.checked)} /> Play the next clip automatically</label>}</p>
     {!clips && !error && <p>Loading recordings…</p>}
-    {clips?.length === 0 && <p>No recordings in this period.</p>}
+    {clips?.length === 0 && <div className="ds-empty"><strong>No recordings in this period</strong></div>}
     {playing && <div className="clip-player" style={{ top: stickyTop }} aria-label="Recording player">
       <video key={playing.id} src={playing.source === "blink" ? api(`media/clip?path=${enc(playing.media)}`) : api(playing.media)} controls autoPlay playsInline
         onEnded={() => { if (autoNext) step(1); }} />
@@ -316,7 +330,7 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
         </span>
       </div>
     </div>}
-    {clips && clips.length > 0 && <ul className="clip-grid" aria-label="Recordings">{clips.map((c) => {
+    {clips && clips.length > 0 && <ul className="clip-grid" aria-label="Recordings">{clips.slice(0, shown).map((c) => {
       const active = playing?.id === c.id;
       return <li key={c.id}><button type="button" className={"clip-tile" + (active ? " is-playing" : "")} aria-pressed={active} onClick={() => setPlaying(c)}>
         <span className="clip-thumb">
@@ -326,7 +340,9 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
         </span>
         <span className="clip-meta"><strong>{c.camera}</strong><small>{c.source === "import" ? "Imported · " : c.source === "archive" ? "Archived · " : ""}{clipTime(c.createdAt)}</small></span>
       </button></li>;
-    })}</ul>}</div>
+    })}</ul>}
+    {clips && clips.length > CLIPS_PER_PAGE && <div className="clip-more"><span className="muted" role="status">Showing {Math.min(shown, clips.length)} of {clips.length} recordings</span>
+      {shown < clips.length && <button type="button" className="button" onClick={() => setShown((n) => n + CLIPS_PER_PAGE)}>Show more</button>}</div>}</div>
     <ImportClips cameras={cameras} onDone={() => setRefresh((n) => n + 1)} /></>;
 }
 
@@ -379,7 +395,7 @@ export default function CamerasPage() {
         {/* Owner, 4 Dec 2026: the monitoring menu above is the one navigation (it now lists Farm Vision too); its links open these views. */}
         <h2 id="camera-views" className="camera-view-title">{({ live: "Live streams", stills: "Still images", recordings: "Recordings", vision: "Farm Vision" } as Record<Tab, string>)[tab]}</h2>
         {tab === "live" && <>
-          <label>Camera<select value={selected} onChange={(e) => setSelected(e.target.value)}>{cameras.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
+          <label className="camera-pick">Camera<select value={selected} onChange={(e) => setSelected(e.target.value)}>{cameras.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
           {selected && <LiveView key={selected} camera={selected} source={cameras.find((c) => c.name === selected)?.source ?? "rtsp"} ffmpeg={Boolean(status.ffmpeg)} />}</>}
         {tab === "stills" && <Stills cameras={cameras} />}
         {tab === "recordings" && <Recordings cameras={cameras} />}

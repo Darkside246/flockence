@@ -289,3 +289,14 @@ test("Farm Vision: plain cards with coloured labels, aligned lists, whole words"
   const { findingsFromAnalysis } = await import("../lib/vision-findings-rules.mjs");
   assert.equal(findingsFromAnalysis({ stillBirds: [{ where: "Lower right of the pen" }] })[0].title, "Possible dead or down bird: lower right of the pen");
 });
+
+test("Cameras: recordings fill their rows a page at a time, and the picture before live view is marked not live", () => {
+  const page = read("app/cameras/page.tsx"), css = read("app/camera-recordings.css");
+  assert.ok(page.includes('.trim().replace(/\\s+/g, "-")'), "spaces, not the letter s, become dashes in a saved picture's name");
+  assert.match(css, /\.clip-grid \{[^}]*repeat\(auto-fill, minmax\(176px, 1fr\)\)/);
+  assert.ok(page.includes("clips.slice(0, shown)") && page.includes("Show more"));
+  assert.ok(page.includes("Last saved picture, not live"));
+  // The picture shown before live view must never ask the camera for a fresh one (that wakes it and uses its battery).
+  const last = page.slice(page.indexOf("function LastPicture"), page.indexOf("function WakeOverlay"));
+  assert.ok(last.includes("/snapshot`") && !last.includes("fresh"));
+});
