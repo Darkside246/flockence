@@ -43,7 +43,7 @@ hr { border: 0; border-top: 1px solid var(--ds-border); margin: var(--space-4) 0
 
 /* ---------- forms ---------- */
 .form { display: grid; gap: var(--space-3); }
-label { display: grid; align-content: start; gap: 6px; color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+label { display: grid; align-content: start; gap: 6px; color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 /* Check boxes and radios sit on one line with their text instead of a stacked grid row. */
 label:has(> input:is([type="checkbox"], [type="radio"])) {
   display: flex; align-items: flex-start; gap: var(--space-2);
@@ -122,11 +122,12 @@ form button:not([class]):not([type="button"]):not([type="reset"]):hover:enabled,
 .card {
   background: var(--ds-surface); color: var(--ds-text);
   border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius);
-  padding: var(--space-4);
+  padding: var(--space-5);
   box-shadow: var(--elev-1);
   min-width: 0;
 }
 .card .card { box-shadow: none; }
+@media (max-width: 760px) { .card { padding: var(--space-4); } }
 a.card { text-decoration: none; transition: border-color var(--duration) ease, box-shadow var(--duration) ease; }
 a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2); }
 .section { margin-top: var(--space-4); }

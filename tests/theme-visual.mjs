@@ -168,8 +168,8 @@ try {
           })),
         }));
         // Farm setup moved onto the design system's page header in §49c and no longer has a photograph.
-        if (process.env.VISUAL_REVISION === "after" && (route === "/" || (route === "/farm-setup" && !collect))) {
-          const expectedAsset = route === "/farm-setup" ? "poultry-housing.webp" : theme === "crystal" ? "chick-eggs.jpg" : "hen-chicks.jpg";
+        if (process.env.VISUAL_REVISION === "after" && route === "/") {
+          const expectedAsset = theme === "crystal" ? "chick-eggs.jpg" : "hen-chicks.jpg";
           const photo = metrics.photography[0];
           if (metrics.photography.length !== 1) problem({ device, theme, route }, "Missing theme photograph on " + route);
           else if (photo.width <= 100) problem({ device, theme, route }, "Photo panel collapsed on " + route);

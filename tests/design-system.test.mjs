@@ -67,3 +67,27 @@ test("free farms still get only the Poultry Farm theme", () => {
   assert.match(provider, /const theme = freeAppearance \? DEFAULT_THEME : preferredTheme;/);
   assert.match(read("lib/theme-registry.ts"), /id: "poultry", name: "Poultry Farm", [^\n]*premium: false/);
 });
+
+test("shared pieces use the approved sizes: 50px table rows, sentence-case headings, underlined tabs, 20px cards", () => {
+  const components = read("app/styles/components.css");
+  const base = read("app/styles/base.css");
+  const poultry = read("app/poultry-refinement.css");
+  const rule = (css, selector) => css.split("\n").find(line => line.startsWith(selector + " {")) ?? "";
+  const head = rule(components, ".ds-table thead th");
+  assert.match(head, /height: 40px;/);
+  assert.doesNotMatch(head, /text-transform: uppercase/);
+  assert.match(rule(components, ".ds-table :is(td, tbody th)"), /height: 50px;/);
+  assert.match(rule(components, ".ds-sort"), /min-height: 40px;/);
+  const tab = rule(components, ".ds-tab, .tabs .tab");
+  assert.match(tab, /min-height: 40px;/);
+  assert.match(tab, /border-bottom: 2px solid transparent;/);
+  assert.match(rule(components, ".ds-card-head"), /min-height: 52px;/);
+  assert.match(rule(components, ".ds-card-body"), /padding: var\(--space-5\);/);
+  assert.match(base, /\.card \{[^}]*padding: var\(--space-5\);/);
+  assert.match(base, /@media \(max-width: 760px\) \{ \.card \{ padding: var\(--space-4\); \} \}/);
+  // Labels are dark text so a field's name reads before its hint; row headings are not greyed out in Poultry.
+  assert.match(rule(base, "label"), /color: var\(--ds-text\);/);
+  assert.match(poultry, /html\[data-theme="poultry"\] thead th \{/);
+  assert.doesNotMatch(poultry, /html\[data-theme="poultry"\] th \{/);
+  assert.doesNotMatch(poultry, /\.tab\.active/);
+});

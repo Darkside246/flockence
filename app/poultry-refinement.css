@@ -122,9 +122,10 @@ html[data-theme="poultry"] :is(.badge,.pill,.flow span,.status-pill) { backgroun
 html[data-theme="poultry"] .flow b { color: var(--text-secondary); }
 html[data-theme="poultry"] .alert-row { background: #fef3f2; color: var(--text-primary); border-color: #fecdca; }
 html[data-theme="poultry"] .alert.danger { background: var(--danger-soft) !important; }
-html[data-theme="poultry"] :is(.theme-option.selected,.tab.active) { background: var(--accent-soft) !important; border-color: var(--accent-primary) !important; }
+html[data-theme="poultry"] .theme-option.selected { background: var(--accent-soft) !important; border-color: var(--accent-primary) !important; }
 html[data-theme="poultry"] :is(.table-wrap,table) { color: var(--text-primary); }
-html[data-theme="poultry"] th { color: var(--text-secondary); font-weight: 600; }
+/* Column headings are secondary; row headings (a flock or pen name) stay primary text. */
+html[data-theme="poultry"] thead th { color: var(--text-secondary); font-weight: 600; }
 html[data-theme="poultry"] tbody tr:hover { background: var(--bg-surface-secondary); }
 html[data-theme="poultry"] :is(.finance-bars .bar-track,.donut,.pipe-track) { background-color: var(--bg-surface-secondary); }
 html[data-theme="poultry"] .finance-bars .bar-fill { background: var(--chart-green); }
