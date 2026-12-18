@@ -22,6 +22,8 @@ const farms = Array.from({ length: 6 }, (_, i) => `std-${i}-${run}`);
 // An old month, long past the publication delay, that no other test writes to.
 const PERIOD = { from: "2023-03-01", to: "2023-03-31" };
 const query = (over = {}) => ({ measure: "losses", period: PERIOD, grain: "month", groupBy: null, filters: {}, compare: null, ...over });
+// Consents are dated yesterday: one stamped by the database in the same instant as a question can read as "not granted yet".
+const GRANTED = new Date(Date.now() - 86_400_000);
 let partnerId, programmeId, steward, other;
 
 test.before(async () => {
@@ -78,7 +80,7 @@ test("by parish: the small parish is hidden, and so is the other part, because t
 });
 
 test("a programme counts only farms whose consent covers the dataset, from protected months that never change", async () => {
-  const consent = (farmId, datasets = ["MORTALITY"]) => runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId, datasets, policyVersion: "1", grantedByUserId: "test" } }));
+  const consent = (farmId, datasets = ["MORTALITY"]) => runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId, datasets, policyVersion: "1", grantedByUserId: "test", grantedAt: GRANTED } }));
   for (const farmId of farms.slice(0, 4)) await consent(farmId);
   await consent(farms[4], ["FEED"]);
   const four = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
@@ -109,7 +111,7 @@ test("frozen months hold no farm id, and a draft programme's preview keeps nothi
   for (const id of farms) assert.equal(text.includes(id), false, "no farm id in a frozen month");
   const draft = await runUnscoped(() => prisma.sharingProgramme.create({ data: { code: "STUDIO-D-" + run, name: "Draft programme", partnerOrganisationId: partnerId, purpose: "Test", datasets: ["MORTALITY"], policyVersion: "1", policyText: "Test", status: "DRAFT" } }));
   try {
-    for (const farmId of farms.slice(0, 5)) await runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId: draft.id, datasets: ["MORTALITY"], policyVersion: "1", grantedByUserId: "test" } }));
+    for (const farmId of farms.slice(0, 5)) await runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId: draft.id, datasets: ["MORTALITY"], policyVersion: "1", grantedByUserId: "test", grantedAt: GRANTED } }));
     const r = await studioQuery(query(), "PROGRAMME:" + draft.id, "studio-test-" + run);
     assert.equal(r.current.series[0].points[0].value, 5 * 2 * 31);
     assert.equal(await runUnscoped(() => prisma.studioFrozenMonth.count({ where: { programmeId: draft.id } })), 0);
