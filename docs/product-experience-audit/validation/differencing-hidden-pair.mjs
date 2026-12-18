@@ -1,0 +1,12 @@
+import { pathToFileURL } from "node:url";
+const { runQuery } = await import(pathToFileURL(process.argv[2] + "/lib/studio-rules.mjs").href);
+const now = new Date("2026-12-18T00:00:00Z");
+const rows = [];
+const add = (id, parish, deaths) => rows.push({ farmId: id, day: "2026-03-15", parish, production: "Broiler", birdDays: 1000, deaths, feedKg: null, feedBirdDays: null });
+for (let f = 1; f <= 6; f++) add("SP" + f, "Saint Philip", 2);
+add("L1", "Saint Lucy", 30); add("L2", "Saint Lucy", 1);
+add("A1", "Saint Andrew", 40); add("A2", "Saint Andrew", 1);
+const g = runQuery(rows, { measure: "losses", period: { from: "2026-03-01", to: "2026-03-31" }, grain: "none", groupBy: "parish", filters: {}, compare: null }, { now });
+for (const s of g.series) console.log(s.group, s.points[0].published ? s.points[0].value : "hidden " + s.points[0].reason, "farms", s.points[0].contributingFarms);
+const shown = g.series.filter((s) => s.points[0].published).reduce((a, s) => a + s.points[0].value, 0);
+console.log("Total", g.totals[0].published ? g.totals[0].value : "hidden " + g.totals[0].reason, "| total - shown =", g.totals[0].value - shown, "= Lucy+Andrew, from 4 farms (below the 5-farm rule)");

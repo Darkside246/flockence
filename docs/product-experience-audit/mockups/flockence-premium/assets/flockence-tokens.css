@@ -1,0 +1,109 @@
+/* Flockence tokens: visual foundation (owner specification, 18 December 2026).
+   Original to Flockence. One deliberate change from the specification: form fields use --border-input
+   (#8A94A6, 3.06:1 on white) because #D0D5DD (1.47:1) is below the 3:1 WCAG needs for a field's edge. */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --brand-primary: #245c45;
+  --brand-hover: #194733;
+  --brand-soft: #edf4f0;
+
+  /* Surfaces */
+  --background: #f8f9fb;
+  --surface: #ffffff;
+  --surface-subtle: #f9fafb;
+  --surface-hover: #f2f4f7;
+
+  /* Text */
+  --text-primary: #182230;
+  --text-secondary: #667085;
+  --text-muted: #667085;
+
+  /* Borders */
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --border-input: #8a94a6;
+
+  /* Meaning (text on its own background passes AA: 5.4, 7.2, 6.1, 5.6) */
+  --success: #067647;
+  --success-bg: #ecfdf3;
+  --warning: #93370d;
+  --warning-bg: #fffaeb;
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --info: #175cd3;
+  --info-bg: #eff8ff;
+
+  /* Chart marks */
+  --chart-1: #245c45;
+  --chart-2: #98a2b3;
+
+  /* Type */
+  --font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-xs: 12px;
+  --font-sm: 13px;
+  --font-base: 14px;
+  --font-md: 16px;
+  --font-lg: 20px;
+  --font-xl: 26px;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  /* Geometry */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --sidebar-width: 240px;
+  --header-height: 64px;
+  --control-height: 36px;
+  --touch-height: 44px;
+  --row-height: 50px;
+  --icon: 18px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .04);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, .08);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, .14);
+
+  --transition: 150ms ease;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+a { color: var(--brand-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: var(--font-xl); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+h2 { font-size: var(--font-md); font-weight: 600; line-height: 1.4; }
+h3 { font-size: var(--font-base); font-weight: 600; }
+.num, td, .metric-value { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

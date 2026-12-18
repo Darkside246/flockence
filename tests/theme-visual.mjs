@@ -17,6 +17,8 @@ const pages = [
   ["/planning", "planning"], ["/trace", "trace"], ["/account", "account"], ["/vision", "vision"], ["/cameras", "cameras"],
   // Phase 13 (directive §77): the rest of the main pages.
   ["/farm-data", "farm-data"], ["/suppliers", "suppliers"], ["/devices", "devices"], ["/inspections", "inspections"], ["/vision/reports", "vision-reports"],
+  // Product experience audit (17 December 2026): the remaining pages in the sidebar.
+  ["/housing", "housing-workspace"], ["/guide", "guide"], ["/health/tests", "health-tests"],
 ];
 // With VISUAL_COLLECT_FINDINGS=true a layout problem is written to report.json and the run carries on, so one run
 // covers every page; otherwise the first problem stops the run.
@@ -161,6 +163,31 @@ try {
           documentWidth: document.documentElement.scrollWidth,
           viewportWidth: document.documentElement.clientWidth,
           theme: document.documentElement.dataset.theme,
+          // Product experience audit (directive §16, §20): what a person meets on the page, measured in the browser.
+          // Counts are of visible elements inside <main>; the shell (sidebar, top bar) is the same on every page.
+          ux: (() => {
+            const shown = (el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== "hidden" && st.display !== "none"; };
+            const main = document.querySelector("main") ?? document.body;
+            const controls = [...main.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], summary")].filter(shown);
+            const nameOf = (el) => (el.getAttribute("aria-label") ?? (el.getAttribute("aria-labelledby") ? document.getElementById(el.getAttribute("aria-labelledby"))?.textContent : null) ?? el.labels?.[0]?.textContent ?? el.textContent ?? "").trim() || (el.getAttribute("title") ?? "").trim();
+            // Links inside running text are exempt from the target-size rule (WCAG 2.2 SC 2.5.8), so only controls count.
+            const targets = controls.filter((el) => !(el.matches("a") && el.closest("p, li")));
+            const size = (el) => el.getBoundingClientRect();
+            const buttons = controls.filter((el) => el.matches("button, [role=button], summary"));
+            return {
+              controls: controls.length,
+              buttons: buttons.length,
+              links: controls.filter((el) => el.matches("a")).length,
+              fields: controls.filter((el) => el.matches("input, select, textarea")).length,
+              unnamed: controls.filter((el) => !nameOf(el)).length,
+              under24: targets.filter((el) => size(el).height < 24 || size(el).width < 24).length,
+              under44: targets.filter((el) => size(el).height < 44).length,
+              headings: main.querySelectorAll("h1, h2, h3").length,
+              words: (main.innerText || "").split(/\s+/).filter(Boolean).length,
+              height: document.documentElement.scrollHeight,
+              buttonLabels: [...new Set(buttons.map(nameOf).map((t) => t.replace(/\s+/g, " ").slice(0, 60)).filter(Boolean))].slice(0, 120),
+            };
+          })(),
           photography: [...document.querySelectorAll(".theme-photo")].map((photo) => ({
             source: getComputedStyle(photo, "::before").backgroundImage,
             grade: getComputedStyle(photo, "::before").filter,

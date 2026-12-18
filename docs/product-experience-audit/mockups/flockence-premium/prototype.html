@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flockence prototype, Direction C (mockup)</title>
+<style>
+/* Interactive prototype, Direction C. Synthetic data held in this page only: nothing is sent anywhere, and nothing
+   here reads or writes Flockence records. Reloading the page resets it. */
+:root {
+  --bg: #f7f8f6; --s: #fff; --s2: #f2f4f1; --b: #e1e6e2; --bi: #7a8a80; --t: #19251f; --t2: #626f68;
+  --p: #245c45; --ph: #194733; --ps: #e8f1ec; --acc: #829a89; --gold: #c9901a; --golds: #fbf2dc;
+  --ok: #1f6b3a; --oks: #eaf4ed; --warn: #8a5300; --warns: #fff5e2; --bad: #b42318; --bads: #fcecec; --inf: #1f5f99; --infs: #edf3fa;
+  --r: 8px; --rc: 10px;
+  --sh1: 0 2px 6px rgba(25,37,31,.04); --sh2: 0 4px 12px rgba(25,37,31,.08); --sh3: 0 8px 24px rgba(25,37,31,.10); --sh4: 0 12px 32px rgba(25,37,31,.12);
+  --font: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--t); font-size: 14px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--p); }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.ico { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ico.sm { width: 16px; height: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.banner { background: var(--golds); color: #6b4a00; font-size: 12.5px; text-align: center; padding: 5px 12px; border-bottom: 1px solid #efdcae; }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 28px); }
+.side { background: var(--s); border-right: 1px solid var(--b); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: calc(100vh - 28px); overflow-y: auto; }
+.logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; padding: 4px 8px 12px; }
+.mark { width: 30px; height: 30px; border-radius: 8px; background: var(--p); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 800; position: relative; flex: none; }
+.mark::after { content: ""; position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 2px solid #fff; }
+.farm { margin: 0 2px 8px; padding: 8px 10px; border: 1px solid var(--b); border-radius: var(--r); font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--s); text-align: left; cursor: pointer; min-height: 48px; }
+.farm small { display: block; color: var(--t2); font-size: 12px; }
+.nav a { display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border-radius: var(--r); color: var(--t2); font-weight: 600; font-size: 13.5px; text-decoration: none; }
+.nav a:hover { background: var(--s2); color: var(--t); }
+.nav a[aria-current="page"] { background: var(--ps); color: var(--p); }
+.nav .n { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--bad); background: var(--bads); border-radius: 99px; padding: 0 7px; }
+.sep { height: 1px; background: var(--b); margin: 10px 6px; }
+.side-foot { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 10px; border-top: 1px solid var(--b); font-size: 13px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--golds); color: #6b4a00; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+.top { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 32px; background: var(--s); border-bottom: 1px solid var(--b); position: sticky; top: 0; z-index: 5; }
+.search-btn { flex: 0 1 380px; white-space: nowrap; overflow: hidden; height: 40px; border: 1px solid var(--bi); border-radius: var(--r); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--t2); background: var(--s); cursor: text; text-align: left; }
+.search-btn kbd { margin-left: auto; font-size: 11px; border: 1px solid var(--b); border-radius: 4px; padding: 0 5px; }
+.grow { flex: 1; }
+.iconb { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--b); border-radius: var(--r); color: var(--t2); position: relative; background: var(--s); cursor: pointer; }
+.iconb i { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); border: 2px solid #fff; }
+main { padding: 28px 32px 48px; display: grid; gap: 20px; align-content: start; max-width: 1360px; }
+.bottom { display: none; }
+
+/* text and layout */
+h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
+h2 { margin: 0; font-size: 18px; font-weight: 600; }
+h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.muted { color: var(--t2); } .small { font-size: 12.5px; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.head p { margin: 4px 0 0; color: var(--t2); }
+.crumbs { font-size: 13px; color: var(--t2); margin-bottom: 6px; } .crumbs a { text-decoration: none; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.m { background: var(--s); border: 1px solid var(--b); border-radius: var(--rc); padding: 14px 16px; box-shadow: var(--sh1); }
+.m > span { color: var(--t2); font-size: 13px; font-weight: 600; }
+.m b { display: block; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.m small { color: var(--t2); font-size: 12.5px; } .m small.bad { color: var(--bad); font-weight: 600; }
+.panel { background: var(--s); border: 1px solid var(--b); border-radius: var(--rc); box-shadow: var(--sh1); min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--b); flex-wrap: wrap; }
+.pb { padding: 16px 18px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--b); overflow-x: auto; }
+.tabs button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--t2); font-weight: 600; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--p); border-color: var(--p); }
+
+/* buttons: one primary per section */
+.btn { min-height: 44px; padding: 0 16px; border-radius: var(--r); border: 1px solid #c9d2cc; background: var(--s); font-weight: 700; display: inline-flex; gap: 8px; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; color: var(--t); transition: background .15s, border-color .15s; white-space: nowrap; }
+.btn:hover { border-color: var(--p); background: var(--s2); }
+.btn.p { background: var(--p); border-color: var(--p); color: #fff; } .btn.p:hover { background: var(--ph); }
+.btn.t { border-color: transparent; background: transparent; color: var(--p); } .btn.t:hover { background: var(--ps); }
+.btn.d { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn.s { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.btn:disabled { background: var(--s2); color: var(--t2); border-color: var(--b); cursor: not-allowed; }
+.btn.block { width: 100%; }
+
+.tag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tag.ok { background: var(--oks); color: var(--ok); } .tag.bad { background: var(--bads); color: var(--bad); } .tag.inf { background: var(--infs); color: var(--inf); } .tag.warn { background: var(--warns); color: var(--warn); } .tag.mut { background: var(--s2); color: var(--t2); }
+.tag.prop { background: var(--golds); color: #6b4a00; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; font-weight: 700; color: var(--t2); padding: 9px 18px; background: var(--s2); white-space: nowrap; }
+td { padding: 11px 18px; border-top: 1px solid var(--b); font-variant-numeric: tabular-nums; }
+td.n, th.n { text-align: right; }
+tr.link { cursor: pointer; } tr.link:hover td { background: #fafbf9; }
+.scroll { overflow-x: auto; }
+
+.work { list-style: none; margin: 0; padding: 6px 10px 10px; }
+.work li { display: grid; grid-template-columns: 54px 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 8px; border-radius: var(--r); }
+.work li + li { border-top: 1px solid var(--s2); }
+.work time { font-size: 12.5px; color: var(--t2); font-variant-numeric: tabular-nums; }
+.box { width: 24px; height: 24px; border: 1.5px solid var(--bi); border-radius: 6px; display: grid; place-items: center; background: var(--s); cursor: pointer; padding: 0; }
+.box[aria-checked="true"] { background: var(--p); border-color: var(--p); color: #fff; }
+.work .done { color: var(--t2); text-decoration: line-through; }
+.work small { display: block; color: var(--t2); font-size: 12.5px; }
+.att { display: grid; gap: 10px; padding: 12px; }
+.a { border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; }
+.a.r { background: var(--bads); } .a.w { background: var(--warns); } .a.i { background: var(--infs); }
+.a b { font-size: 14px; } .a span { font-size: 13px; color: var(--t2); }
+.a .row { margin-top: 6px; }
+
+/* forms */
+.form { display: grid; gap: 16px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.field { display: grid; gap: 6px; }
+.field label, .field .lab { font-weight: 700; font-size: 13px; }
+.field .hint { font-size: 12.5px; color: var(--t2); }
+.input, select.input, textarea.input { min-height: 44px; border: 1px solid var(--bi); border-radius: var(--r); padding: 0 12px; background: var(--s); width: 100%; }
+textarea.input { padding: 10px 12px; min-height: 80px; }
+.input:focus { outline: 2px solid var(--p); outline-offset: 0; border-color: var(--p); }
+.unit { display: flex; } .unit .input { border-radius: var(--r) 0 0 var(--r); } .unit span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--bi); border-left: 0; border-radius: 0 var(--r) var(--r) 0; background: var(--s2); color: var(--t2); white-space: nowrap; }
+.suggest { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--t2); background: var(--ps); border: 1px dashed #a9c7b6; padding: 6px 10px; border-radius: var(--r); }
+.suggest b { color: var(--p); }
+.suggest button { border: 0; background: none; color: var(--p); font-weight: 700; cursor: pointer; padding: 4px 6px; min-height: 32px; }
+.state { display: flex; gap: 6px; flex-wrap: wrap; }
+.state button { min-height: 34px; padding: 0 10px; border-radius: 99px; border: 1px solid #c9d2cc; background: var(--s); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.state button[aria-pressed="true"] { background: var(--t); color: #fff; border-color: var(--t); }
+.group-h { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: var(--t2); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+.group-h::after { content: ""; flex: 1; height: 1px; background: var(--b); }
+details.adv summary { cursor: pointer; font-weight: 700; color: var(--p); min-height: 40px; display: flex; align-items: center; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.choice { border: 1px solid #c9d2cc; border-radius: var(--rc); background: var(--s); padding: 14px; text-align: left; cursor: pointer; display: grid; gap: 4px; min-height: 76px; }
+.choice:hover { border-color: var(--p); }
+.choice[aria-pressed="true"] { border-color: var(--p); background: var(--ps); box-shadow: inset 0 0 0 1px var(--p); }
+.choice b { font-size: 14px; } .choice span { font-size: 12.5px; color: var(--t2); }
+.steps { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--t2); flex-wrap: wrap; }
+.steps b { color: var(--p); }
+.bar { height: 8px; border-radius: 99px; background: var(--s2); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--p); border-radius: 99px; }
+.review { display: grid; gap: 8px; }
+.review div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--s2); border-radius: var(--r); font-size: 13.5px; }
+.review div b { font-variant-numeric: tabular-nums; text-align: right; }
+
+/* lifecycle */
+.life { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.life span { flex: 1 0 auto; min-width: 92px; text-align: center; font-size: 12px; font-weight: 700; padding: 8px 6px; border-radius: 6px; background: var(--s2); color: var(--t2); }
+.life span.done { background: var(--ps); color: var(--p); } .life span.now { background: var(--p); color: #fff; }
+
+/* overlay: drawer, dialog, search */
+.scrim { position: fixed; inset: 0; background: rgba(25,37,31,.42); z-index: 20; display: none; }
+.scrim.on { display: block; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--s); z-index: 21; box-shadow: var(--sh4); display: flex; flex-direction: column; transform: translateX(105%); transition: transform .25s ease; }
+.drawer.on { transform: none; }
+.drawer header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--b); }
+.drawer .body { padding: 18px 20px; overflow-y: auto; flex: 1; display: grid; gap: 16px; align-content: start; }
+.drawer footer { padding: 14px 20px; border-top: 1px solid var(--b); display: flex; gap: 10px; justify-content: flex-end; }
+.dialog { position: fixed; z-index: 22; left: 50%; top: 18vh; transform: translateX(-50%); width: min(620px, calc(100% - 24px)); background: var(--s); border-radius: 12px; box-shadow: var(--sh4); display: none; }
+.dialog.on { display: block; }
+.palette input { width: 100%; border: 0; border-bottom: 1px solid var(--b); padding: 16px 18px; font-size: 16px; border-radius: 12px 12px 0 0; }
+.palette input:focus { outline: none; }
+.palette ul { list-style: none; margin: 0; padding: 8px; max-height: 50vh; overflow-y: auto; }
+.palette li button { width: 100%; display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 10px; border: 0; background: none; border-radius: var(--r); text-align: left; cursor: pointer; }
+.palette li button:hover, .palette li button:focus-visible { background: var(--ps); }
+.palette .grp { font-size: 11.5px; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: .06em; padding: 10px 10px 4px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--t); color: #fff; padding: 12px 16px; border-radius: 10px; z-index: 30; display: none; gap: 12px; align-items: center; box-shadow: var(--sh3); }
+.toast.on { display: flex; } .toast button { color: #cfe5d8; background: none; border: 0; font-weight: 700; cursor: pointer; min-height: 32px; }
+
+/* misc */
+.skel { background: linear-gradient(90deg, var(--s2), #e9ece8, var(--s2)); background-size: 200% 100%; animation: sh 1.4s infinite; border-radius: 6px; height: 14px; }
+@keyframes sh { to { background-position: -200% 0; } }
+.empty { text-align: center; padding: 36px 20px; display: grid; gap: 8px; justify-items: center; }
+.empty .ic { width: 48px; height: 48px; border-radius: 12px; background: var(--ps); color: var(--p); display: grid; place-items: center; }
+.cam { aspect-ratio: 16/9; border-radius: var(--r); background: linear-gradient(160deg, #cfd8c9, #e9e3cf); position: relative; overflow: hidden; }
+.cam .live { position: absolute; top: 8px; left: 8px; background: rgba(25,37,31,.75); color: #fff; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+.cam .box2 { position: absolute; border: 2px solid #b42318; border-radius: 4px; }
+.fresh { font-size: 12px; display: inline-flex; gap: 5px; align-items: center; }
+.fresh::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chart { width: 100%; height: auto; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--t2); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 13.5px; } .kv dt { color: var(--t2); } .kv dd { margin: 0; font-weight: 600; }
+.notice { padding: 12px 14px; border-radius: var(--r); font-size: 13.5px; }
+.notice.prop { background: var(--golds); color: #5b3f00; border: 1px solid #efdcae; }
+.notice.inf { background: var(--infs); color: #17456f; }
+.list-links { display: grid; gap: 8px; }
+.list-links a { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--b); border-radius: var(--r); text-decoration: none; color: var(--t); background: var(--s); min-height: 48px; }
+.list-links a:hover { border-color: var(--p); }
+.screen-index { columns: 3 220px; font-size: 13px; }
+.screen-index a { display: block; padding: 4px 0; }
+
+/* tablet and phone */
+@media (max-width: 1100px) {
+  .shell { grid-template-columns: 76px minmax(0, 1fr); }
+  .side .lab, .side .farm, .side-foot div, .nav .n { display: none; }
+  .nav a { justify-content: center; padding: 0; } .logo { justify-content: center; padding: 4px 0 12px; } .logo span.word { display: none; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid2, .grid3 { grid-template-columns: 1fr; }
+  .top { padding: 0 20px; } main { padding: 22px 20px 48px; }
+}
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .top { padding: 0 12px; height: 60px; gap: 8px; }
+  .top .rec-top, .search-btn kbd { display: none; }
+  .search-btn { flex: 1; min-width: 0; } .search-btn span { overflow: hidden; text-overflow: ellipsis; }
+  .grid2 > .panel.attn { order: -1; }
+  main { padding: 16px 16px 110px; gap: 14px; }
+  h1 { font-size: 24px; }
+  .fields { grid-template-columns: 1fr; }
+  .metrics { gap: 10px; } .m { padding: 12px; } .m b { font-size: 22px; }
+  .bottom { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; background: var(--s); border-top: 1px solid var(--b); padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
+  .bottom a, .bottom button { display: grid; justify-items: center; gap: 2px; font-size: 11.5px; font-weight: 700; color: var(--t2); min-height: 52px; padding-top: 6px; text-decoration: none; border-radius: 12px; border: 0; background: none; cursor: pointer; }
+  .bottom [aria-current="page"] { color: var(--p); background: var(--ps); }
+  .bottom .rec { background: var(--p); color: #fff; }
+  .work li { grid-template-columns: 46px 26px 1fr; } .work li > :nth-child(4) { grid-column: 3; justify-self: start; }
+  th, td { padding-left: 12px; padding-right: 12px; }
+  .hide-phone { display: none; }
+  .drawer { top: 8vh; border-radius: 16px 16px 0 0; width: 100%; transform: translateY(105%); } .drawer.on { transform: none; }
+  .drawer footer .btn { flex: 1; }
+}
+</style>
+</head>
+<body>
+<div class="banner">Prototype with invented data · nothing is saved or sent · Direction C · <a href="directions.html">compare directions</a> · <a href="#/index">all screens</a></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="animals" viewBox="0 0 24 24"><path d="M16 7a3 3 0 1 0-5.6 1.5L6 13c-1 1-1 3 0 4 2 2 7 2 10-1 2-2 2-5 1-7l3-1-3-1"/><path d="M10 20v2M14 19v3"/></symbol>
+  <symbol id="ops" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6"/></symbol>
+  <symbol id="health" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></symbol>
+  <symbol id="stock" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></symbol>
+  <symbol id="sales" viewBox="0 0 24 24"><path d="M3 4h2l2 12h11l2-8H6M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01"/></symbol>
+  <symbol id="money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v11"/></symbol>
+  <symbol id="insights" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+  <symbol id="egg" viewBox="0 0 24 24"><path d="M12 3c3.5 0 6 6 6 10a6 6 0 0 1-12 0c0-4 2.5-10 6-10z"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path d="M5 20h14l-2-11H7zM9 9a3 3 0 0 1 6 0"/></symbol>
+  <symbol id="move" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="temp" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></symbol>
+  <symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+</svg>
+
+<div class="shell">
+  <nav class="side" aria-label="Main">
+    <div class="logo"><span class="mark">F</span><span class="word">Flockence</span></div>
+    <button class="farm" onclick="go('#/settings')"><span>Sunrise Poultry<small>Broilers and layers</small></span>⌄</button>
+    <div class="nav" id="nav"></div>
+    <div class="side-foot"><span class="avatar">KA</span><div><b>Farm owner</b><div class="small muted">Owner</div></div></div>
+  </nav>
+  <div>
+    <header class="top">
+      <button class="search-btn" onclick="openSearch()" aria-label="Search"><svg class="ico sm"><use href="#search"/></svg><span>Search flocks, records, feed…</span><kbd>/</kbd></button>
+      <div class="grow"></div>
+      <button class="iconb" onclick="go('#/attention')" aria-label="Alerts, 2 need attention"><svg class="ico"><use href="#bell"/></svg><i></i></button>
+      <button class="btn p rec-top" onclick="openRecord()"><svg class="ico"><use href="#plus"/></svg>Record activity</button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="bottom" aria-label="Main">
+  <a href="#/today" data-b="today"><svg class="ico"><use href="#home"/></svg>Today</a>
+  <a href="#/animals" data-b="animals"><svg class="ico"><use href="#animals"/></svg>Animals</a>
+  <button class="rec" onclick="openRecord()"><svg class="ico"><use href="#plus"/></svg>Record</button>
+  <a href="#/more" data-b="more"><svg class="ico"><use href="#more"/></svg>More</a>
+</nav>
+
+<div class="scrim" id="scrim" onclick="closeAll()"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><header><h2 id="drawer-title">Record activity</h2><button class="iconb" onclick="closeAll()" aria-label="Close"><svg class="ico"><use href="#x"/></svg></button></header><div class="body" id="drawer-body"></div><footer id="drawer-foot"></footer></aside>
+<div class="dialog palette" id="palette" role="dialog" aria-modal="true" aria-label="Search"><input id="q" placeholder="Search flocks, records, feed, pages…" autocomplete="off" aria-label="Search"><ul id="results"></ul></div>
+<div class="dialog" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="c-title"><div class="pb" style="display:grid;gap:12px"><h2 id="c-title">Delete this feed purchase?</h2><p class="muted" style="margin:0">40 bags of grower feed from Pinnacle Feeds, 15 December. The 40 bags leave stock and the $1,180 expense is removed. The record is kept as cancelled in the history.</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeAll()">Keep it</button><button class="btn d" onclick="closeAll();toast('Purchase cancelled. Kept in history.')">Cancel purchase</button></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button onclick="hideToast()">Undo</button></div>
+
+<script>
+/* ---------------- synthetic data (invented) ---------------- */
+const farm = { name: "Sunrise Poultry", parish: "Saint Philip" };
+const flocks = [
+  { id: "p1", name: "Broilers, Nov", pen: "Pen 1", kind: "broiler", breed: "Cobb 500", stage: "Finishing", day: 33, of: 42, birds: 2064, started: 2100, loss: 1.7, feed: 168, weight: 2.06, target: 2.15, status: ["ok", "On track"] },
+  { id: "p2", name: "Broilers, Dec", pen: "Pen 2", kind: "broiler", breed: "Ross 308", stage: "Growing", day: 12, of: 42, birds: 1486, started: 1534, loss: 3.1, feed: 54, weight: .38, target: .41, status: ["bad", "High losses"] },
+  { id: "p3", name: "Layers A", pen: "Pen 3", kind: "layer", breed: "Hy-Line Brown", stage: "Laying", week: 31, birds: 1262, started: 1300, loss: .4, feed: 112, lay: 91, status: ["inf", "Laying 91%"] },
+];
+const tasks = [
+  { t: "06:40", what: "Morning check, Pen 1", done: true },
+  { t: "07:15", what: "Collect eggs, Pen 3 · 1,148", done: true },
+  { t: "07:30", what: "Feed used, Pen 1 · 7 bags", done: true },
+  { t: "Now", what: "Morning check, Pen 2", sub: "Count losses and note signs", act: "Start", fn: "openRecord('daily','p2')" },
+  { t: "14:00", what: "Grade and pack eggs, Pen 3", act: "Record", fn: "openRecord('eggs','p3')" },
+  { t: "Sun", what: "Gumboro booster, Pen 2", sub: "As your vet scheduled" },
+];
+const NAV = [
+  ["today", "Today", "home", 2], ["animals", "My animals", "animals"], ["operations", "Farm operations", "ops"], ["health", "Health and care", "health"],
+  ["inventory", "Inventory", "stock"], ["sales", "Sales", "sales"], ["finances", "Finances", "money"], ["insights", "Insights", "insights"],
+];
+const SCREENS = [
+  ["onboarding", "1 · Farm onboarding"], ["species", "2 · Operation and species"], ["today", "3 · Today"], ["today-phone", "4 · Today on a phone"],
+  ["animals", "5 · My animals"], ["flock/p1", "6 · Broiler flock"], ["flock/p3", "7 · Layer flock"], ["sheep", "8 · Sheep (proposed)"],
+  ["new-flock", "9 · Start new flock"], ["record", "10 · Record activity"], ["record/daily", "11 · Daily flock record"], ["record/purchase", "12 · Feed purchase"],
+  ["record/feed", "13 · Feed used"], ["record/losses", "14 · Health and losses"], ["vision", "15 · Farm Vision"], ["inventory", "16 · Inventory"],
+  ["sales", "17 · Sales"], ["finances", "18 · Finances"], ["insights", "19 · Insights"], ["operations", "20 · Connected farm"],
+  ["settings", "21 · Settings and management"], ["attention", "22 · Attention centre"], ["search", "23 · Search"], ["states", "24 · Empty, loading, error, confirm"],
+];
+const fmt = (n) => n.toLocaleString("en-US");
+const $ = (s) => document.querySelector(s);
+
+/* ---------------- shell ---------------- */
+function renderNav(active) {
+  $("#nav").innerHTML = NAV.map(([id, label, ic, n]) => `<a href="#/${id}" ${active === id ? 'aria-current="page"' : ""}><svg class="ico"><use href="#${ic}"/></svg><span class="lab">${label}</span>${n ? `<span class="n">${n}</span>` : ""}</a>`).join("")
+    + `<div class="sep"></div><a href="#/settings" ${active === "settings" ? 'aria-current="page"' : ""}><svg class="ico"><use href="#cog"/></svg><span class="lab">Farm settings</span></a>`;
+  for (const a of document.querySelectorAll(".bottom a")) a.toggleAttribute("aria-current", a.dataset.b === active || (a.dataset.b === "more" && !["today", "animals"].includes(active)));
+  for (const a of document.querySelectorAll(".bottom [aria-current]")) a.setAttribute("aria-current", "page");
+}
+function go(h) { location.hash = h; }
+function metric(label, value, sub, bad) { return `<div class="m"><span>${label}</span><b>${value}</b><small class="${bad ? "bad" : ""}">${sub}</small></div>`; }
+function tag([k, t]) { return `<span class="tag ${k}">${t}</span>`; }
+
+/* ---------------- screens ---------------- */
+const V = {};
+V.today = () => `
+  <div class="head"><div><h1>Today</h1><p>Friday 18 December · 31 °C expected by noon, high humidity</p></div></div>
+  <div class="metrics">
+    ${metric("Live birds", "4,812", "3 flocks · 3 pens")}${metric("Losses, 7 days", "31", "12 more than last week", true)}
+    ${metric("Feed on hand", "4 days", "18 bags grower, 22 layer")}${metric("Next harvest", "9 days", "Pen 1 · about 2,050 birds")}
+  </div>
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h2>Today's work</h2><span class="muted small" id="done-count"></span></div><ul class="work" id="work"></ul></section>
+    <section class="panel attn"><div class="ph"><h2>Needs attention</h2><a class="btn t s" href="#/attention">All alerts</a></div><div class="att">
+      <div class="a r"><b>Pen 2: 14 losses yesterday</b><span>Three times the usual, since Wednesday's heat. Evidence: daily checks 16–18 Dec.</span><div class="row"><a class="btn s" href="#/flock/p2">Open Pen 2</a><button class="btn t s" onclick="openRecord('losses','p2')">Record a health observation</button></div></div>
+      <div class="a w"><b>Grower feed runs out in 4 days</b><span>At 4.4 bags a day. You usually buy 40 bags from Pinnacle Feeds.</span><div class="row"><button class="btn s" onclick="openRecord('purchase')">Record a purchase</button></div></div>
+    </div></section>
+  </div>
+  <section class="panel"><div class="ph"><h2>Active flocks</h2><a class="btn t s" href="#/animals">All animals</a></div><div class="scroll">${flockTable()}</div></section>
+  <section class="panel"><div class="ph"><h2>Recent activity</h2></div><ul class="work">
+    <li><time>07:30</time><span></span><span>Feed used, Pen 1 · 7 bags grower<small>Farm hand · phone</small></span><span></span></li>
+    <li><time>07:15</time><span></span><span>Eggs collected, Pen 3 · 1,148 (14 cracked)<small>Farm hand · phone</small></span><span></span></li>
+    <li><time>Yesterday</time><span></span><span>Daily check, Pen 2 · 14 losses<small>Supervisor · phone</small></span><span></span></li></ul></section>`;
+function flockTable(list = flocks) {
+  return `<table><thead><tr><th>Flock</th><th>Stage</th><th class="n">Birds</th><th class="n hide-phone">Losses</th><th class="n hide-phone">Feed per bird</th><th>Status</th></tr></thead><tbody>${list.map((f) => `
+    <tr class="link" onclick="go('#/flock/${f.id}')" tabindex="0" onkeydown="if(event.key==='Enter')go('#/flock/${f.id}')"><td><b>${f.name}</b> · ${f.pen}</td><td>${f.kind === "layer" ? `Laying · week ${f.week}` : `${f.stage} · day ${f.day} of ${f.of}`}</td><td class="n">${fmt(f.birds)}</td><td class="n hide-phone">${f.loss}%</td><td class="n hide-phone">${f.feed} g</td><td>${tag(f.status)}</td></tr>`).join("")}</tbody></table>`;
+}
+function wireWork() {
+  const ul = $("#work"); if (!ul) return;
+  ul.innerHTML = tasks.map((k, i) => `<li><time>${k.t}</time><button class="box" role="checkbox" aria-checked="${!!k.done}" aria-label="Done: ${k.what}" onclick="tasks[${i}].done=!tasks[${i}].done;wireWork()">${k.done ? '<svg class="ico sm"><use href="#check"/></svg>' : ""}</button><span class="${k.done ? "done" : ""}">${k.what}${k.sub && !k.done ? `<small>${k.sub}</small>` : ""}</span>${k.act && !k.done ? `<button class="btn s" onclick="${k.fn}">${k.act}</button>` : "<span></span>"}</li>`).join("");
+  $("#done-count").textContent = `${tasks.filter((k) => k.done).length} of ${tasks.length} done`;
+}
+V["today-phone"] = () => `<div class="notice inf">Narrow this window below 760 px (or open the page on a phone) to see Today as a farmer sees it on a phone: alert first, one large button for the job in hand, two figures, then the work list, and Today · Animals · Record · More at the bottom.</div>` + V.today();
+
+V.animals = () => `
+  <div class="head"><div><h1>My animals</h1><p>3 groups · 4,812 birds · grouped by pen</p></div><a class="btn p" href="#/new-flock"><svg class="ico"><use href="#plus"/></svg>Start new flock</a></div>
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Active (3)</button><button role="tab" aria-selected="false" onclick="toast('Closed flocks: 14, kept with their full history.')">Closed (14)</button></div>
+  <div class="grid3">${flocks.map((f) => `<a class="panel" href="#/flock/${f.id}" style="text-decoration:none;color:inherit"><div class="pb" style="display:grid;gap:10px">
+    <div class="row" style="justify-content:space-between"><h3>${f.name}</h3>${tag(f.status)}</div>
+    <div class="muted small">${f.pen} · ${f.breed} · ${f.kind === "layer" ? "Layers" : "Broilers"}</div>
+    <div class="bar"><i style="width:${f.kind === "layer" ? 40 : Math.round(f.day / f.of * 100)}%"></i></div>
+    <dl class="kv"><dt>Birds</dt><dd>${fmt(f.birds)} of ${fmt(f.started)}</dd><dt>${f.kind === "layer" ? "Laying" : "Age"}</dt><dd>${f.kind === "layer" ? f.lay + "% · week " + f.week : "day " + f.day + " of " + f.of}</dd></dl></div></a>`).join("")}</div>
+  <section class="panel"><div class="ph"><h2>Other animals</h2><span class="tag prop">Proposed extension</span></div><div class="pb row" style="justify-content:space-between"><span class="muted">Sheep, goats, cattle and pigs are not in Flockence yet. This shows where they would sit.</span><a class="btn s" href="#/sheep">See the sheep example</a></div></section>`;
+
+V.flock = (id) => {
+  const f = flocks.find((x) => x.id === id) || flocks[0];
+  const layer = f.kind === "layer";
+  const stages = layer ? ["Chicks", "Brooding", "Growing", "Pre-lay", "Laying", "End of lay"] : ["Placement", "Brooding", "Growing", "Finishing", "Harvest", "Closed"];
+  const now = layer ? 4 : f.day < 14 ? 2 : f.day < 28 ? 2 : 3;
+  return `<div><div class="crumbs"><a href="#/animals">My animals</a> / ${f.name}</div>
+  <div class="head"><div><h1>${f.name}</h1><p>${f.pen} · ${f.breed} · ${layer ? "started as point-of-lay pullets, week 18" : "placed 16 Nov as day-old chicks"}</p></div>
+  <div class="row"><button class="btn" onclick="openRecord('${layer ? "eggs" : "weight"}','${f.id}')">${layer ? "Record eggs" : "Record weights"}</button><button class="btn p" onclick="openRecord('daily','${f.id}')"><svg class="ico"><use href="#plus"/></svg>Daily record</button></div></div></div>
+  <div class="life" aria-label="Lifecycle">${stages.map((s, i) => `<span class="${i < now ? "done" : i === now ? "now" : ""}">${s}</span>`).join("")}</div>
+  <div class="metrics">${layer
+    ? metric("Hens", fmt(f.birds), `${fmt(f.started - f.birds)} lost since placement`) + metric("Laying rate", f.lay + "%", "breed guide 93% at week 31") + metric("Eggs today", "1,148", "14 cracked · 1.2%") + metric("Feed per hen", f.feed + " g", "a day, last 7 days")
+    : metric("Birds", fmt(f.birds), `${fmt(f.started - f.birds)} lost · ${f.loss}%`, f.loss > 3) + metric("Average weight", f.weight + " kg", `breed target ${f.target} kg`) + metric("Feed conversion", id === "p1" ? "1.58" : "1.21", "kg feed per kg gained") + metric("Expected harvest", id === "p1" ? "27 Dec" : "18 Jan", "estimate · from growth so far")}</div>
+  <div class="tabs" role="tablist" id="ftabs">${["Overview", "Records", layer ? "Eggs" : "Growth", "Health", "Feed and water", "Costs"].map((t, i) => `<button role="tab" aria-selected="${i === 0}" onclick="for(const b of document.querySelectorAll('#ftabs button'))b.setAttribute('aria-selected',b===this)">${t}</button>`).join("")}</div>
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h2>${layer ? "Laying rate, last 8 weeks" : "Growth against breed target"}</h2><span class="tag mut">Measured</span></div><div class="pb">${layer ? layChart() : growthChart()}</div></section>
+    <section class="panel"><div class="ph"><h2>House now</h2><span class="fresh" style="color:var(--ok)">Live · 2 min ago</span></div><div class="pb" style="display:grid;gap:12px">
+      <div class="cam"><span class="live">Camera · ${f.pen}</span></div>
+      <dl class="kv"><dt>Temperature</dt><dd>29.4 °C</dd><dt>Humidity</dt><dd>78%</dd><dt>Water today</dt><dd>${layer ? "312" : id === "p1" ? "590" : "210"} L</dd><dt>Fans</dt><dd>3 of 4 on</dd></dl></div></section>
+  </div>
+  ${layer ? "" : `<section class="panel"><div class="ph"><h2>Harvest</h2><span class="tag inf">Estimate</span></div><div class="pb row" style="justify-content:space-between"><span>About ${fmt(Math.round(f.birds * .99))} birds at ${id === "p1" ? "2.4" : "2.3"} kg on ${id === "p1" ? "27 December" : "18 January"}. Partial harvests can be recorded too.</span><button class="btn s" onclick="toast('Harvest planning opens here: transport, slaughter, processing and meat lots stay connected.')">Plan the harvest</button></div></section>`}`;
+};
+function growthChart() { return `<svg class="chart" viewBox="0 0 560 200" role="img" aria-label="Average weight is just under the breed target on every weighing"><g stroke="#e1e6e2"><path d="M40 20H550M40 70H550M40 120H550M40 170H550"/></g><g fill="#626f68" font-size="11"><text x="6" y="24">2.4 kg</text><text x="6" y="74">1.6</text><text x="6" y="124">0.8</text><text x="6" y="174">0</text></g><path d="M40 170 C150 165 240 140 330 110 S480 45 550 28" fill="none" stroke="#b6c2ba" stroke-width="2" stroke-dasharray="5 5"/><path d="M40 170 C150 166 240 143 330 114 S470 54 520 40" fill="none" stroke="#245c45" stroke-width="2.5"/><circle cx="520" cy="40" r="5" fill="#245c45" stroke="#fff" stroke-width="2"/></svg><div class="legend"><span><i style="background:#245c45"></i>Average weight (weighed)</span><span><i style="background:#b6c2ba"></i>Breed target</span></div>`; }
+function layChart() { const v = [94, 94, 93, 93, 92, 92, 91, 91]; return `<svg class="chart" viewBox="0 0 560 200" role="img" aria-label="Laying rate fell slowly from 94 to 91 percent over 8 weeks"><g stroke="#e1e6e2"><path d="M40 20H550M40 95H550M40 170H550"/></g><g fill="#626f68" font-size="11"><text x="6" y="24">100%</text><text x="6" y="99">90%</text><text x="6" y="174">80%</text></g>${v.map((x, i) => `<rect x="${55 + i * 62}" y="${170 - (x - 80) * 7.5}" width="34" height="${(x - 80) * 7.5}" rx="4" fill="${i === 7 ? "#245c45" : "#a9c7b6"}"/>`).join("")}</svg><div class="legend"><span><i style="background:#245c45"></i>This week</span><span><i style="background:#a9c7b6"></i>Earlier weeks</span></div>`; }
+
+V.sheep = () => `<div class="notice prop"><b>Proposed extension, not in Flockence.</b> Shows how a sheep flock would use the same pages: its own lifecycle and words, shared feed, health, costs and records. Needs validated models, rules and tests before it is built.</div>
+  <div><div class="crumbs"><a href="#/animals">My animals</a> / Blackbelly ewes</div><div class="head"><div><h1>Blackbelly ewes</h1><p>Paddock 2 · 38 ewes, 1 ram · Barbados Blackbelly</p></div><button class="btn p" onclick="toast('Proposed: lambing would be recorded here.')">Record lambing</button></div></div>
+  <div class="life"><span class="done">Breeding</span><span class="now">Gestation</span><span>Lambing</span><span>Nursing</span><span>Weaning</span><span>Growing</span><span>Sale or keep</span></div>
+  <div class="metrics">${metric("Ewes", "38", "1 ram")}${metric("Due to lamb", "21", "from 3 January · estimate")}${metric("Lambs on hand", "0", "last crop weaned in October")}${metric("Next worming", "9 Jan", "as your vet planned")}</div>
+  <section class="panel"><div class="ph"><h2>Animals</h2><span class="muted small">Tracked one by one, by ear tag</span></div><div class="scroll"><table><thead><tr><th>Tag</th><th>Born</th><th>Status</th><th class="n">Last weight</th></tr></thead><tbody><tr><td>BB-014</td><td>2023</td><td>${tag(["inf", "Pregnant"])}</td><td class="n">41 kg</td></tr><tr><td>BB-022</td><td>2022</td><td>${tag(["inf", "Pregnant"])}</td><td class="n">44 kg</td></tr><tr><td>BB-031</td><td>2024</td><td>${tag(["mut", "Open"])}</td><td class="n">37 kg</td></tr></tbody></table></div></section>`;
+
+/* onboarding */
+let ob = { step: 1, species: new Set(["Chickens"]), purpose: new Set(["Broilers", "Layers"]) };
+V.onboarding = () => {
+  const s = ob.step;
+  const bar = `<div class="steps"><b>Step ${s} of 3</b> · ${["Your farm", "What you keep", "Where they live"][s - 1]}</div><div class="bar"><i style="width:${s * 33.3}%"></i></div>`;
+  let body;
+  if (s === 1) body = `<div class="fields"><div class="field"><label for="fn">Farm name</label><input class="input" id="fn" value="Sunrise Poultry"></div><div class="field"><label for="co">Country</label><select class="input" id="co"><option>Barbados</option><option>Jamaica</option><option>Trinidad and Tobago</option><option>Guyana</option></select><span class="hint">Sets currency, units and the parish or region list.</span></div><div class="field"><label for="pa">Parish</label><select class="input" id="pa"><option>Saint Philip</option><option>Saint Michael</option><option>Saint George</option></select></div><div class="field"><label for="un">Units</label><select class="input" id="un"><option>Kilograms, litres</option><option>Pounds, gallons</option></select></div></div>`;
+  else if (s === 2) body = V.species(true);
+  else body = `<p class="muted" style="margin:0">Name the houses, pens or paddocks you use now. You can add more later.</p><div class="fields"><div class="field"><label>House or pen 1</label><input class="input" value="Pen 1"></div><div class="field"><label>Holds about</label><div class="unit"><input class="input" inputmode="numeric" value="2,200"><span>birds</span></div></div><div class="field"><label>House or pen 2</label><input class="input" value="Pen 2"></div><div class="field"><label>Holds about</label><div class="unit"><input class="input" inputmode="numeric" value="1,600"><span>birds</span></div></div></div><button class="btn t" style="justify-self:start" onclick="toast('Another house added')"><svg class="ico"><use href="#plus"/></svg>Add another</button>`;
+  return `<div class="panel" style="max-width:760px;width:100%;justify-self:center"><div class="pb form">${bar}<h1>${["Set up your farm", "What do you keep?", "Your houses and pens"][s - 1]}</h1>${body}
+    <div class="row" style="justify-content:space-between">${s > 1 ? `<button class="btn" onclick="ob.step--;render()">Back</button>` : `<span class="muted small">About 2 minutes · everything can be changed later</span>`}
+    ${s < 3 ? `<button class="btn p" onclick="ob.step++;render()">Continue</button>` : `<button class="btn p" onclick="ob.step=1;toast('Farm set up. Flockence shows only what you keep.');go('#/new-flock')">Finish and start a flock</button>`}</div></div></div>`;
+};
+V.species = (inner) => {
+  const sp = [["Chickens", "Broilers, layers, breeders"], ["Ducks", "Meat, eggs"], ["Sheep", "Meat, breeding"], ["Goats", "Meat, dairy, breeding"], ["Cattle", "Beef, dairy"], ["Pigs", "Breeding, finishing"], ["Rabbits", "Meat, breeding"]];
+  const pu = ["Broilers", "Layers", "Breeders"];
+  const html = `<div class="field"><span class="lab">Animals</span><div class="choices">${sp.map(([n, d]) => `<button class="choice" aria-pressed="${ob.species.has(n)}" onclick="ob.species.has('${n}')?ob.species.delete('${n}'):ob.species.add('${n}');render()"><b>${n}</b><span>${d}</span>${n === "Chickens" || n === "Ducks" ? "" : `<span class="tag prop" style="justify-self:start">Proposed</span>`}</button>`).join("")}</div></div>
+    ${ob.species.has("Chickens") ? `<div class="field"><span class="lab">Chickens for</span><div class="choices">${pu.map((p) => `<button class="choice" aria-pressed="${ob.purpose.has(p)}" onclick="ob.purpose.has('${p}')?ob.purpose.delete('${p}'):ob.purpose.add('${p}');render()"><b>${p}</b><span>${{ Broilers: "Meat birds, grown in batches", Layers: "Hens for eggs", Breeders: "Hatching eggs" }[p]}</span></button>`).join("")}</div></div>` : ""}
+    <div class="notice inf">Flockence will show ${[...ob.purpose].join(" and ").toLowerCase() || "nothing yet"} pages${ob.purpose.has("Layers") ? ", egg collection and grading" : ""}${ob.purpose.has("Broilers") ? ", harvest, slaughter and meat lots" : ""}. Nothing you don't keep appears in your menus; it stays available in Settings.</div>`;
+  return inner ? html : `<div class="head"><div><h1>Operation and species</h1><p>What you keep decides what Flockence shows</p></div></div><div class="panel"><div class="pb form">${html}<div class="row" style="justify-content:flex-end"><button class="btn p" onclick="toast('Saved. Menus updated.')">Save</button></div></div></div>`;
+};
+
+/* start new flock with suggestions */
+let nf = { chicks: 120, supplier: "Caribbean Hatchery", pen: "Pen 2", days: 42, feed: "Pinnacle Broiler Starter", dismissed: new Set() };
+V["new-flock"] = () => {
+  const sug = (key, text) => nf.dismissed.has(key) ? "" : `<div class="suggest"><span>Suggested: <b>${text}</b></span><button onclick="nf.dismissed.add('${key}');render()">Dismiss</button></div>`;
+  return `<div><div class="crumbs"><a href="#/animals">My animals</a> / Start new flock</div><div class="head"><div><h1>Start new flock</h1><p>Filled from your last three broiler batches. Change anything before you confirm.</p></div></div></div>
+  <div class="grid2"><section class="panel"><div class="pb form">
+    <div class="fields">
+      <div class="field"><label for="ch">Number of chicks</label><div class="unit"><input class="input" id="ch" inputmode="numeric" value="${nf.chicks}" oninput="nf.chicks=+this.value||0;upd()"><span>chicks</span></div>${sug("ch", "120: your last three batches started with 120")}</div>
+      <div class="field"><label for="sp">Supplier</label><select class="input" id="sp"><option>Caribbean Hatchery</option><option>Island Chicks Ltd</option><option>+ New supplier</option></select>${sug("sp", "Caribbean Hatchery: used for 5 of 6 batches")}</div>
+      <div class="field"><label for="pe">House or pen</label><select class="input" id="pe"><option>Pen 2 (empty from 22 Dec)</option><option>Pen 4 (empty)</option></select><span class="hint">Only empty or soon-empty pens are offered.</span></div>
+      <div class="field"><label for="br">Breed</label><select class="input" id="br"><option>Cobb 500</option><option>Ross 308</option></select></div>
+      <div class="field"><label for="dt">Arrival date</label><input class="input" id="dt" type="date" value="2026-12-28"></div>
+      <div class="field"><label for="dy">Grow for</label><div class="unit"><input class="input" id="dy" inputmode="numeric" value="${nf.days}" oninput="nf.days=+this.value||0;upd()"><span>days</span></div>${sug("dy", "42 days: your usual")}</div>
+      <div class="field"><label for="pr">Price per chick</label><div class="unit"><input class="input" id="pr" inputmode="decimal" value="1.85" oninput="upd()"><span>BBD</span></div>${sug("pr", "$1.85: last paid on 16 Nov")}</div>
+      <div class="field"><label for="fd">Starter feed</label><select class="input" id="fd"><option>Pinnacle Broiler Starter</option><option>Other</option></select></div>
+    </div>
+    <details class="adv"><summary>More details (optional)</summary><div class="fields"><div class="field"><label>Batch reference</label><input class="input" placeholder="e.g. hatchery invoice number"></div><div class="field"><label>Notes</label><input class="input"></div></div></details>
+  </div></section>
+  <section class="panel"><div class="ph"><h2>What will be created</h2><span class="tag inf">Review</span></div><div class="pb review" id="nf-review"></div><div class="pb" style="padding-top:0;display:grid;gap:10px"><button class="btn p block" onclick="toast('Flock started: Broilers, Dec 28 · Pen 2. Chick purchase recorded once.');go('#/flock/p2')">Confirm and start flock</button><a class="btn block" href="#/animals">Cancel</a></div></section></div>`;
+};
+function upd() {
+  const r = $("#nf-review"); if (!r) return;
+  const price = +($("#pr")?.value || 1.85);
+  r.innerHTML = `<div><span>Flock</span><b>${fmt(nf.chicks)} chicks · Pen 2</b></div><div><span>Chick purchase (one expense)</span><b>$${fmt(Math.round(nf.chicks * price * 100) / 100)}</b></div><div><span>Expected harvest</span><b>${nf.days} days · 8 Feb (estimate)</b></div><div><span>Feed needed to harvest</span><b>about ${Math.round(nf.chicks * 4.2 / 25)} bags (estimate)</b></div><div><span>Tasks added</span><b>Daily checks; vaccinations only if your vet's plan is set</b></div>`;
+}
+
+/* record activity */
+const ACTS = [["daily", "Daily check", "clip"], ["feed", "Feed used", "stock"], ["water", "Water reading", "drop"], ["losses", "Losses and health", "health"], ["weight", "Weights", "scale"], ["eggs", "Egg collection", "egg"],
+  ["move", "Move animals", "move"], ["purchase", "Purchase", "stock"], ["expense", "Expense", "money"], ["sale", "Sale", "sales"], ["clean", "Cleaning or maintenance", "wrench"], ["env", "Farm conditions", "temp"]];
+let rec = { kind: null, flock: "p2", step: "form", states: {} };
+function openRecord(kind = null, flock) { rec = { kind, flock: flock || rec.flock || "p2", step: "form", states: {} }; drawRecord(); $("#scrim").classList.add("on"); $("#drawer").classList.add("on"); setTimeout(() => $("#drawer .body button, #drawer .body input")?.focus(), 260); }
+function closeAll() { for (const id of ["scrim", "drawer", "palette", "confirm"]) $("#" + id).classList.remove("on"); }
+function qty(id, label, unit, opts = {}) {
+  const st = rec.states[id] || "value";
+  return `<div class="field"><label for="${id}">${label}</label><div class="unit"><input class="input" id="${id}" inputmode="${opts.dec ? "decimal" : "numeric"}" value="${st === "value" ? (opts.v ?? "") : ""}" ${st !== "value" ? "disabled" : ""} placeholder="${st === "value" ? "" : { none: "0: none", unknown: "Not counted", na: "Not applicable" }[st]}"><span>${unit}</span></div>
+    ${opts.states === false ? "" : `<div class="state" role="group" aria-label="${label}: what the number means">${[["value", "Number"], ["none", "None (0)"], ["unknown", "Not counted"]].map(([k, t]) => `<button aria-pressed="${st === k}" onclick="rec.states['${id}']='${k}';drawRecord()">${t}</button>`).join("")}</div>`}
+    ${opts.sug ? `<div class="suggest">${opts.sug}</div>` : ""}</div>`;
+}
+function flockPick() { return `<div class="field"><label for="rf">Flock</label><select class="input" id="rf" onchange="rec.flock=this.value;drawRecord()">${flocks.map((f) => `<option value="${f.id}" ${f.id === rec.flock ? "selected" : ""}>${f.name} · ${f.pen}</option>`).join("")}</select></div>`; }
+function drawRecord() {
+  const body = $("#drawer-body"), foot = $("#drawer-foot"), title = $("#drawer-title");
+  const f = flocks.find((x) => x.id === rec.flock);
+  if (!rec.kind) {
+    title.textContent = "Record activity";
+    body.innerHTML = `<p class="muted" style="margin:0">What did you do? Flock, date and pen are filled in from where you are.</p><div class="choices">${ACTS.map(([k, t, ic]) => `<button class="choice" onclick="rec.kind='${k}';drawRecord()"><svg class="ico" style="color:var(--p)"><use href="#${ic}"/></svg><b>${t}</b></button>`).join("")}</div>`;
+    foot.innerHTML = `<button class="btn" onclick="closeAll()">Close</button>`; return;
+  }
+  const back = `<button class="btn" onclick="rec.kind=null;drawRecord()">Back</button>`;
+  if (rec.step === "review") {
+    title.textContent = "Check before saving";
+    const lines = { purchase: [["Stock in", "40 bags grower feed (1,000 kg)"], ["Expense", "$1,180.00 · one record"], ["Supplier", "Pinnacle Feeds"], ["Paid", "Not yet · due 15 Jan"]], feed: [["Stock out", "4 bags grower (100 kg)"], ["Flock", f.name], ["Grower left after this", "14 bags · about 3 days"]], losses: [["Losses", "6 birds"], ["Live birds after this", fmt(f.birds - 6)], ["Health observation", "Panting, wet litter near drinkers"]] }[rec.kind] || [];
+    body.innerHTML = `<p class="muted" style="margin:0">This changes stock${rec.kind === "purchase" ? " and money" : ""}. Nothing is saved until you confirm.</p><div class="review">${lines.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>`;
+    foot.innerHTML = `<button class="btn" onclick="rec.step='form';drawRecord()">Change</button><button class="btn p" onclick="closeAll();toast('Saved. Today and the flock are updated.')">Confirm and save</button>`; return;
+  }
+  const save = (review) => review ? `<button class="btn p" onclick="rec.step='review';drawRecord()">Review</button>` : `<button class="btn p" onclick="closeAll();toast('Saved. Today and the flock are updated.')">Save</button>`;
+  const t = ACTS.find((a) => a[0] === rec.kind)[1]; title.textContent = t;
+  if (rec.kind === "daily") {
+    body.innerHTML = `${flockPick()}<div class="field"><label for="d">Date</label><input class="input" id="d" type="date" value="2026-12-18"></div>
+      <div class="group-h">Needed</div>${qty("dl", "New losses", "birds", { sug: `Yesterday: <b>14</b> · usual for this flock: 4` })}
+      <div class="group-h">Recommended</div>${qty("df", "Feed used", "bags", { v: f.kind === "layer" ? 6 : 4, sug: `Usual: <b>${f.kind === "layer" ? 6 : 4} bags</b> a day` })}${qty("dw", "Water used", "litres", { v: "", sug: "Water meter not connected for this pen" })}
+      ${f.kind === "layer" ? qty("de", "Eggs collected", "eggs", { v: 1148 }) : ""}
+      <details class="adv"><summary>More: weights, conditions, photo, notes</summary><div class="form">${qty("ds", "Sample weight, average", "kg", { dec: true, states: false })}<div class="field"><label>Signs seen</label><div class="state">${["None", "Panting", "Wet litter", "Lame birds", "Off feed"].map((s, i) => `<button aria-pressed="${i === 0}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')">${s}</button>`).join("")}</div></div><div class="field"><label>Notes</label><textarea class="input"></textarea></div><button class="btn" style="justify-self:start" onclick="toast('Photo added (pretend)')"><svg class="ico"><use href="#cam"/></svg>Add a photo</button></div></details>
+      <div class="notice inf small">House temperature and humidity come from the sensor in ${f.pen}; you don't need to type them.</div>`;
+    foot.innerHTML = `${back}${save(false)}`;
+  } else if (rec.kind === "purchase") {
+    body.innerHTML = `<div class="field"><label>Supplier</label><select class="input"><option>Pinnacle Feeds</option><option>Island Agri Supplies</option><option>+ New supplier</option></select><div class="suggest">Your usual: <b>40 bags grower from Pinnacle Feeds at $29.50</b><button onclick="toast('Filled from your last purchase')">Use</button></div></div>
+      <div class="fields"><div class="field"><label>Product</label><select class="input"><option>Grower feed, 25 kg bag</option><option>Starter feed, 25 kg bag</option><option>Layer mash, 25 kg bag</option></select></div>${qty("pq", "Quantity", "bags", { v: 40, states: false })}<div class="field"><label>Price per bag</label><div class="unit"><input class="input" inputmode="decimal" value="29.50"><span>BBD</span></div><span class="hint">Last time $29.50 (15 Nov)</span></div><div class="field"><label>Paid</label><select class="input"><option>Not yet</option><option>Paid in full</option><option>Part paid</option></select></div></div>
+      <div class="field"><label>Which flocks is it for?</label><select class="input"><option>Shared: split by what each flock eats</option><option>Pen 1 only</option><option>Pen 2 only</option></select><span class="hint">A shared purchase is one expense, shared out when feed is used. It never becomes several expenses.</span></div>`;
+    foot.innerHTML = `${back}${save(true)}`;
+  } else if (rec.kind === "feed") {
+    body.innerHTML = `${flockPick()}${qty("fq", "Feed used", "bags", { v: 4, states: false, sug: `Usual for ${f.name}: <b>4 bags</b> a day` })}<div class="field"><label>From stock</label><select class="input"><option>Grower feed · 18 bags left</option><option>Starter feed · 6 bags left</option></select></div><div class="notice inf small">Feed used comes out of stock and is costed to this flock at the price you paid.</div>`;
+    foot.innerHTML = `${back}${save(true)}`;
+  } else if (rec.kind === "losses") {
+    body.innerHTML = `${flockPick()}${qty("lq", "Birds lost", "birds", { v: 6 })}<div class="field"><label>What did you see?</label><div class="state">${["Found dead", "Culled", "Panting", "Wet litter", "Swollen heads", "Diarrhoea"].map((s, i) => `<button aria-pressed="${i === 0 || i === 2}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')">${s}</button>`).join("")}</div></div>
+      <div class="field"><label>Notes</label><textarea class="input">Losses near the drinkers at the hot end.</textarea></div>
+      <div class="notice inf small">Flockence records what you saw. It does not diagnose or suggest medicines: talk to your vet. Sudden high losses may need reporting to the Veterinary Services; your country setting decides what is shown here.</div>`;
+    foot.innerHTML = `${back}${save(true)}`;
+  } else if (rec.kind === "eggs") {
+    body.innerHTML = `${flockPick()}${qty("eg", "Eggs collected", "eggs", { v: 1148, sug: "Yesterday: <b>1,162</b>" })}${qty("ec", "Cracked or dirty", "eggs", { v: 14 })}<details class="adv"><summary>Grade now (optional)</summary><div class="fields">${["Large", "Medium", "Small"].map((g) => qty("g" + g, g, "eggs", { states: false })).join("")}</div></details>`;
+    foot.innerHTML = `${back}${save(false)}`;
+  } else {
+    body.innerHTML = `${flockPick()}<div class="notice inf">In the full design, "${t}" opens its own short form here, filled in from the flock, pen and date you're on. This prototype shows the daily check, feed used, purchase, losses and eggs in full.</div>`;
+    foot.innerHTML = `${back}${save(false)}`;
+  }
+}
+V.record = (kind) => { setTimeout(() => { if (location.hash.startsWith('#/record')) openRecord(kind || null); }, 50); return V.today(); };
+
+V.vision = () => `<div class="head"><div><h1>Farm Vision</h1><p>Camera checks of your pens. What it sees, not a diagnosis.</p></div><button class="btn p" onclick="toast('Check requested for Pen 2. Results in about a minute.')">Check Pen 2 now</button></div>
+  <div class="grid2"><section class="panel"><div class="ph"><h2>Pen 2 · 07:00 check</h2><span class="tag warn">Review</span></div><div class="pb" style="display:grid;gap:12px"><div class="cam"><span class="live">Pen 2 · 07:00</span><span class="box2" style="left:62%;top:58%;width:9%;height:14%"></span><span class="box2" style="left:24%;top:66%;width:8%;height:12%"></span></div>
+    <dl class="kv"><dt>Seen</dt><dd>2 birds not moving across 3 photos</dd><dt>Also seen</dt><dd>Birds bunched away from the hot end</dd><dt>How sure</dt><dd>Medium · lighting was poor</dd></dl>
+    <div class="row"><button class="btn s" onclick="toast('Marked as confirmed by you')">Confirm I saw this</button><button class="btn t s" onclick="toast('Marked as wrong. This helps accuracy.')">This is wrong</button></div></div></section>
+  <section class="panel"><div class="ph"><h2>Recent checks</h2></div><ul class="work"><li><time>07:00</time><span></span><span>Pen 2 · 2 still birds<small>Waiting for your review</small></span>${tag(["warn", "Review"])}</li><li><time>07:00</time><span></span><span>Pen 1 · nothing unusual</span>${tag(["ok", "Fine"])}</li><li><time>Yesterday</time><span></span><span>Pen 3 · nothing unusual</span>${tag(["ok", "Fine"])}</li></ul></section></div>`;
+
+V.inventory = () => `<div class="head"><div><h1>Inventory</h1><p>Feed, medicines, supplies and what you produce</p></div><button class="btn p" onclick="openRecord('purchase')"><svg class="ico"><use href="#plus"/></svg>Record a purchase</button></div>
+  <div class="tabs"><button aria-selected="true">Feed</button><button aria-selected="false">Medicines</button><button aria-selected="false">Supplies</button><button aria-selected="false">Eggs</button><button aria-selected="false">Meat</button></div>
+  <section class="panel"><div class="scroll"><table><thead><tr><th>Item</th><th class="n">On hand</th><th class="n">Use a day</th><th class="n">Lasts</th><th>Reorder</th></tr></thead><tbody>
+    <tr><td><b>Grower feed</b> · 25 kg bag</td><td class="n">18 bags</td><td class="n">4.4</td><td class="n">4 days</td><td><span class="tag warn">Buy soon</span> <span class="small muted">usual: 40 bags</span></td></tr>
+    <tr><td><b>Layer mash</b> · 25 kg bag</td><td class="n">22 bags</td><td class="n">5.7</td><td class="n">4 days</td><td><span class="tag warn">Buy soon</span></td></tr>
+    <tr><td><b>Starter feed</b> · 25 kg bag</td><td class="n">6 bags</td><td class="n">0</td><td class="n">not in use</td><td><span class="tag mut">Not needed</span></td></tr>
+  </tbody></table></div></section>
+  <div class="notice inf small">"Lasts" is an estimate from the last 7 days of feed used. It is not an order: nothing is bought for you.</div>
+  <section class="panel"><div class="ph"><h2>Recent movements</h2><button class="btn t s" onclick="openConfirm()">Cancel a purchase…</button></div><ul class="work"><li><time>Today</time><span></span><span>Used · Pen 1 · 7 bags grower</span><span></span></li><li><time>15 Dec</time><span></span><span>Bought · 40 bags grower · Pinnacle Feeds</span><span></span></li></ul></section>`;
+
+V.sales = () => `<div class="head"><div><h1>Sales</h1><p>Customers, orders, invoices, payments and deliveries in one place</p></div><button class="btn p" onclick="openRecord('sale')"><svg class="ico"><use href="#plus"/></svg>New sale</button></div>
+  <div class="metrics">${metric("To be paid", "$3,420", "4 invoices · 1 overdue", true)}${metric("Sold this month", "$11,860", "eggs and dressed birds")}${metric("Orders to deliver", "3", "next: Friday")}${metric("Eggs in stock", "214 trays", "graded")}</div>
+  <section class="panel"><div class="ph"><h2>Orders</h2><div class="tabs" style="border:0"><button aria-selected="true">Open</button><button aria-selected="false">Paid</button></div></div><div class="scroll"><table><thead><tr><th>Customer</th><th>Order</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>
+    <tr class="link"><td><b>Oistins Mini Mart</b></td><td>40 trays large eggs</td><td class="n">$560.00</td><td>${tag(["bad", "Overdue 6 days"])}</td></tr>
+    <tr class="link"><td><b>Bay Street Grill</b></td><td>120 dressed birds</td><td class="n">$1,980.00</td><td>${tag(["inf", "Deliver Friday"])}</td></tr>
+    <tr class="link"><td><b>Walk-in sales</b></td><td>Eggs, 18 Dec</td><td class="n">$186.00</td><td>${tag(["ok", "Paid"])}</td></tr></tbody></table></div></section>`;
+
+V.finances = () => `<div class="head"><div><h1>Finances</h1><p>December so far · actual figures only, estimates are marked</p></div><button class="btn p" onclick="openRecord('expense')"><svg class="ico"><use href="#plus"/></svg>Record an expense</button></div>
+  <div class="metrics">${metric("Money in", "$11,860", "sales recorded")}${metric("Money out", "$8,940", "feed 71%")}${metric("Sales less costs", "$2,920", "this month")}${metric("Cost per bird, Pen 1", "$9.40", "so far · actual")}</div>
+  <section class="panel"><div class="ph"><h2>Where the money went</h2></div><div class="scroll"><table><thead><tr><th>Category</th><th class="n">Amount</th><th class="n hide-phone">Share</th><th>Linked to</th></tr></thead><tbody>
+    <tr><td>Feed</td><td class="n">$6,350</td><td class="n hide-phone">71%</td><td>Shared, split by feed used</td></tr><tr><td>Chicks</td><td class="n">$2,838</td><td class="n hide-phone">—</td><td>Broilers, Dec</td></tr><tr><td>Electricity</td><td class="n">$410</td><td class="n hide-phone">5%</td><td>Shared across pens</td></tr></tbody></table></div></section>`;
+
+V.insights = () => `<div class="head"><div><h1>Insights</h1><p>Reports, comparisons and forecasts. Forecasts are marked as estimates.</p></div><button class="btn" onclick="toast('Report prepared for printing')">Print a report</button></div>
+  <div class="grid2"><section class="panel"><div class="ph"><h2>Broiler batches compared</h2><span class="tag mut">Measured</span></div><div class="scroll"><table><thead><tr><th>Batch</th><th class="n">Losses</th><th class="n">Feed conv.</th><th class="n">Cost per kg</th></tr></thead><tbody><tr><td>Sep</td><td class="n">2.4%</td><td class="n">1.66</td><td class="n">$4.12</td></tr><tr><td>Oct</td><td class="n">2.0%</td><td class="n">1.61</td><td class="n">$4.05</td></tr><tr><td>Nov (running)</td><td class="n">1.7%</td><td class="n">1.58</td><td class="n">$3.98</td></tr></tbody></table></div></section>
+  <section class="panel"><div class="ph"><h2>Next 30 days</h2><span class="tag inf">Estimate</span></div><div class="pb list-links"><a href="#/inventory"><span>Feed to buy: about 160 bags</span>›</a><a href="#/flock/p1"><span>Pen 1 harvest: 27 Dec, ~4,900 kg</span>›</a><a href="#/flock/p3"><span>Eggs: ~33,000 at the current rate</span>›</a></div></section></div>
+  <section class="panel"><div class="ph"><h2>More reports</h2><span class="muted small">Level 4: detailed analysis, when you need it</span></div><div class="pb list-links"><a href="#/insights"><span>Profit by flock</span>›</a><a href="#/insights"><span>Year on year</span>›</a><a href="#/insights"><span>Climate and losses</span>›</a></div></section>`;
+
+V.operations = () => `<div class="head"><div><h1>Farm operations</h1><p>Houses, water, conditions and equipment, pen by pen</p></div><button class="btn" onclick="openRecord('clean')">Record cleaning or maintenance</button></div>
+  <div class="grid3">${[["Pen 1", "29.4 °C", "74%", "live", "2 min ago", "Fans 3 of 4"], ["Pen 2", "31.8 °C", "81%", "live", "1 min ago", "Fans 4 of 4 · misting on"], ["Pen 3", "—", "—", "stale", "3 hours ago", "Sensor offline"]].map(([p, t, h, st, ago, eq]) => `<section class="panel"><div class="ph"><h2>${p}</h2><span class="fresh" style="color:${st === "live" ? "var(--ok)" : "var(--warn)"}">${st === "live" ? "Live" : "Old reading"} · ${ago}</span></div><div class="pb"><dl class="kv"><dt>Temperature</dt><dd>${t}</dd><dt>Humidity</dt><dd>${h}</dd><dt>Equipment</dt><dd>${eq}</dd><dt>Water today</dt><dd>${p === "Pen 3" ? "312 L (meter)" : p === "Pen 1" ? "590 L (meter)" : "typed: 210 L"}</dd></dl>${st === "stale" ? `<div class="notice" style="background:var(--warns);color:var(--warn);margin-top:10px">This reading is 3 hours old and is not shown as current. Check the sensor's power.</div>` : ""}</div></section>`).join("")}</div>
+  <section class="panel"><div class="ph"><h2>Heat today</h2><span class="tag warn">Hot from 11:00</span></div><div class="pb">31 °C and 80% humidity expected at noon. Pen 2 is already at 31.8 °C. Check drinkers and airflow at the hot end.</div></section>
+  <div class="notice inf small">Monitoring only. Switching fans or misting from Flockence would need its own safety design (manual override, failure handling, permissions) and is not proposed here.</div>`;
+
+V.settings = () => `<div class="head"><div><h1>Farm settings</h1><p>Your farm, people, connections and how Flockence works for you</p></div></div>
+  <div class="grid2"><section class="panel"><div class="pb list-links">
+    <a href="#/species"><span><b>What you keep</b><br><span class="small muted">Chickens: broilers and layers</span></span>›</a>
+    <a href="#/settings"><span><b>Houses and pens</b><br><span class="small muted">4 pens</span></span>›</a>
+    <a href="#/settings"><span><b>Team and permissions</b><br><span class="small muted">3 people · owner, supervisor, farm hand</span></span>›</a>
+    <a href="#/operations"><span><b>Cameras and sensors</b><br><span class="small muted">3 cameras, 3 sensors · 1 offline</span></span>›</a>
+    <a href="#/settings"><span><b>Country, currency and units</b><br><span class="small muted">Barbados · BBD · kg, litres</span></span>›</a>
+    <a href="#/settings"><span><b>Data sharing</b><br><span class="small muted">You decide what is shared and with whom</span></span>›</a>
+  </div></section>
+  <section class="panel"><div class="ph"><h2>Display</h2></div><div class="pb form"><div class="field"><span class="lab">How much to show</span><div class="state" role="group"><button aria-pressed="true">Essential</button><button aria-pressed="false">Detailed</button><button aria-pressed="false">Advanced</button></div><span class="hint">Warnings and essential controls always show, whatever you choose.</span></div><div class="field"><span class="lab">Contrast</span><div class="state"><button aria-pressed="true">Standard</button><button aria-pressed="false">High contrast</button></div></div><div class="field"><span class="lab">Text size</span><div class="state"><button aria-pressed="true">Normal</button><button aria-pressed="false">Large</button></div></div></div></section></div>`;
+
+V.attention = () => `<div class="head"><div><h1>Attention centre</h1><p>Alerts, reminders and suggestions in one list. Normal days stay quiet.</p></div></div>
+  <div class="tabs"><button aria-selected="true">Needs action (2)</button><button aria-selected="false">Coming up (3)</button><button aria-selected="false">Done</button></div>
+  <section class="panel"><div class="att">
+    <div class="a r"><b>Pen 2: 14 losses yesterday</b><span>What happened: 3× the flock's usual. Why it matters: losses of this size can spread. Evidence: daily checks 16–18 Dec, house at 31.8 °C. Next: check the pen and talk to your vet.</span><div class="row"><a class="btn s" href="#/flock/p2">Open Pen 2</a><button class="btn t s" onclick="toast('Snoozed until tomorrow 06:00')">Remind me tomorrow</button></div></div>
+    <div class="a w"><b>Grower feed runs out in 4 days</b><span>Estimate from 7 days of use. Next: buy feed (Flockence won't order for you).</span><div class="row"><button class="btn s" onclick="openRecord('purchase')">Record a purchase</button><button class="btn t s" onclick="toast('Dismissed')">Dismiss</button></div></div>
+    <div class="a i"><b>Pen 3 sensor has not reported for 3 hours</b><span>Its readings are hidden until it reports again.</span><div class="row"><a class="btn s" href="#/operations">See the sensor</a></div></div>
+  </div></section>`;
+
+V.search = () => { setTimeout(() => { if (location.hash === '#/search') openSearch(); }, 50); return V.today(); };
+V.states = () => `<div class="head"><div><h1>States</h1><p>How every page shows nothing yet, loading, a failure, a confirmation and a saved change</p></div></div>
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h2>Empty</h2></div><div class="empty"><span class="ic"><svg class="ico"><use href="#animals"/></svg></span><b>No flocks yet</b><span class="muted">Start your first flock and Today fills in from it.</span><a class="btn p" href="#/new-flock">Start a flock</a></div></section>
+    <section class="panel"><div class="ph"><h2>Loading</h2></div><div class="pb" style="display:grid;gap:12px" aria-busy="true" aria-label="Loading flocks"><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:70%"></div></div></section>
+    <section class="panel"><div class="ph"><h2>Error</h2></div><div class="pb"><div class="notice" style="background:var(--bads);color:var(--bad)" role="alert"><b>The daily check wasn't saved.</b> You're offline. It's kept on this phone and will send when you're back online. Nothing is lost.</div><div class="row" style="margin-top:10px"><button class="btn s" onclick="toast('Trying again…')">Try again now</button><span class="tag warn">Waiting to send · 1</span></div></div></section>
+    <section class="panel"><div class="ph"><h2>Confirm and undo</h2></div><div class="pb row"><button class="btn d" onclick="openConfirm()">Cancel a purchase…</button><button class="btn" onclick="toast('Task marked done.')">Mark a task done</button></div></section>
+  </div>`;
+V.more = () => `<div class="head"><div><h1>More</h1></div></div><div class="list-links">${NAV.slice(2).map(([id, l]) => `<a href="#/${id}"><span>${l}</span>›</a>`).join("")}<a href="#/vision"><span>Farm Vision</span>›</a><a href="#/settings"><span>Farm settings</span>›</a><a href="#/index"><span>All prototype screens</span>›</a></div>`;
+V.health = () => `<div class="head"><div><h1>Health and care</h1><p>Losses, observations, treatments your vet prescribed, vaccinations and biosecurity</p></div><button class="btn p" onclick="openRecord('losses')"><svg class="ico"><use href="#plus"/></svg>Record losses or signs</button></div>
+  <div class="metrics">${metric("Losses, 7 days", "31", "Pen 2: 22 of them", true)}${metric("Open health cases", "1", "Pen 2 · since 16 Dec")}${metric("Vaccinations due", "1", "Pen 2 · Sunday")}${metric("Biosecurity checks", "6 of 7", "this week")}</div>
+  <section class="panel"><div class="ph"><h2>Open case</h2>${tag(["bad", "Pen 2"])}</div><div class="pb">High losses since 16 Dec, panting, wet litter near drinkers. Vet visit booked for 19 Dec. Treatments are recorded only as your vet prescribes them.</div></section>`;
+V.index = () => `<div class="head"><div><h1>All prototype screens</h1><p>Every screen the directive asks for. Click to open; the menus and buttons also move between them.</p></div></div><section class="panel"><div class="pb screen-index">${SCREENS.map(([h, l]) => `<a href="#/${h}">${l}</a>`).join("")}</div></section>`;
+
+/* ---------------- search ---------------- */
+const INDEX = [
+  ...flocks.map((f) => ["Flocks", `${f.name} · ${f.pen}`, `#/flock/${f.id}`]),
+  ["Pages", "Inventory", "#/inventory"], ["Pages", "Sales", "#/sales"], ["Pages", "Finances", "#/finances"], ["Pages", "Insights", "#/insights"], ["Pages", "Farm Vision", "#/vision"], ["Pages", "Farm operations", "#/operations"], ["Pages", "Farm settings", "#/settings"], ["Pages", "Health and care", "#/health"],
+  ["Record", "Daily check", "rec:daily"], ["Record", "Feed used", "rec:feed"], ["Record", "Purchase", "rec:purchase"], ["Record", "Losses and health", "rec:losses"], ["Record", "Egg collection", "rec:eggs"],
+  ["Records", "Feed purchase · Pinnacle Feeds · 15 Dec", "#/inventory"], ["Records", "Sale · Bay Street Grill · 120 birds", "#/sales"],
+];
+function openSearch() { $("#palette").classList.add("on"); $("#scrim").classList.add("on"); const q = $("#q"); q.value = ""; drawResults(""); setTimeout(() => q.focus(), 30); }
+function drawResults(q) {
+  const hits = INDEX.filter(([, t]) => t.toLowerCase().includes(q.toLowerCase()));
+  const groups = [...new Set(hits.map((h) => h[0]))];
+  $("#results").innerHTML = hits.length ? groups.map((g) => `<li class="grp">${g}</li>` + hits.filter((h) => h[0] === g).map(([, t, to]) => `<li><button onclick="pick('${to}')">${t}</button></li>`).join("")).join("") : `<li class="empty"><b>Nothing found for "${q}"</b><span class="muted">Try a pen, a flock or a supplier.</span></li>`;
+}
+function pick(to) { closeAll(); if (to.startsWith("rec:")) openRecord(to.slice(4)); else go(to); }
+$("#q").addEventListener("input", (e) => drawResults(e.target.value));
+
+/* ---------------- toast, confirm ---------------- */
+let tt;
+function toast(text) { $("#toast-text").textContent = text; $("#toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(hideToast, 4200); }
+function hideToast() { $("#toast").classList.remove("on"); }
+function openConfirm() { $("#confirm").classList.add("on"); $("#scrim").classList.add("on"); setTimeout(() => $("#confirm .btn")?.focus(), 30); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeAll();
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }
+});
+
+/* ---------------- router ---------------- */
+function render() {
+  const [, page = "today", arg] = location.hash.split("/");
+  const key = page || "today";
+  const fn = V[key] || V.today;
+  const navKey = { flock: "animals", "new-flock": "animals", sheep: "animals", "today-phone": "today", record: "today", search: "today", vision: "health", species: "settings", onboarding: "today", states: "today", index: "today", attention: "today" }[key] || key;
+  renderNav(navKey);
+  $("#main").innerHTML = fn(arg);
+  wireWork(); upd();
+  document.title = `${(SCREENS.find((s) => s[0] === (arg ? key + "/" + arg : key)) || ["", "Flockence"])[1]} · prototype`;
+}
+window.addEventListener("hashchange", () => { closeAll(); render(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); });
+render();
+</script>
+</body>
+</html>
