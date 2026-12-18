@@ -133,8 +133,10 @@ export default function SettingsPage() {
       {section === "account" && <section className="section card">
         <h2>Account &amp; security</h2>
         {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}
-        <Link href="/account" className="button">Account and active sessions</Link>
-        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Farm data exports</Link></div>}
+        <div className="ds-actions">
+          <Link href="/account" className="button">Account and active sessions</Link>
+          {user?.role === "OWNER" && <Link href="/reports" className="button">Farm data exports</Link>}
+        </div>
       </section>}
 
       {section === "farm" && <>
