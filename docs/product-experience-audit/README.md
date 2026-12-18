@@ -53,3 +53,4 @@ Earlier audits this builds on, and does not repeat, are listed in 01_REPOSITORY_
 | 18 Dec | PR #208 merged (`e6f64d2`), not released | owner |
 | 18 Dec | Vuexy template archive not unpacked or copied; build pack used for principles only | audit (owner's rule) |
 | 18 Dec | Gate 0 approved. Partners must pull data any time, so no quarterly releases: protected months instead (PR #209) | owner |
+| 18 Dec | E0.4: viewers keep every page they have. Since PR #209 every partner answer is protected, so G5 is a role-meaning question, not privacy. Built only the T8 part: another organisation's scope gets 403 and is logged (PR #210) | owner |

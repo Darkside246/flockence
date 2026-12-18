@@ -11,7 +11,7 @@ reverted to roll back; none deletes data.
 | E0.1 | Protected months: each programme month frozen once after the delay, parish × type × month with all totals and quarter and year cells, suppression decided across all of them (additive table) — **built, PR #209** | 19 G1; 30 D1–D5 | done | 33 T1–T3 |
 | E0.2 | Every programme answer (partners and stewards) from protected months; stewards' all-farms dry run keeps the live engine — **built, PR #209** | 19 §4 | done | 33 T2 |
 | E0.3 | Store the checked query in `PartnerAccessLog` (additive nullable column) — **built, PR #209** | 19 G3 | done | DB test |
-| E0.4 | Viewers query only dashboards shared with them; foreign scope → 403 | 19 G5; 33 T8 | 0.5 | 33 T7–T8 |
+| E0.4 | Foreign scope → 403, logged (PR #210). Viewer limit dropped by owner decision, 18 Dec | 19 G5; 33 T8 | 0.5 | 33 T8 |
 
 The Studio only opens when `AGRIDATA_ENABLED` is on. Whether it is on in production, and whether any partner account
 or programme exists there, was **not checked** (no server access in this audit). If any partner can sign in today,

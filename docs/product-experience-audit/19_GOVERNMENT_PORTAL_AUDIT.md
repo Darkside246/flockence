@@ -13,7 +13,7 @@ no partner account or consenting farm was available to this audit (blocker B1, �
 | G2 | P1 | **Consent reaches back in time.** A programme counts every historic day of a farm whose consent covers the dataset *today*: `consentCovers(c, dataset, new Date())`, then all facts in the period. A farm that joins in December 2026 contributes its 2024 records. This may be what farms agreed to, but the consent screen does not say so. | `lib/studio.ts` `loadRows` | Verified in code; owner and legal decision (25 §3) |
 | G3 | P1 | **The audit log cannot show an attack like G1.** `PartnerAccessLog` keeps actor, programme, dataset and the number of figures shown and hidden, not the query (period, filters, breakdown). | `studioQuery` | Verified |
 | G4 | P1 | **Data freshness depends on farm activity.** `FlockDayFact` is rebuilt when a farm opens Performance or Flock cycles, an Oriya integration asks, or an alert round runs; there is no scheduled rebuild for all farms. A quiet farm's facts can be weeks old, and the Studio cannot tell "no deaths" from "not rebuilt". | `lib/analytics.ts` `rebuildAnalysisArea` (needs a farm session), callers listed in 30 §4 | Verified in code |
-| G5 | P2 | **Viewers can run any query.** Viewer is described as "dashboards and exports", but `/api/studio/query` checks only that the person may read, so a viewer can post any query, including G1's. The difference is in the screens only. | `app/api/studio/query/route.ts`, `studioAccess(request)` with `write=false` | Verified in code |
+| G5 | P2 | **Viewers can run any query.** Viewer is described as "dashboards and exports", but `/api/studio/query` checks only that the person may read, so a viewer can post any query, including G1's. The difference is in the screens only. | `app/api/studio/query/route.ts`, `studioAccess(request)` with `write=false` | Verified in code. **Accepted** by the owner (18 Dec): since PR #209 every answer is protected, so viewers keep their pages |
 | G6 | P2 | **Steward dry run uses every farm, including farms that never consented.** Figures are still suppressed and logged as `STUDIO-INTERNAL`, and stewards are Flockence staff; but it is processing for a purpose farms were not asked about. | `parseScope` → INTERNAL; `loadRows` with no consent filter | Verified; owner and legal decision (25 §3) |
 | G7 | P2 | **"Not recorded" parish is a group like any other.** Farms without a parish in their profile form their own group, often small, and the group name says the farm did not give a parish. | `DIMENSIONS`, `groupOf` | Verified |
 | G8 | P2 | **Rate limit allows about 600 reads per 15 minutes per person**, enough to automate G1 across every parish and day. | `studioAccess` | Verified |
@@ -65,7 +65,7 @@ no partner account or consenting farm was available to this audit (blocker B1, �
 2. Log the checked query with each access (G3).
 3. A nightly rebuild of facts for all farms with active or recent flocks, with a "facts as of" date per farm, so a
    figure can say how fresh it is (G4).
-4. Viewers query only the saved dashboards shared with them (G5).
+4. ~~Viewers query only the saved dashboards shared with them (G5).~~ Not done, by the owner's decision (18 Dec): with protected months a viewer's questions are as safe as an analyst's. A scope that isn't the partner's own is now refused with 403 and logged (PR #210).
 5. Owner and legal decisions on G2 and G6 (25 §3).
 
 ## 5. Blockers
