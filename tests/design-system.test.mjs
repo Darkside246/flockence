@@ -270,3 +270,22 @@ test("Performance: eight figures in even rows; chart cards show an open arrow an
   assert.ok(read("components/charts.tsx").includes("!markers.some((m) => m.x === p.x)"));
   assert.ok(read("components/performance-charts.tsx").includes("yFormat={compactMoney} yUnit={100}"));
 });
+
+test("Farm Vision: plain cards with coloured labels, aligned lists, whole words", async () => {
+  const layout = read("app/styles/vision-layout.css"), page = read("app/vision/page.tsx"), cameras = read("app/camera-recordings.css");
+  assert.ok(!/border-left(-color)?:/.test(cameras), "no thick coloured edges on report cards");
+  assert.match(layout, /\.finding-list > \.finding \{ border: 1px solid/);
+  assert.match(layout, /\.vision-recent-summary \{[^}]*-webkit-line-clamp: 2/);
+  assert.ok(!page.includes(".slice(0, 140)"));
+  assert.ok(page.includes("aria-pressed={category === value}"));
+  // The same words for a check's status everywhere.
+  assert.ok(page.includes("STATUS[status]") && !read("app/vision/reports/page.tsx").includes("const STATUS"));
+  // "No checks" is only said once the checks have loaded.
+  assert.ok(read("components/vision-accuracy.tsx").includes('{!r ? !error && <p role="status">Loading the checks…</p>'));
+  const { penLabel } = await import("../lib/pen-label.mjs");
+  assert.equal(penLabel("Pen 1"), "Pen 1");
+  assert.equal(penLabel("Brooder pen"), "Brooder pen");
+  assert.equal(penLabel("A1"), "Pen A1");
+  const { findingsFromAnalysis } = await import("../lib/vision-findings-rules.mjs");
+  assert.equal(findingsFromAnalysis({ stillBirds: [{ where: "Lower right of the pen" }] })[0].title, "Possible dead or down bird: lower right of the pen");
+});

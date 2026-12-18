@@ -86,7 +86,7 @@ export function VisionAccuracy() {
     </>}
 
     <label><input type="checkbox" checked={onlyUnlabelled} onChange={(e) => setOnlyUnlabelled(e.target.checked)} /> Show only checks not labelled yet</label>
-    {!visible.length ? <div className="empty">{rows.length ? "Every recent check is labelled." : "No Farm Vision checks with a picture in the last 60 days."}</div> : <div className="list">
+    {!r ? !error && <p role="status">Loading the checks…</p> : !visible.length ? <div className="ds-empty">{rows.length ? "Every recent check is labelled." : "No Farm Vision checks with a picture in the last 60 days."}</div> : <div className="list">
       {visible.map((row) => { const d = draftFor(row); return <article className="card" key={row.id}>
         <div className="grid2" style={{ alignItems: "start" }}>
           {row.imageUrl && <a href={row.imageUrl} target="_blank" rel="noopener noreferrer"><img src={row.imageUrl} alt={`Farm Vision picture${row.camera ? " from " + row.camera : ""}, ${new Date(row.observedAt).toLocaleString()}`} loading="lazy" style={{ width: "100%", borderRadius: 8 }} /></a>}

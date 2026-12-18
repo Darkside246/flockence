@@ -72,3 +72,64 @@
 .vision-intel-panel { display: grid; gap: var(--space-3); }
 .vision-intel-panel > * { margin: 0; }
 .vision-intel > .ds-tabs { margin-bottom: var(--space-3); }
+
+/* ---------- premium look (doc 41, slice 18) ---------- */
+/* The photo box fills its column, so the left side does not end half way up the card. */
+.vision-check-main { align-self: stretch; grid-template-rows: auto auto auto minmax(104px, 1fr); }
+.vision-check .upload-zone { align-content: center; }
+.vision-check .vision-category { align-content: start; }
+.vision-check .vision-category strong { font-weight: var(--weight-semibold); }
+.vision-check .vision-category small { font-size: var(--text-xs); font-weight: 400; }
+.vision-check .vision-category-grid .selected { box-shadow: none; }
+.vision-check-side .vision-known dt, .vision-auto-include strong, .vision-recent strong, .vision-explorer-meta strong { font-weight: var(--weight-semibold); }
+.vision-auto-include small { font-weight: 400; }
+
+/* Automatic checks: cameras two across, each card stacking its own settings. */
+.vision-auto-camera { border-radius: var(--ds-card-radius); }
+@media (min-width: 1101px) {
+  .vision-auto-cameras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vision-auto-cameras > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vision-auto-camera { grid-template-columns: minmax(0, 1fr); align-content: start; }
+}
+
+/* Findings and report areas: a plain card with a coloured label, no thick coloured edge. */
+.finding-list > .finding { border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); }
+.finding-head > strong { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+:is(.finding-severity, .finding-state, .vision-intel-area-status, .vision-glance-status) { padding: 2px 8px; border: 1px solid transparent; border-radius: var(--radius-pill); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1.5; letter-spacing: 0; text-transform: none; }
+.finding .finding-head > :is(.finding-severity, .finding-state) { margin-top: 0; font-size: var(--text-xs); }
+.finding-critical .finding-severity, .vision-glance-status.is-critical { border-color: transparent; background: var(--ds-danger-soft); color: var(--ds-danger); }
+.finding-high .finding-severity, .vision-glance-status:is(.is-attention, .is-warning) { border-color: transparent; background: var(--ds-warning-soft); color: var(--ds-warning); }
+.finding-medium .finding-severity { border-color: transparent; background: var(--ds-info-soft); color: var(--ds-info); }
+.vision-glance-status.is-good { background: var(--ds-success-soft); color: var(--ds-success); }
+.vision-intel-area { display: grid; gap: 4px; align-content: start; }
+.vision-intel-area .vision-intel-area-status, .vision-explorer-meta > .vision-glance-status { justify-self: start; }
+.vision-intel-area ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: var(--text-xs); color: var(--ds-text-2); }
+.vision-glance-word { font-weight: var(--weight-semibold); letter-spacing: 0; text-transform: none; }
+:is(.finding-actions, .vision-assign) .button { min-height: var(--control-h); }
+.vision-glance-count input { width: 100%; max-width: none; }
+
+/* Report cards: even steps between lines, and lists that line up with the text. */
+.vision-intel-panel > .card:not(.vision-intel-controls) > * + *, .pen-layout > * + * { margin-top: var(--space-2); }
+.vision-intel-panel > .card :is(ul, ol), .pen-layout :is(ul, ol) { display: grid; gap: 6px; margin-bottom: 0; padding-left: 20px; }
+.vision-intel-panel > .card > :is(p, .ds-table-wrap):last-child { margin-bottom: 0; }
+
+/* Recent checks: two across on a wide screen; the summary stops after two lines, never in the middle of a word. */
+.vision-recent { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.vision-recent-item { align-items: start; margin: 0; }
+.vision-recent-text { display: grid; gap: 4px; min-width: 0; }
+.vision-recent-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); }
+.vision-recent-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Even rows: the last report area or photo choice takes the rest of its row. */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .vision-intel-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vision-intel-areas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 1101px) {
+  .vision-intel-areas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vision-intel-areas > :last-child:nth-child(4n + 3) { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .vision-check .vision-category:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .finding-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -16,7 +16,7 @@ export type SavedInspection = {
 
 const MARK: Record<Level, string> = { OK: "✓", CHECK: "!", URGENT: "!!", NOT_SEEN: "–" };
 const WORD: Record<Level, string> = { OK: "OK", CHECK: "Check", URGENT: "Urgent", NOT_SEEN: "Not seen" };
-const STATUS: Record<string, string> = { GOOD: "Looks good", ATTENTION: "Needs attention", WARNING: "Needs attention", CRITICAL: "Urgent", INSUFFICIENT_EVIDENCE: "Not enough seen" };
+export const STATUS: Record<string, string> = { GOOD: "Looks good", ATTENTION: "Needs attention", WARNING: "Needs attention", CRITICAL: "Urgent", INSUFFICIENT_EVIDENCE: "Not enough seen" };
 
 /** Where a saved inspection came from, in words. */
 export function sourceLabel(item: SavedInspection) {
