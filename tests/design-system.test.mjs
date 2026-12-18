@@ -112,3 +112,15 @@ test("Overview in the premium look: one key-figure strip with even rows, quiet s
     assert.ok(page.includes(block), block);
   }
 });
+
+test("Flocks in the premium look: flush flock table, aligned form labels, full-width choices, phone cards not clipped", () => {
+  const css = read("app/styles/components.css");
+  assert.match(css, /\.flocks-mortality \{[^}]*align-items: start;/);
+  assert.match(css, /\.flocks-list \.ds-table-wrap \{ margin: 0 calc\(-1 \* var\(--space-5\)\) calc\(-1 \* var\(--space-5\)\); border: 0;/);
+  assert.match(css, /@container flocks-new \(max-width: 460px\) \{ \.flocks-new \.grid2 \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  // On phones each flock is a stacked card; its cells must not take the 50px table row height.
+  assert.match(css, /\.flocks-table :is\(th\[scope="row"\], td\) \{ height: auto; padding: 0; border: 0; \}/);
+  // Restyle only: the page still offers the list tabs, mortality form and new-flock form.
+  const page = read("app/batches/page.tsx");
+  for (const part of ['aria-label="Flock lists"', 'id="record-mortality"', 'id="new-flock-title"', "Edit flock", "Delete flock", "Close flock"]) assert.ok(page.includes(part), part);
+});
