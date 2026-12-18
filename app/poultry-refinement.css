@@ -251,3 +251,8 @@ html[data-theme="poultry"] :is(.health-metrics, .fd-tiles) { grid-template-colum
 @media (max-width: 760px) { html[data-theme="poultry"] .section-tabs { gap: 0 var(--space-4); } }
 /* Farm data's tiles share label, number and note rows, so a label that wraps on a phone does not push its number out of line. */
 html[data-theme="poultry"] .fd-tiles > .card.fd-tile { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+/* Layer performance's eight figures (doc 41, slice 17): two rows of four, or pairs on narrower screens, instead of five and three.
+   Cards share label, number and note rows, so a long label does not push its number out of line. */
+html[data-theme="poultry"] .dashboard-grid:has(> .metric-card:nth-child(8):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 940px) { html[data-theme="poultry"] .dashboard-grid:has(> .metric-card:nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+html[data-theme="poultry"] .dashboard-grid:has(> .metric-card:nth-child(8):last-child) > .metric-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; }

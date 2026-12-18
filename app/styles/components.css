@@ -777,7 +777,11 @@ html:is([data-theme="crystal"], [data-theme="aero"], [data-theme="heritage"], [d
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--ds-text-2); }
 .chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .chart-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
-.chart-table summary { cursor: pointer; font-size: var(--text-xs); color: var(--ds-text-2); min-height: 32px; display: flex; align-items: center; }
+.chart-table summary { cursor: pointer; font-size: var(--text-xs); color: var(--ds-text-2); min-height: var(--control-h); display: flex; align-items: center; gap: var(--space-2); list-style: none; }
+/* The flex row hides the browser's own marker, so draw the arrow that shows this line opens. */
+.chart-table summary::-webkit-details-marker { display: none; }
+.chart-table summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 3px 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--duration) ease; }
+.chart-table[open] summary::before { transform: rotate(45deg); }
 .chart-table .ds-table-wrap { margin-top: var(--space-2); }
 .chart-empty { min-height: 180px; align-content: center; }
 .chart-card-wide { grid-column: 1 / -1; }
@@ -874,7 +878,7 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .climate-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .climate-controls label { display: grid; gap: 6px; margin: 0; min-width: 200px; }
 .climate-measures { display: grid; grid-template-columns: repeat(4, minmax(96px, 1fr)); gap: 6px; flex: 1; max-width: 520px; }
-.climate-chip { min-height: 40px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
+.climate-chip { min-height: var(--control-h); border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
 .climate-chip.on { border-color: var(--ds-accent); background: color-mix(in srgb, var(--ds-accent) 14%, var(--ds-surface)); font-weight: 600; }
 .climate-hint { margin: 8px 0; }
 .climate-table td { white-space: nowrap; }

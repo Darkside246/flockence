@@ -240,3 +240,33 @@ test("Farm data: one strip of figures, a visible open arrow, full-size Open butt
   const page = read("app/farm-data/page.tsx");
   for (const text of ["Flocks that add up", "Daily checks, last 14 days", "Feed stores counted", "Things to look at", "Stop sharing", "window.print()"]) assert.ok(page.includes(text), text);
 });
+
+test("chart scales never repeat or misstate a label, and stay even", async () => {
+  const { niceTicks } = await import("../lib/chart-ticks.mjs");
+  assert.deepEqual(niceTicks(0, 0, 1), [0, 1]);
+  assert.deepEqual(niceTicks(0, 1, 1), [0, 1]);
+  assert.deepEqual(niceTicks(0, 0, 100), [0, 100]); // money in cents: $0, $1
+  assert.deepEqual(niceTicks(0, 10, 1), [0, 5, 10]); // not 2.5 labelled "3"
+  assert.deepEqual(niceTicks(0, 100), [0, 25, 50, 75, 100]);
+  const cases = [
+    { unit: 1, scale: 1, label: (v) => String(Math.round(v)) },
+    { unit: 100, scale: 1, label: (v) => "$" + Math.round(v / 100) },
+    { unit: 0.1, scale: 0.01, label: (v) => v.toFixed(1) },
+  ];
+  for (const { unit, scale, label } of cases) for (const n of [0, 1, 2, 3, 7, 9, 10, 13, 48, 99, 101, 250, 999]) {
+    const max = n * scale, ticks = niceTicks(0, max, unit), names = ticks.map(label);
+    assert.equal(new Set(names).size, names.length, `${unit}/${max}: ${names}`);
+    assert.ok(ticks.length >= 2 && ticks.length <= 7 && ticks.at(-1) >= max, `${unit}/${max}: ${ticks}`);
+    for (const t of ticks) assert.ok(Math.abs(t / unit - Math.round(t / unit)) < 1e-6, `${unit}/${max}: ${t}`);
+  }
+});
+
+test("Performance: eight figures in even rows; chart cards show an open arrow and no legend over an empty chart", () => {
+  const poultry = read("app/poultry-refinement.css");
+  assert.match(poultry, /@media \(min-width: 940px\) \{ html\[data-theme="poultry"\] \.dashboard-grid:has\(> \.metric-card:nth-child\(8\):last-child\) \{ grid-template-columns: repeat\(4,/);
+  assert.match(read("app/styles/components.css"), /\.chart-table summary::before \{ content: "";/);
+  assert.ok(read("components/charts.tsx").includes("{!empty && legend}"));
+  // A marked point already says its value: never print the latest value over it.
+  assert.ok(read("components/charts.tsx").includes("!markers.some((m) => m.x === p.x)"));
+  assert.ok(read("components/performance-charts.tsx").includes("yFormat={compactMoney} yUnit={100}"));
+});

@@ -15,7 +15,7 @@ type Data = {
 const week = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const num = (n: number) => Math.round(n).toLocaleString();
 const money = (minor: number) => new Intl.NumberFormat("en-BB", { style: "currency", currency: "BBD", maximumFractionDigits: 0 }).format(minor / 100);
-const compactMoney = (minor: number) => { const v = minor / 100; return Math.abs(v) >= 10_000 ? `$${Math.round(v / 1000)}K` : `$${Math.round(v).toLocaleString()}`; };
+const compactMoney = (minor: number) => { const v = minor / 100; return Math.abs(v) >= 10_000 ? `$${Math.round(v / 100) / 10}K` : `$${Math.round(v).toLocaleString()}`; };
 const notRecorded = (v: number | null | undefined, f: (n: number) => string) => (v == null ? "Not recorded" : f(v));
 
 /**
@@ -62,7 +62,7 @@ export function PerformanceCharts() {
       empty={f.recorded.length ? null : "No weighings recorded yet"}
       legend={f.forecast.length ? <Legend kind="line" items={[{ name: "Recorded", color: 1 }, { name: "Forecast to target", color: 1, dashed: true }]} /> : undefined}
       table={{ head: ["Age (days)", "Average weight"], rows: [...f.recorded.map((p) => [`Day ${p.x}`, p.y.toFixed(2) + " kg"]), ...f.forecast.slice(1).map((p) => [`Day ${p.x} (forecast)`, p.y.toFixed(2) + " kg"])] }}>
-      <LineChart label={`${f.name} weight by age${f.forecast.length ? ", with the projection to target" : ""}`} xLabel={(x) => "Day " + x} yFormat={(v) => v.toFixed(v < 10 ? 1 : 0) + " kg"}
+      <LineChart label={`${f.name} weight by age${f.forecast.length ? ", with the projection to target" : ""}`} xLabel={(x) => "Day " + x} yFormat={(v) => v.toFixed(v < 10 ? 1 : 0) + " kg"} yUnit={0.1}
         series={[{ key: "rec", name: "Recorded", points: f.recorded }, ...(f.forecast.length ? [{ key: "fc", name: "Forecast", dashed: true, points: f.forecast }] : [])]}
         markers={f.targetKg && f.forecast.length ? [{ x: f.forecast[1].x, y: f.targetKg, text: `Target ${f.targetKg} kg` }] : []} />
     </ChartCard>)}
@@ -81,7 +81,7 @@ export function PerformanceCharts() {
     <ChartCard wide={cards % 2 === 1} title="Sales and costs by month" subtitle="Completed sales and recorded costs, last 6 months, the same rules as the Finances overview (cash basis)."
       legend={<Legend kind="column" items={[{ name: "Sales", color: 1 }, { name: "Costs", color: 2 }]} />}
       table={{ head: ["Month", "Sales", "Costs"], rows: data.money.map((m) => [m.label, money(m.salesMinor), money(m.costsMinor)]) }}>
-      <ColumnChart label="Sales and costs by month" categories={data.money.map((m) => m.label)} yFormat={compactMoney}
+      <ColumnChart label="Sales and costs by month" categories={data.money.map((m) => m.label)} yFormat={compactMoney} yUnit={100}
         series={[{ key: "sales", name: "Sales", color: 1, values: data.money.map((m) => m.salesMinor) }, { key: "costs", name: "Costs", color: 2, values: data.money.map((m) => m.costsMinor) }]} />
     </ChartCard>
   </div>;
