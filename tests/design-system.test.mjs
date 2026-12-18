@@ -91,3 +91,24 @@ test("shared pieces use the approved sizes: 50px table rows, sentence-case headi
   assert.doesNotMatch(poultry, /html\[data-theme="poultry"\] th \{/);
   assert.doesNotMatch(poultry, /\.tab\.active/);
 });
+
+test("Overview in the premium look: one key-figure strip with even rows, quiet section labels, every block kept", () => {
+  const css = read("app/styles/dashboard.css");
+  const page = read("app/page.tsx");
+  const premium = css.slice(css.indexOf("Premium Overview"));
+  assert.ok(premium.length > 100, "premium Overview block present");
+  for (const line of premium.split("\n").filter(l => l.includes("{") && !l.trim().startsWith("@media") && !l.trim().startsWith("/*") && l.trim() !== "}")) {
+    assert.match(line.trim(), /^html\[data-theme="poultry"\]/, "Poultry only: " + line.trim().slice(0, 80));
+  }
+  assert.match(premium, /\.cx-kpis \{ gap: 0; overflow: hidden;/);
+  assert.match(premium, /cx-kpis:has\(> \.cx-kpi:nth-child\(4\):last-child\) \{ grid-template-columns: repeat\(2/);
+  assert.match(premium, /\.hero-kicker \{[^}]*text-transform: none;/);
+  // Phones keep 44px actions and a single hero column.
+  const phone = premium.slice(premium.lastIndexOf("@media (max-width: 760px)"));
+  assert.match(phone, /\.cx-action \{ min-height: var\(--control-h-touch\); \}/);
+  assert.match(phone, /\.cx-hero \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  // Restyle only: the integrations and records the Overview showed before are all still rendered.
+  for (const block of ["\"cameras\":", "<CameraWall", "<SensorBoard", "\"money:weather\":", "\"procurement\":", "\"timeline\":", "\"actions\":", "\"round\":", "<FarmBriefing", "<TaskPanel"]) {
+    assert.ok(page.includes(block), block);
+  }
+});

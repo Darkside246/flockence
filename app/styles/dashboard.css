@@ -191,3 +191,72 @@ h3.collapsible-title { font-size: var(--text-md); }
 .dash .cx-prod[data-kinds="1"] { grid-template-columns: minmax(0, 1fr); }
 /* Four quick actions (a farm without layers): 2 x 2 on a phone, one row of four when the banner is wide enough. */
 @container hero-body (min-width: 500px) { html[data-theme] .shell .dash .cx-hero-actions[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Premium Overview (doc 41, slice 4). Poultry only; every block and figure stays, only the look changes. ----------
+   The page reads like the approved prototype: a plain page heading with the farm photo as a quiet side strip, the key
+   figures as one strip with dividers instead of a card each, section labels in sentence case, and figures inside a
+   card divided by lines instead of grey tiles. */
+html[data-theme="poultry"] .shell .main.dash { gap: var(--space-6); }
+html[data-theme="poultry"] .dash-grid { gap: var(--space-6); }
+html[data-theme="poultry"] .dash-tier { gap: var(--space-4); }
+html[data-theme="poultry"] .dash-tier + .dash-tier { margin-top: 0; }
+html[data-theme="poultry"] .dash-tier-head h2, html[data-theme="poultry"] .dash .collapsible-title:is(h2) { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: -.01em; }
+
+/* Hero: the sidebar already says "Intelligent poultry management", so the banner's repeat of it is left out. */
+html[data-theme="poultry"] .shell .dash .cx-hero { grid-template-columns: minmax(0, 1fr) minmax(160px, 24%); border-radius: var(--ds-card-radius); }
+html[data-theme="poultry"] .shell .dash .cx-hero-kicker { display: none; }
+html[data-theme="poultry"] .shell .dash .cx-hero-body { padding: var(--space-5) var(--space-5) var(--space-3); }
+html[data-theme="poultry"] .shell .dash .cx-hero-title { margin: 0 0 2px; font-size: var(--text-page); font-weight: var(--weight-semibold); letter-spacing: -.02em; }
+html[data-theme="poultry"] .shell .dash .cx-hero-sub { margin: 0 0 var(--space-4); color: var(--ds-text-2); font-size: var(--text-md); }
+html[data-theme="poultry"] .shell .dash .cx-action { min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--ds-control-radius); font-weight: var(--weight-medium); box-shadow: none; }
+html[data-theme="poultry"] .shell .dash .cx-action:not(:first-child) { background: var(--ds-surface); border-color: var(--ds-border-strong); }
+html[data-theme="poultry"] .shell .dash .cx-action:not(:first-child):hover { background: var(--ds-surface-2); }
+html[data-theme="poultry"] .shell .dash .cx-action:not(:first-child) .cx-action-icon { width: auto; height: auto; background: transparent; border: 0; color: var(--ds-text-2); }
+html[data-theme="poultry"] .shell .dash .cx-hero-chips { padding: 0 var(--space-5) var(--space-5); }
+
+/* Key figures: one strip. Each figure draws a rule inside its left and top edge and sits 1px up and left, so the strip
+   clips the outer ones; a wrapped second row is divided too and no empty cell is ever shaded. */
+html[data-theme="poultry"] .shell .dash .cx-kpis { gap: 0; overflow: hidden; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); box-shadow: var(--elev-1); }
+html[data-theme="poultry"] .shell .dash .cx-kpis > .cx-kpi { padding: var(--space-4) var(--space-5) !important; border: 0 !important; border-radius: 0; background: var(--ds-surface) !important; box-shadow: inset 1px 0 0 var(--ds-border), inset 0 1px 0 var(--ds-border) !important; margin: -1px 0 0 -1px; }
+html[data-theme="poultry"] .shell .dash .cx-kpis > .cx-kpi:hover { background: var(--ds-surface-2) !important; }
+/* The figure's name says what it is; the small decorative icon only pushed the name out of line with its note. */
+html[data-theme="poultry"] .shell .dash .cx-kpi { grid-template-columns: minmax(0, 1fr); align-content: start; }
+html[data-theme="poultry"] .shell .dash .cx-kpi .cx-kpi-icon { display: none; }
+html[data-theme="poultry"] .shell .dash .cx-kpi > :is(.metric-label, .metric-value) { grid-column: 1; }
+html[data-theme="poultry"] .shell .dash .cx-kpi .metric-label { color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+html[data-theme="poultry"] .shell .dash .cx-kpi .metric-value { font-size: var(--text-page); font-weight: var(--weight-semibold); letter-spacing: -.02em; line-height: 1.3; }
+html[data-theme="poultry"] .shell .dash .cx-kpi .cx-foot { color: var(--ds-text-2); font-size: var(--text-xs); }
+
+/* Even rows (owner, 4 Dec 2026): four figures go 2 x 2 until a row of four fits; six go 3 x 2 until a row of six fits.
+   Widths allow for the 240px sidebar. Five figures fall back to the wrapping strip. */
+html[data-theme="poultry"] .shell .dash .cx-kpis:has(> .cx-kpi:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-theme="poultry"] .shell .dash .cx-kpis:has(> .cx-kpi:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 940px) { html[data-theme="poultry"] .shell .dash .cx-kpis:has(> .cx-kpi:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1240px) { html[data-theme="poultry"] .shell .dash .cx-kpis:has(> .cx-kpi:nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 760px) { html[data-theme="poultry"] .shell .dash .cx-kpis:has(> .cx-kpi:nth-child(6):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Section labels: a quiet line above the title, not green capitals; titles at the 16px section size. */
+html[data-theme="poultry"] .dash .hero-kicker { margin-bottom: 2px; color: var(--ds-text-2); font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: 0; text-transform: none; }
+html[data-theme="poultry"] .dash :is(.section-head, .cx-section-head) h3 { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+html[data-theme="poultry"] .dash :is(.section-head, .cx-section-head) p { font-size: var(--text-sm); color: var(--ds-text-2); }
+
+/* Figures inside a card: divided by rules like the key figures, no grey tiles. */
+html[data-theme="poultry"] .dash .cx-prod-stats { gap: 0; overflow: hidden; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); }
+html[data-theme="poultry"] .dash .cx-prod-stats > .cx-stat { margin: -1px 0 0 -1px; padding: var(--space-3) var(--space-4); border: 0; border-radius: 0; background: var(--ds-surface); box-shadow: inset 1px 0 0 var(--ds-border), inset 0 1px 0 var(--ds-border); }
+html[data-theme="poultry"] .dash .cx-kpis, html[data-theme="poultry"] .dash .cx-prod-stats { isolation: isolate; }
+
+/* Grouped sections: a plain white panel, not a see-through one. */
+html[data-theme="poultry"] .dash-group.collapsible { padding: var(--space-1) var(--space-4); background: var(--ds-surface); }
+html[data-theme="poultry"] .dash-group.collapsible[data-open] { padding-bottom: var(--space-4); }
+
+@media (max-width: 760px) {
+  html[data-theme="poultry"] .shell .main.dash, html[data-theme="poultry"] .dash-grid { gap: var(--space-4); }
+  html[data-theme="poultry"] .shell .dash .cx-hero { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme="poultry"] .shell .dash .cx-hero-body { padding: var(--space-4) var(--space-4) var(--space-2); }
+  html[data-theme="poultry"] .shell .dash .cx-hero-chips { padding: 0 var(--space-4) var(--space-4); }
+  html[data-theme="poultry"] .shell .dash .cx-hero-title { font-size: var(--text-2xl); }
+  /* Thumb-sized actions on a phone. */
+  html[data-theme="poultry"] .shell .dash .cx-action { min-height: var(--control-h-touch); }
+  html[data-theme="poultry"] .shell .dash .cx-kpis > .cx-kpi { padding: var(--space-3) var(--space-4) !important; }
+  html[data-theme="poultry"] .shell .dash .cx-kpi .metric-value { font-size: var(--text-2xl); }
+}
