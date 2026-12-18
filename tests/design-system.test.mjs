@@ -201,3 +201,12 @@ test("Inventory: on wide screens the side forms no longer stack beside a short s
     at = next;
   }
 });
+
+test("Suppliers: a filter checkbox keeps its own size beside its label, and the add form pairs its fields", () => {
+  const css = read("app/styles/components.css");
+  assert.ok(!/\.ds-filters :is\(input, select\)/.test(css), "filter width rules must skip checkboxes");
+  assert.match(css, /\.ds-filters :is\(input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\), select\) \{ width: auto; min-width: 160px;/);
+  assert.match(css, /\.resource-form \{ position: sticky;[^}]*minmax\(min\(100%, 150px\), 1fr\)/);
+  assert.match(css, /@media \(max-width: 760px\) \{ \.resource-form \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  assert.match(read("app/suppliers/page.tsx"), /<label className="check-line"><input type="checkbox" checked=\{showInactive\}/);
+});
