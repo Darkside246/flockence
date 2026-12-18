@@ -91,7 +91,8 @@
 .shell .topbar .brand > * { min-width: 0; }
 .shell .topbar .brand-main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .shell .topbar .brand-mark, .shell .topbar .hero-kicker { display: none; }
-.shell .topbar h1 { margin: 0; font-size: var(--text-2xl); line-height: 1.25; font-weight: var(--weight-heavy); letter-spacing: -.02em; color: var(--ds-heading); }
+/* Page title at the approved 26px page size (doc 41); semibold, like the Overview heading. */
+.shell .topbar h1 { margin: 0; font-size: var(--text-page); line-height: 1.25; font-weight: var(--weight-semibold); letter-spacing: -.02em; color: var(--ds-heading); }
 .shell .topbar .brand p { margin: 2px 0 0; color: var(--ds-text-2); font-size: var(--text-sm); line-height: 1.45; max-width: 90ch; }
 .shell .topbar .badge { flex: none; align-self: center; white-space: nowrap; font-size: 11px; }
 

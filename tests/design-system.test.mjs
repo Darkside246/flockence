@@ -159,3 +159,11 @@ test("Pack eggs: an egg shortfall is shown as a warning, with the directive's st
     assert.ok(poultry.includes(`--ds-${name}-soft: ${hex};`), name);
   }
 });
+
+test("headings follow one scale: 26px page title, 18px page sections, 16px notes (Planning had a section as big as the title)", () => {
+  assert.match(read("app/styles/shell.css"), /\.shell \.topbar h1 \{ margin: 0; font-size: var\(--text-page\);[^}]*font-weight: var\(--weight-semibold\);/);
+  const css = read("app/styles/components.css");
+  assert.match(css, /\.ds-page-header h1 \{ font-size: var\(--text-page\); \}/);
+  assert.match(css, /\.ds-page-header h2 \{ font-size: var\(--text-xl\); \}/);
+  assert.match(css, /\.planning-intro h2 \{ margin: 0 0 4px; font-size: var\(--text-lg\);/);
+});
