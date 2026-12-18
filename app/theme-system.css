@@ -2,29 +2,30 @@ html:root,
 html[data-theme="poultry"],
 .theme-preview[data-theme="poultry"] {
   color-scheme: light;
-  --bg-canvas: #f5f6f1;
+  --bg-canvas: #f8f9fb;
   --bg-surface: #ffffff;
-  --bg-surface-secondary: #edf2e9;
+  --bg-surface-secondary: #f2f4f7;
   --bg-surface-elevated: #ffffff;
-  --text-primary: #232b1c;
-  --text-secondary: #536258;
-  --text-muted: #5b695e;
-  --accent-primary: #2e5a12;
-  --accent-primary-hover: #23450e;
-  --accent-secondary: #e0a21e;
-  --accent-soft: #e5efdb;
+  --text-primary: #182230;
+  --text-secondary: #636e82;
+  --text-muted: #5d6679;
+  --accent-primary: #245c45;
+  --accent-primary-hover: #194733;
+  --accent-secondary: #b54708;
+  --accent-soft: #edf4f0;
   --accent-contrast: #ffffff;
-  --border-default: #dce4da;
-  --border-strong: #6c7b6b;
-  --border-focus: #2e5a12;
-  --status-success: #21603b;
-  --status-warning: #784701;
-  --status-danger: #a22e2a;
-  --status-info: #3d6247;
-  --card-radius: 16px;
+  --border-default: #e4e7ec;
+  --border-strong: #7d8799;
+  --border-focus: #245c45;
+  --status-success: #067647;
+  --status-warning: #93370d;
+  --status-danger: #b42318;
+  --status-info: #175cd3;
+  --card-radius: 8px;
+  --control-radius: 6px;
   --surface-blur: 0px;
-  --shadow-card: 0 1px 2px #23450e0a, 0 4px 12px #23450e0d;
-  --shadow-elevated: 0 3px 8px #23450e10, 0 14px 32px #23450e17;
+  --shadow-card: 0 1px 2px #1018280d;
+  --shadow-elevated: 0 4px 8px -2px #1018281a, 0 2px 4px -2px #1018280f;
 }
 
 html[data-theme="crystal"],
@@ -439,7 +440,7 @@ html[data-theme] :is(.theme-desc, .theme-tier) { font-size: .8rem; color: var(--
 .theme-preview-content::before { content: ""; width: 60%; height: 5px; background: var(--text-primary); border-radius: 2px; }
 .theme-preview-content::after { content: ""; min-height: 26px; background: var(--bg-surface-elevated); border: 1px solid var(--border-default); border-inline-start: 4px solid var(--accent-secondary); border-radius: 4px; }
 
-html[data-theme="poultry"] .cx-action:first-child { background: #f5e8c9; border-color: #a87b29; }
+
 html[data-theme]:not([data-theme="poultry"]):not([data-theme="crystal"]) .cx-hero {
   position: relative;
   background: var(--bg-surface-elevated);

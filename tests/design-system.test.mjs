@@ -23,7 +23,7 @@ test("mobile search and More menu keep their accessible names", () => {
 });
 
 test("layout loads the self-hosted font and token layers before theme sheets", () => {
-  const order = ["@fontsource-variable/manrope", "./styles/tokens.css", "./styles/base.css", "./styles/components.css", "./styles/shell.css", "./crystal.css", "./theme-system.css", "./poultry-refinement.css"];
+  const order = ["@fontsource-variable/inter", "./styles/tokens.css", "./styles/base.css", "./styles/components.css", "./styles/shell.css", "./crystal.css", "./theme-system.css", "./poultry-refinement.css"];
   const positions = order.map((file) => layout.indexOf(`"${file}"`));
   positions.forEach((position, i) => assert.ok(position > 0, order[i] + " not imported"));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);
@@ -34,7 +34,7 @@ test("layout loads the self-hosted font and token layers before theme sheets", (
 
 test("tokens define the brand colours and the 4-32 spacing scale", () => {
   const tokens = read("app/styles/tokens.css");
-  for (const [name, hex] of [["forest", "#2e5a12"], ["leaf", "#7cb733"], ["slate", "#232b1c"], ["harvest", "#e0a21e"], ["canvas", "#f5f6f1"]]) {
+  for (const [name, hex] of [["forest", "#245c45"], ["leaf", "#7cb733"], ["slate", "#182230"], ["harvest", "#e0a21e"], ["canvas", "#f8f9fb"]]) {
     assert.ok(tokens.includes(`--brand-${name}: ${hex};`), name);
   }
   const spaces = [...tokens.matchAll(/--space-\d: (\d+)px;/g)].slice(0, 7).map(([, px]) => Number(px));

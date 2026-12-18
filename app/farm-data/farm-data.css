@@ -18,7 +18,7 @@
 .fd-method { margin-top: var(--space-3); }
 .fd-method summary { cursor: pointer; font-weight: 700; min-height: var(--control-h-sm); display: flex; align-items: center; }
 .fd-method ul { margin: 0 0 var(--space-2); padding-left: 1.2em; }
-.fd-issue .button { min-height: 34px; padding: 4px 14px; font-size: 13px; }
+.fd-issue .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 .fd-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .fd-rules li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); }
 .fd-rules strong { font-size: 18px; }

@@ -22,13 +22,13 @@
 .team-role select { width: 100%; min-height: 38px; }
 .team-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border-radius: var(--radius-pill); background: var(--ds-surface-2); border: 1px solid var(--ds-border); font-size: 13px; font-weight: 600; }
 .team-actions { display: flex; justify-content: flex-end; }
-.team-actions .button { width: 100%; min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.team-actions .button { width: 100%; min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 .team-note { padding: 10px 16px; border-top: 1px solid var(--ds-border); color: var(--ds-text-3); font-size: 13px; }
 
 /* The invite form on one line: email, role, expiry, button. */
 .team-invite { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr) minmax(120px, 0.8fr) auto; gap: 12px; align-items: end; }
 .team-invite label { display: grid; gap: 6px; margin: 0; }
-.team-invite .button { min-height: 42px; white-space: nowrap; }
+.team-invite .button { white-space: nowrap; }
 
 @media (max-width: 860px) {
   .team-list-head { display: none; }

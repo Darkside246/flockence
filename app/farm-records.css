@@ -77,12 +77,6 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .case-timeline time { font-size: 11px; color: var(--text-muted); }
 .case-timeline p { margin: 2px 0 0; }
 
-/* A destructive action (delete a flock). Same shape as .button, in the theme's danger colour. */
-.button.button-danger, dialog.ui-dialog .button.button-danger {
-  background: var(--status-danger) !important; border-color: var(--status-danger) !important; color: var(--bg-canvas) !important; /* dark themes use a light danger colour, so white text failed contrast */
-}
-.button.button-danger:hover:enabled { filter: brightness(1.08); }
-.button:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 
 /* Live bird count (the bird ledger), flock insights and the pre-slaughter check. */
 .span-2 { grid-column: 1 / -1; }
@@ -167,4 +161,4 @@ dialog.ui-dialog .check-line input { width: 18px; height: 18px; min-height: 0; f
 .check-conflict p, .check-conflict ul { margin: 0; }
 .check-conflict ul { padding-left: 1.2em; display: grid; gap: 2px; }
 .check-conflict-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-2, 8px); }
-.check-conflict-actions .button { width: 100%; min-height: 44px; }
+.check-conflict-actions .button { width: 100%; min-height: var(--control-h-touch); }

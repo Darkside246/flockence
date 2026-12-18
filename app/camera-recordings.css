@@ -16,7 +16,7 @@
 .clip-player-title { font-size: 13px; color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
 .clip-player-title strong { color: var(--text-primary); }
 .clip-player-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.clip-player-actions > .button { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+.clip-player-actions > .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 
 /* The thumbnail list */
 .clip-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(176px, 208px)); justify-content: start; }
@@ -45,7 +45,7 @@
   .clip-player { padding: 6px; margin-left: -4px; margin-right: -4px; }
   .clip-player video { max-height: 32vh; }
   .clip-player-actions { width: 100%; }
-  .clip-player-actions > .button { flex: 1 1 0; padding: 6px 8px; }
+  .clip-player-actions > .button { flex: 1 1 0; padding: 0 var(--space-2); }
 }
 
 /* Vision tab in Cameras (Vision Intelligence phase 1b) */

@@ -44,7 +44,7 @@
 .finding-state { margin-left: auto; }
 .finding-where, .finding-detail { margin: 0; font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .finding-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.finding-actions .button { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+.finding-actions .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 .pen-timeline { margin-top: 18px; display: grid; gap: 10px; }
 .pen-timeline h4 { margin: 0; }
 .pen-timeline-controls { display: flex; flex-wrap: wrap; gap: 10px; }

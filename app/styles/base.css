@@ -19,8 +19,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 h1, h2, h3, h4, h5, h6 { color: var(--ds-heading); font-weight: var(--weight-bold); line-height: var(--leading-tight); letter-spacing: -.015em; }
-h1 { font-size: var(--text-2xl); }
-h2 { font-size: var(--text-xl); }
+h1 { font-size: var(--text-page); }
+@media (max-width: 760px) { h1 { font-size: var(--text-2xl); } }
+h2 { font-size: var(--text-lg); }
 h3 { font-size: var(--text-lg); }
 h4 { font-size: var(--text-md); }
 p { margin: 0 0 var(--space-2); }
@@ -74,19 +75,32 @@ fieldset { border: 1px solid var(--ds-border); border-radius: var(--ds-control-r
 legend { padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ds-text-2); }
 
 /* ---------- buttons ---------- */
+/* One definition. Colours, shadow and motion come from the --btn-* tokens (styles/tokens.css), which themes set;
+   sizes come from the control heights: .button (--control-h), .ds-btn-sm (--control-h-sm), both 44px on touch. */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control-h); padding: 0 var(--space-4);
-  border: 1px solid var(--ds-border-strong); border-radius: var(--ds-control-radius);
-  background: var(--ds-surface); color: var(--ds-text);
-  font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.2; text-decoration: none; white-space: nowrap;
-  transition: background var(--duration) ease, border-color var(--duration) ease, color var(--duration) ease, box-shadow var(--duration) ease;
+  border: 1px solid var(--btn-border); border-radius: var(--btn-radius);
+  background: var(--btn-bg); color: var(--btn-fg); box-shadow: var(--btn-shadow);
+  font-size: var(--text-sm); font-weight: var(--btn-weight); letter-spacing: var(--btn-tracking); line-height: 1.2; text-decoration: none; white-space: nowrap;
+  transition: background var(--duration) ease, border-color var(--duration) ease, color var(--duration) ease, box-shadow var(--duration) ease, transform var(--duration) ease;
 }
-.button:hover:enabled, a.button:hover { background: var(--ds-surface-2); border-color: var(--ds-accent); color: var(--ds-text); }
-.button-primary { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-on-accent); }
-.button-primary:hover:enabled, a.button-primary:hover { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); color: var(--ds-on-accent); }
+.button:hover:enabled, a.button:hover { background: var(--btn-bg-hover); border-color: var(--btn-border-hover); color: var(--btn-fg-hover); box-shadow: var(--btn-shadow-hover); transform: var(--btn-lift); }
+.button:active:enabled, a.button:active { transform: var(--btn-press); }
+.button-primary {
+  --btn-bg: var(--btn-primary-bg); --btn-fg: var(--btn-primary-fg); --btn-border: var(--btn-primary-border); --btn-shadow: var(--btn-primary-shadow);
+  --btn-bg-hover: var(--btn-primary-bg-hover); --btn-fg-hover: var(--btn-primary-fg-hover); --btn-border-hover: var(--btn-primary-border-hover); --btn-shadow-hover: var(--btn-primary-shadow-hover);
+}
 .button-primary > :is(span, svg) { color: inherit; }
-.button-danger, .button.danger { background: var(--ds-danger-soft); border-color: color-mix(in srgb, var(--ds-danger) 45%, var(--ds-border)); color: var(--ds-danger); }
+.button-danger, .button.danger {
+  --btn-bg: var(--btn-danger-bg); --btn-fg: var(--btn-danger-fg); --btn-border: var(--btn-danger-border);
+  --btn-bg-hover: var(--btn-danger-bg); --btn-fg-hover: var(--btn-danger-fg); --btn-border-hover: var(--btn-danger-border);
+}
+.button-danger:hover:enabled, .button.danger:hover:enabled { filter: brightness(1.08); }
+.button:disabled {
+  opacity: var(--btn-disabled-opacity); cursor: not-allowed; transform: none;
+  background: var(--btn-disabled-bg, var(--btn-bg)); color: var(--btn-disabled-fg, var(--btn-fg)); box-shadow: var(--btn-disabled-shadow, var(--btn-shadow));
+}
 /* Older forms use a plain <button> (or class="primary") to submit. They get the primary look,
    and plain non-submit buttons get the standard one, instead of the browser's grey default. */
 form button:not([class]):not([type="button"]):not([type="reset"]), button.primary {
