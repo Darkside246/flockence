@@ -45,7 +45,7 @@ export function Governance({ section }: { section: "quality" | "publishing" | "a
       <section className="st-card" style={{ marginBottom: 20 }}><div className="st-card-head"><div className="st-card-title"><h2>Rules every figure passes</h2><p>Methodology v{meta.methodologyVersion}</p></div></div>
         <div className="st-card-body"><ul style={{ margin: 0, paddingLeft: 18, color: "var(--st-text-2)", display: "grid", gap: 6 }}>
           <li>At least {meta.rules.minFarms} farms contributed.</li><li>No single farm makes up more than {Math.round(meta.rules.dominanceShare * 100)}% of the figure.</li>
-          <li>The period ended at least {meta.rules.publicationDelayDays} days ago.</li><li>A hidden figure can&apos;t be worked out from a total and the other parts (complementary suppression).</li>
+          <li>The period ended at least {meta.rules.publicationDelayDays} days ago.</li><li>A hidden figure can&apos;t be worked out from totals, other parts or other answers: programme figures come from protected months, fixed once each month can be published, in whole months only.</li>
           <li>Every figure is labelled &ldquo;participants&rdquo;, never national. Exports contain published figures only.</li></ul></div></section>
       <section className="st-card"><div className="st-card-head"><div className="st-card-title"><h2>Sharing programmes</h2><p>{data.programmes.length} programme(s)</p></div></div>
         <div className="st-card-body">{data.programmes.length === 0 ? <div className="st-empty"><strong>No programmes yet</strong><span>Programmes are set up in the platform console when an agreement exists.</span></div>

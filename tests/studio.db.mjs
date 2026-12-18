@@ -77,18 +77,36 @@ test("by parish: the small parish is hidden, and so is the other part, because t
   assert.equal(philip.reason, "COMPLEMENTARY");
 });
 
-test("a programme counts only farms whose consent covers the dataset", async () => {
+test("a programme counts only farms whose consent covers the dataset, from protected months that never change", async () => {
   const consent = (farmId, datasets = ["MORTALITY"]) => runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId, datasets, policyVersion: "1", grantedByUserId: "test" } }));
   for (const farmId of farms.slice(0, 4)) await consent(farmId);
   await consent(farms[4], ["FEED"]);
   const four = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
   assert.equal(four.current.series[0].points[0].reason, "TOO_FEW_FARMS", "four farms agreed to MORTALITY; one only to FEED");
   assert.equal(four.programme.name, "Studio programme");
+  assert.equal(four.current.protection, "frozen-months-1");
+  const frozen = await runUnscoped(() => prisma.studioFrozenMonth.findMany({ where: { programmeId }, select: { month: true }, orderBy: { month: "asc" } }));
+  assert.deepEqual(frozen.map((f) => f.month), ["2023-01", "2023-02", "2023-03"], "March is frozen with the months of its year before it");
+
+  // A farm that agrees later doesn't change a frozen month, so comparing answers can't single it out.
   await consent(farms[4], ["MORTALITY", "FEED"]);
+  const again = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
+  assert.equal(again.current.series[0].points[0].reason, "TOO_FEW_FARMS");
+
+  // A new programme start (frozen months cleared) counts all five.
+  await runUnscoped(() => prisma.studioFrozenMonth.deleteMany({ where: { programmeId } }));
   const five = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
   assert.equal(five.current.series[0].points[0].value, 5 * 2 * 31);
   const feed = await studioQuery(query({ measure: "slaughtered" }), "PROGRAMME:" + programmeId, "studio-test-" + run);
   assert.equal(feed.current.coverage.farms, 0, "the programme doesn't ask for slaughter data");
+  assert.equal(feed.current.series[0].points[0].reason, "NO_DATA");
+});
+
+test("programme answers are by whole months: a day range is widened, so day edges can't be subtracted", async () => {
+  const r = await studioQuery(query({ period: { from: "2023-03-01", to: "2023-03-30" } }), "PROGRAMME:" + programmeId, "studio-test-" + run);
+  assert.deepEqual(r.current.period, { from: "2023-03-01", to: "2023-03-31" });
+  const full = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
+  assert.deepEqual(r.current.series[0].points[0], full.current.series[0].points[0]);
 });
 
 test("real queries are logged with counts only; demo queries aren't, and are labelled", async () => {
@@ -101,6 +119,7 @@ test("real queries are logged with counts only; demo queries aren't, and are lab
   assert.equal(logs[0].programmeId, "STUDIO-INTERNAL");
   assert.equal(logs[0].dataset, "MORTALITY");
   assert.ok(logs[0].figures >= 1);
+  assert.equal(logs[0].query.measure, "losses", "the checked question is logged, never the figures");
 });
 
 test("bad queries are refused before any data is read", async () => {

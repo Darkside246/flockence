@@ -7,12 +7,18 @@ import { currentUserOrResponse } from "@/lib/current-user";
 import { agridataEnabled } from "@/lib/agridata";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { consentCovers, programmeRules } from "@/lib/publishing-rules.mjs";
+import { consentCovers, METHODOLOGY_VERSION, programmeRules } from "@/lib/publishing-rules.mjs";
+import type { Prisma } from "@prisma/client";
 import { callVisionModel, visionConfigured } from "@/lib/vision-provider";
 import {
   checkDashboard, checkQuery, comparisonPeriod, demoRows, measureById, MEASURES, DIMENSIONS, parseQuestion, runWithComparison,
   type Dashboard, type Period, type Query, type Row,
 } from "@/lib/studio-rules.mjs";
+import {
+  answerQuery, FIELD_DATASETS, FIELDS, farmMonthRows, freezeMonth, lastFreezableMonth, monthEndDay, monthOf, monthRange, monthStartDay,
+  PROTECTION_VERSION, wholeMonths, type Field, type FrozenMonth,
+} from "@/lib/studio-protect.mjs";
+import type { Rules } from "@/lib/publishing-rules.mjs";
 
 /**
  * AgriData Intelligence Studio, server side. Every figure goes through lib/studio-rules.mjs runQuery, which applies the
@@ -22,6 +28,8 @@ import {
  * accounts (lib/partner-accounts.ts, emailed links, no farm) or farm accounts linked to a partner (PartnerMember).
  * Scopes: INTERNAL (every farm, a steward's dry run: still suppressed by the rules, never published), or a programme
  * (only farms whose consent covers the measure's dataset). DEMO: invented rows, always labelled, never mixed with real.
+ * Programme answers, for everyone, come only from protected months (lib/studio-protect.mjs, programmeQuery below):
+ * any question, any time, but whole months, and never a figure that subtracting two answers could reveal.
  */
 export const studioHeaders = { "Cache-Control": "private, no-store" };
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: studioHeaders });
@@ -99,24 +107,15 @@ function demoFor(period: Period) {
   return rows;
 }
 
-/** Farm-level rows for a period, as the engine needs them. Never leaves the server. */
-async function loadRows(period: Period, measureId: string, scope: Scope): Promise<{ rows: Row[]; rules?: object; programme?: { id: string; name: string } }> {
+/**
+ * Farm-level rows for a period, for the live engine: every farm (a steward's INTERNAL dry run) or the demo rows.
+ * Programmes never use this (programmeQuery). Never leaves the server.
+ */
+async function loadRows(period: Period, measureId: string, scope: Scope): Promise<{ rows: Row[]; rules?: object }> {
   if (scope.kind === "DEMO") return { rows: demoFor(period) };
   const measure = measureById(measureId)!;
   return runUnscoped(async () => {
-    let farmIds: string[] | null = null, rules: object | undefined, programme: { id: string; name: string } | undefined;
-    if (scope.kind === "PROGRAMME") {
-      const p = await prisma.sharingProgramme.findUnique({ where: { id: scope.id }, select: { id: true, name: true, status: true, datasets: true, minFarms: true, dominanceShare: true, publicationDelayDays: true } });
-      if (!p || p.status === "CLOSED" || !p.datasets.includes(measure.consent)) return { rows: [], programme: p ? { id: p.id, name: p.name } : undefined };
-      const consents = await prisma.sharingConsent.findMany({ where: { programmeId: p.id, withdrawnAt: null }, select: { farmId: true, datasets: true, grantedAt: true, expiresAt: true, withdrawnAt: true }, orderBy: { grantedAt: "desc" } });
-      const latest = new Map<string, (typeof consents)[number]>();
-      for (const c of consents) if (!latest.has(c.farmId)) latest.set(c.farmId, c);
-      farmIds = [...latest.values()].filter((c) => consentCovers(c, measure.consent, new Date())).map((c) => c.farmId);
-      rules = programmeRules({ minFarms: p.minFarms, dominanceShare: Number(p.dominanceShare), publicationDelayDays: p.publicationDelayDays });
-      programme = { id: p.id, name: p.name };
-      if (!farmIds.length) return { rows: [], rules, programme };
-    }
-    const farmWhere = farmIds ? { farmId: { in: farmIds } } : {};
+    const farmWhere = {};
     const from = new Date(period.from + "T00:00:00Z"), to = new Date(period.to + "T23:59:59Z");
     const [profiles, flocks] = await Promise.all([
       prisma.setting.findMany({ where: { key: "FARM_PROFILE_V1", ...farmWhere }, select: { farmId: true, value: true } }),
@@ -135,7 +134,7 @@ async function loadRows(period: Period, measureId: string, scope: Scope): Promis
       for (const k of kills) rows.push({ farmId: k.batch.farmId, day: k.date.toISOString().slice(0, 10), parish: parishOf.get(k.batch.farmId) ?? null, production: productionOf.get(k.batchId) ?? null,
         slaughtered: k.slaughtered, dressedKg: k.dressedWeightKg == null ? null : Number(k.dressedWeightKg) });
     }
-    return { rows, rules, programme };
+    return { rows };
   });
 }
 
@@ -145,17 +144,118 @@ export async function studioQuery(input: unknown, scopeValue: unknown, actor: st
   if (checked.error) return { error: checked.error };
   const query = checked.query as Query;
   const scope = parseScope(scopeValue);
-  const loaded = await loadRows(query.period, query.measure, scope);
-  const before = query.compare ? await loadRows(comparisonPeriod(query.period, query.compare), query.measure, scope) : { rows: [] as Row[] };
-  const result = runWithComparison(loaded.rows, before.rows, query, { rules: loaded.rules, now });
+  let result: { current: Awaited<ReturnType<typeof runWithComparison>>["current"]; comparison: Awaited<ReturnType<typeof runWithComparison>>["comparison"] };
+  let programme: { id: string; name: string } | null = null;
+  if (scope.kind === "PROGRAMME") {
+    const answered = await programmeQuery(query, scope.id, now);
+    if ("error" in answered) return { error: answered.error };
+    result = answered; programme = answered.programme;
+  } else {
+    const loaded = await loadRows(query.period, query.measure, scope);
+    const before = query.compare ? await loadRows(comparisonPeriod(query.period, query.compare), query.measure, scope) : { rows: [] as Row[] };
+    result = runWithComparison(loaded.rows, before.rows, query, { rules: loaded.rules, now });
+  }
   if (scope.kind !== "DEMO") {
-    // The audit trail: who asked what, how many figures were shown and hidden. Never the figures themselves.
+    // The audit trail: who asked what (the checked question), how many figures were shown and hidden. Never the figures.
     await runUnscoped(() => prisma.partnerAccessLog.create({ data: {
       programmeId: scope.kind === "PROGRAMME" ? scope.id : "STUDIO-INTERNAL", dataset: measureById(query.measure)!.consent, action: "STUDIO_QUERY",
-      figures: result.current.coverage.published, suppressed: result.current.coverage.suppressed, actor: actor.slice(0, 200),
+      figures: result.current.coverage.published, suppressed: result.current.coverage.suppressed, actor: actor.slice(0, 200), query: query as object,
     } })).catch(() => undefined);
   }
-  return { ...result, scope: scope.kind, programme: loaded.programme ?? null, demo: scope.kind === "DEMO", preparedAt: now.toISOString() };
+  return { ...result, scope: scope.kind, programme, demo: scope.kind === "DEMO", preparedAt: now.toISOString() };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Programme answers from protected months (lib/studio-protect.mjs). A month is frozen the first time any question
+// needs it after its publication delay, with the consents and records as they stand then; it never changes after.
+// ---------------------------------------------------------------------------------------------------------------
+async function programmeQuery(query: Query, programmeId: string, now: Date) {
+  const measure = measureById(query.measure)!;
+  const p = await runUnscoped(() => prisma.sharingProgramme.findUnique({ where: { id: programmeId }, select: { id: true, name: true, status: true, datasets: true, minFarms: true, dominanceShare: true, publicationDelayDays: true } }));
+  if (!p) return { error: "Unknown programme." };
+  const rules = programmeRules({ minFarms: p.minFarms, dominanceShare: Number(p.dominanceShare), publicationDelayDays: p.publicationDelayDays }) as Rules;
+  const programme = { id: p.id, name: p.name };
+  const available = p.status !== "CLOSED" && p.datasets.includes(measure.consent);
+  const periods = [wholeMonths(query.period), ...(query.compare ? [wholeMonths(comparisonPeriod(query.period, query.compare))] : [])];
+  const months = [...new Set(periods.flatMap((x) => monthRange(monthOf(x.from), monthOf(x.to))))];
+  const frozen = available ? await frozenMonths(p, rules, months, now) : new Map<string, FrozenMonth>();
+  const current = answerQuery(frozen, query, { rules, available });
+  const comparison = query.compare ? answerQuery(frozen, { ...query, period: comparisonPeriod(query.period, query.compare) }, { rules, available }) : null;
+  return { current, comparison, programme };
+}
+
+/** The frozen months a question needs, freezing any that are due (in order, from January of their year). */
+async function frozenMonths(p: { id: string; datasets: string[] }, rules: Rules, months: string[], now: Date): Promise<Map<string, FrozenMonth>> {
+  const last = lastFreezableMonth(now, rules.publicationDelayDays);
+  const wanted = months.filter((m) => m <= last);
+  const out = new Map<string, FrozenMonth>();
+  if (!wanted.length) return out;
+  // Every month of each year up to the last one asked for: quarters and years are tied to the months before them.
+  const spans = new Map<string, string>();
+  for (const m of wanted) { const y = m.slice(0, 4); if (!spans.has(y) || spans.get(y)! < m) spans.set(y, m); }
+  const needed = [...spans].flatMap(([y, end]) => monthRange(`${y}-01`, end));
+  const read = (client: Pick<typeof prisma, "studioFrozenMonth">) => client.studioFrozenMonth.findMany({ where: { programmeId: p.id, month: { in: needed } }, select: { month: true, body: true } });
+  const toMap = (rows: Array<{ month: string; body: unknown }>) => new Map(rows.map((r) => [r.month, { month: r.month, ...(r.body as Omit<FrozenMonth, "month">) }]));
+  let stored = toMap(await runUnscoped(() => read(prisma)));
+  if (needed.some((m) => !stored.has(m))) {
+    stored = await runUnscoped(() => prisma.$transaction(async (tx) => {
+      // One freezer per programme at a time, so two requests can't freeze different versions of the same months.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"studio-freeze:" + p.id}, 0))::text`;
+      const have = toMap(await read(tx));
+      const missing = needed.filter((m) => !have.has(m));
+      if (!missing.length) return have;
+      const dayRows = await programmeDayRows(tx, p, monthStartDay(missing[0]), monthEndDay(missing.at(-1)!), now);
+      const fresh = farmMonthRows(dayRows.rows, dayRows.allowed);
+      const created: FrozenMonth[] = [];
+      for (const [y, end] of spans) {
+        const chain: FrozenMonth[] = [];
+        for (const m of monthRange(`${y}-01`, end)) {
+          let f = have.get(m);
+          if (!f) {
+            f = freezeMonth({ month: m, rows: fresh.filter((r) => r.m === m), earlier: chain, rules, now });
+            have.set(m, f); created.push(f);
+          }
+          chain.push(f);
+        }
+      }
+      await tx.studioFrozenMonth.createMany({ data: created.map((f) => ({ programmeId: p.id, month: f.month, rules: rules as object, methodologyVersion: METHODOLOGY_VERSION, protection: PROTECTION_VERSION, body: { rows: f.rows, cells: f.cells } as object })) });
+      return have;
+    }, { timeout: 120_000, maxWait: 30_000 }));
+  }
+  for (const m of needed) out.set(m, stored.get(m)!);
+  return out;
+}
+
+/** Day rows of every farm in a programme for a span, and which sums each farm's consent allows. Never leaves the server. */
+async function programmeDayRows(tx: Prisma.TransactionClient, p: { id: string; datasets: string[] }, fromDay: string, toDay: string, now: Date) {
+  const consents = await tx.sharingConsent.findMany({ where: { programmeId: p.id, withdrawnAt: null }, select: { farmId: true, datasets: true, grantedAt: true, expiresAt: true, withdrawnAt: true }, orderBy: { grantedAt: "desc" } });
+  const latest = new Map<string, (typeof consents)[number]>();
+  for (const c of consents) if (!latest.has(c.farmId)) latest.set(c.farmId, c);
+  const fieldsOf = new Map<string, Set<Field>>();
+  for (const [farmId, c] of latest) {
+    const set = new Set<Field>();
+    for (const f of FIELDS) if (FIELD_DATASETS[f].some((d) => p.datasets.includes(d) && consentCovers(c, d, now))) set.add(f);
+    if (set.size) fieldsOf.set(farmId, set);
+  }
+  const allowed = (farmId: string, f: Field) => fieldsOf.get(farmId)?.has(f) ?? false;
+  const farmIds = [...fieldsOf.keys()];
+  if (!farmIds.length) return { rows: [] as Row[], allowed };
+  const from = new Date(fromDay + "T00:00:00Z"), to = new Date(toDay + "T23:59:59Z");
+  const [profiles, flocks, facts, kills] = await Promise.all([
+    tx.setting.findMany({ where: { key: "FARM_PROFILE_V1", farmId: { in: farmIds } }, select: { farmId: true, value: true } }),
+    tx.batch.findMany({ where: { farmId: { in: farmIds } }, select: { id: true, productionType: true } }),
+    tx.flockDayFact.findMany({ where: { farmId: { in: farmIds }, day: { gte: from, lte: to } }, select: { farmId: true, batchId: true, day: true, liveBirds: true, deaths: true, feedIssuedKg: true } }),
+    tx.slaughterEvent.findMany({ where: { date: { gte: from, lte: to }, batch: { farmId: { in: farmIds } } }, select: { date: true, slaughtered: true, dressedWeightKg: true, batchId: true, batch: { select: { farmId: true } } } }),
+  ]);
+  const parishOf = new Map<string, string | null>();
+  for (const x of profiles) { try { parishOf.set(x.farmId, (JSON.parse(x.value)?.parish as string) || null); } catch { parishOf.set(x.farmId, null); } }
+  const productionOf = new Map(flocks.map((f) => [f.id, f.productionType === "LAYER" ? "Layer" : f.productionType === "BROILER" ? "Broiler" : null]));
+  const rows: Row[] = [];
+  for (const f of facts) rows.push({ farmId: f.farmId, day: f.day.toISOString().slice(0, 10), parish: parishOf.get(f.farmId) ?? null, production: productionOf.get(f.batchId) ?? null,
+    birdDays: f.liveBirds, deaths: f.deaths, feedKg: f.feedIssuedKg == null ? null : Number(f.feedIssuedKg), feedBirdDays: f.feedIssuedKg == null ? null : f.liveBirds });
+  for (const k of kills) rows.push({ farmId: k.batch.farmId, day: k.date.toISOString().slice(0, 10), parish: parishOf.get(k.batch.farmId) ?? null, production: productionOf.get(k.batchId) ?? null,
+    slaughtered: k.slaughtered, dressedKg: k.dressedWeightKg == null ? null : Number(k.dressedWeightKg) });
+  return { rows, allowed };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

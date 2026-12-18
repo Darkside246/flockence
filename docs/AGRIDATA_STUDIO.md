@@ -114,10 +114,30 @@ The Studio is the partner and Government analytics workspace for the AgriData Ex
   - **Access:** `studioAccess` (platform administrator, AgriData switched on, rate limit, trusted origin for writes).
   - **Scopes:**
     - INTERNAL: all farms, a steward's dry run, still suppressed.
-    - PROGRAMME: only farms whose latest consent covers the measure's 1c dataset, with that programme's rules.
+    - PROGRAMME: only farms whose latest consent covers the measure's 1c dataset, with that programme's rules,
+      answered from **protected months** (below), for stewards and partners alike.
     - DEMO: invented rows, cached per period.
   - **Rows:** loaded from `FlockDayFact` (1d) and `SlaughterEvent`, with parish from the farm profile and production type from the flock. Farm-level rows never leave the server.
-  - **Audit:** every real query is logged to `PartnerAccessLog` (action `STUDIO_QUERY`, counts only).
+  - **Audit:** every real query is logged to `PartnerAccessLog` (action `STUDIO_QUERY`): the checked question and the
+    counts shown and hidden, never the figures.
+- **Protected months** (`lib/studio-protect.mjs`, table `StudioFrozenMonth`, Dec 2026). Hiding figures one question at a
+  time let two allowed questions be subtracted to recover a hidden figure (audit 19 G1, tested in
+  `docs/product-experience-audit/validation/`). Partners still ask any question at any time, but:
+  - each programme month is **frozen** the first time a question needs it after its publication delay: the farm-month
+    sums are kept, the rules are applied to every cell of month × parish × production type with all their totals, and
+    the quarter and year that month closes. More cells are hidden until no hidden figure, and no hidden group along a
+    total, can be solved from everything shown (checked by solving the equations, not by a rule of thumb);
+  - a frozen month never changes, so a later answer can't be compared with an earlier one to reveal a correction or a
+    farm that joined; a farm that agrees later counts from the next month to be frozen;
+  - answers are by whole months (a day range is widened), and are sums of shown cells only: if any part is hidden,
+    the whole figure is hidden (`PARTLY_HIDDEN`);
+  - one group of farms per sum: a farm counts for bird-days if it shares flock population or mortality, for deaths if
+    it shares mortality, for feed if it shares feed, for slaughter if it shares slaughter.
+  - Tested by `tests/studio-protect.test.mjs`: the audit's attacks, and a brute-force attacker that solves every answer
+    a partner can ask for (it breaks the live engine on the same farms, and fails on protected months).
+  - Known limits: two programmes with overlapping farms can still be compared with each other (keep a partner to one
+    programme per dataset, or check overlap when setting one up); late corrections to a frozen month don't reach
+    partners; stewards' INTERNAL dry runs use the live engine.
 - **API:**
   - `GET /api/studio/meta`
   - `POST /api/studio/query`: a checked query object, never SQL

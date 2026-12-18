@@ -28,6 +28,7 @@ the final switch.
    14. `add-record-revisions.sql` (inventory fix 1: every version of daily checks, weights and egg collections in `RecordRevision`, a starting version for each existing record, and `WeightRecord.updatedAt`)
    15. `add-submission-receipts.sql` (inventory fix 2: retry keys in `SubmissionReceipt`, so a resend never makes a second record)
    16. `add-record-source.sql` (inventory fix 3: who saved each core record and how, `createdByUserId` and `channel`)
+   17. `add-studio-frozen-months.sql` (AgriData Studio: protected programme months for partner figures, and the question logged with each Studio query; server-wide)
 
    Each file runs in a single transaction and is safe to run twice. When the service uses `FARM_RLS_DATABASE_URL`, it
    also re-applies `farm-tenant-access.sql`, so the new tables get the farm boundary. When it uses `ORIYA_RLS_DATABASE_URL`
