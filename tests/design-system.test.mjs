@@ -177,3 +177,13 @@ test("fields line up: one height for every single-line field, and Trace's code b
   const trace = read("app/trace/page.tsx");
   assert.ok(trace.includes('<option value="">Select batch</option>') && trace.includes("Open trace code"));
 });
+
+test("Health: case-status filters look like the tabs they are, and the four figures are one strip (Poultry)", () => {
+  const poultry = read("app/poultry-refinement.css");
+  assert.match(poultry, /\.section-tabs :is\(a, button\):is\(\.active, \[aria-selected="true"\]\) \{[^}]*border-bottom-color: var\(--accent-primary\);/);
+  assert.match(poultry, /\.health-metrics \{ gap: 0; overflow: hidden;/);
+  // The filters keep their tab semantics and counts; the four figures stay.
+  assert.match(read("components/health/case-board.tsx"), /className="section-tabs" role="tablist" aria-label="Case status"/);
+  const health = read("app/health/page.tsx");
+  for (const label of ["Open cases", "Urgent", "Under treatment", "Pending tests"]) assert.ok(health.includes(`<span>${label}</span>`), label);
+});
