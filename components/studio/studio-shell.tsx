@@ -79,7 +79,8 @@ export function StudioShell({ children }: { children: ReactNode }) {
   }, []);
 
   const setScope = useCallback((s: string) => { setScopeState(s); writePref("flockence.studio.scope", s); }, []);
-  const validScope = meta?.scopes.some((s) => s.id === scope) ? scope : "INTERNAL";
+  // A remembered scope that is no longer offered falls back to the first one offered (a partner has no all-farms scope).
+  const validScope = meta?.scopes.some((s) => s.id === scope) ? scope : meta?.scopes[0]?.id ?? "INTERNAL";
   const ctx = useMemo<Ctx | null>(() => meta ? { meta, scope: validScope, setScope, theme, demo: validScope === "DEMO" } : null, [meta, validScope, setScope, theme]);
   const current = [...allLinks].sort((a, b) => b.href.length - a.href.length).find((l) => pathname === l.href || pathname.startsWith(l.href + "/")) ?? allLinks[0];
 
