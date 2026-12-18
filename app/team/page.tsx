@@ -6,12 +6,16 @@ import { SettingsBackLink } from "@/components/page-states";
 import { useSession } from "@/components/auth-gate";
 import { TeamPenAccess } from "@/components/team-pen-access";
 import { TypeToConfirm } from "@/components/type-to-confirm";
+import { formatDate } from "@/lib/ds-format.mjs";
 import "./team.css";
 
 import { canInviteRole, farmRoleLabels as roleLabels, type FarmRole as UserRole, type InviteRole } from "@/lib/farm-roles";
 
 type PendingInvitation = { id: string; email: string; role: InviteRole; expiresAt: string };
 type TeamMember = { id: string; name: string; email: string; role: UserRole; createdAt: string };
+
+/** Someone who signs in through Oriya has no email here, only a placeholder address: say how they sign in instead. */
+const contactOf = (email: string) => email.endsWith("@oriya.invalid") ? "Signs in through Oriya" : email;
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -32,6 +36,8 @@ export default function TeamPage() {
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  // Results of the invitation form show beside its button, not off the top of the screen.
+  const [fromInvite, setFromInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [revokingId, setRevokingId] = useState("");
@@ -65,6 +71,7 @@ export default function TeamPage() {
   async function createInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setInviteSaving(true);
+    setFromInvite(true);
     setError("");
     setMessage("");
     try {
@@ -85,6 +92,7 @@ export default function TeamPage() {
 
   async function revokeInvite(id: string) {
     setRevokingId(id);
+    setFromInvite(false);
     setError("");
     setMessage("");
     try {
@@ -101,6 +109,7 @@ export default function TeamPage() {
   }
 
   async function removeMember(member: TeamMember) {
+    setFromInvite(false);
     setError("");
     setMessage("");
     await readJson(await fetch("/api/team", {
@@ -114,6 +123,7 @@ export default function TeamPage() {
   async function changeRole(member: TeamMember, role: UserRole) {
     if (role === member.role) return;
     setSavingId(member.id);
+    setFromInvite(false);
     setError("");
     setMessage("");
     try {
@@ -131,53 +141,57 @@ export default function TeamPage() {
     }
   }
 
+  const result = <>
+    {error && <div className="notice-danger team-result" role="alert"><strong>Could not complete that action.</strong> {error}</div>}
+    {message && <div className="notice-card team-result" role="status"><strong>{message}</strong></div>}
+  </>;
+
   return <div className="shell">
     <header className="topbar"><div className="brand"><div><h1>Farm team</h1><p>Manage access to production and business records. Give each person the access they need to do their work, without giving everyone control of the farm.</p></div></div></header>
     <Nav/>
     <main id="main" tabIndex={-1} className="main">
       <SettingsBackLink path="/team" />
-      {error && <section className="section card" role="alert"><strong>Could not complete that action</strong><p>{error}</p></section>}
-      {message && <section className="section card" role="status"><strong>{message}</strong></section>}
+      {!fromInvite && result}
 
       <section className="section dashboard-grid">
         <div className="card metric-card"><div className="metric-label">Team members</div><div className="metric-value">{members.length}</div><div className="metric-foot">accounts attached to this farm</div></div>
         <div className="card metric-card"><div className="metric-label">Owners</div><div className="metric-value">{members.filter((member) => member.role === "OWNER").length}</div><div className="metric-foot">full farm control</div></div>
         <div className="card metric-card"><div className="metric-label">Supervisors</div><div className="metric-value">{members.filter((member) => member.role === "MANAGER").length}</div><div className="metric-foot">operational administration</div></div>
-        <div className="card metric-card"><div className="metric-label">Field users</div><div className="metric-value">{members.filter((member) => member.role === "WORKER").length}</div><div className="metric-foot">record normal farm work</div></div>
+        <div className="card metric-card"><div className="metric-label">Farm Hands</div><div className="metric-value">{members.filter((member) => member.role === "WORKER").length}</div><div className="metric-foot">record normal farm work</div></div>
       </section>
 
       <section className="section card">
-        <div className="section-head"><div><div className="hero-kicker">Access directory</div><h3>Farm members</h3><p>Role changes and removals take effect straight away. A farm always keeps at least one owner.</p></div></div>
-        {loading ? <div className="empty">Loading farm members…</div> : members.length === 0 ? <div className="empty"><strong>No team members are configured.</strong><span>Complete the initial owner setup before inviting the rest of the farm team.</span></div> : <div className="team-list" role="table" aria-label="Farm members and pending invitations">
+        <div className="section-head"><div><h2>Farm members</h2><p>Role changes and removals take effect straight away. A farm always keeps at least one owner.</p></div></div>
+        {loading ? <p role="status">Loading farm members…</p> : members.length === 0 ? <div className="ds-empty"><strong>No team members are configured.</strong><span>Complete the initial owner setup before inviting the rest of the farm team.</span></div> : <><div className="team-list" role="table" aria-label="Farm members and pending invitations">
           <div className="team-list-head" role="row"><span aria-hidden="true"/><span role="columnheader">Person</span><span role="columnheader">Access</span><span role="columnheader">Joined</span><span role="columnheader" className="visually-hidden">Actions</span></div>
           {members.map((member) => {
             const self = member.id === session?.id;
             const locked = self || (session?.role === "MANAGER" && (member.role === "OWNER" || member.role === "MANAGER"));
             return <div className="team-row" role="row" key={member.id}>
               <span className="team-avatar" aria-hidden="true">{initials(member.name)}</span>
-              <div className="team-person" role="cell"><strong>{member.name}{self && <span className="team-you">You</span>}</strong><span>{member.email}</span></div>
+              <div className="team-person" role="cell"><strong><span className="team-name">{member.name}</span>{self && <span className="ds-chip plain">You</span>}</strong><span className="team-contact">{contactOf(member.email)}</span></div>
               <div className="team-role" role="cell"><select aria-label={"Access for " + member.name} value={member.role} disabled={savingId === member.id || locked} onChange={(event) => void changeRole(member, event.target.value as UserRole)}>
                 {!options.includes(member.role) && <option value={member.role}>{roleLabels[member.role]}</option>}
                 {options.map((role) => <option value={role} key={role}>{roleLabels[role]}</option>)}
               </select></div>
-              <div className="team-meta" role="cell">{savingId === member.id ? "Saving…" : new Date(member.createdAt).toLocaleDateString()}</div>
+              <div className="team-meta" role="cell">{savingId === member.id ? "Saving…" : <><span className="team-when">Joined </span>{formatDate(member.createdAt)}</>}</div>
               <div className="team-actions" role="cell">{!locked && <button type="button" className="button" onClick={() => setRemoving(member)}>Remove</button>}</div>
             </div>;
           })}
-          {invitations.length > 0 && <div className="team-subhead" role="row">Waiting to join</div>}
+          {invitations.length > 0 && <div className="team-subhead" role="row"><span role="cell">Waiting to join</span></div>}
           {invitations.map(invitation => <div className="team-row" role="row" key={invitation.id}>
             <span className="team-avatar is-invite" aria-hidden="true">@</span>
-            <div className="team-person" role="cell"><strong>{invitation.email}</strong><span>Invitation sent</span></div>
-            <div className="team-role" role="cell"><span className="team-chip">{roleLabels[invitation.role]}</span></div>
-            <div className="team-meta" role="cell">Expires {new Date(invitation.expiresAt).toLocaleDateString()}</div>
+            <div className="team-person" role="cell"><strong><span className="team-name">{invitation.email}</span></strong><span className="team-contact">Invitation sent</span></div>
+            <div className="team-role" role="cell"><span className="ds-chip plain">{roleLabels[invitation.role]}</span></div>
+            <div className="team-meta" role="cell">Expires {formatDate(invitation.expiresAt)}</div>
             <div className="team-actions" role="cell">{canInviteRole(session?.role ?? "", invitation.role) && <button type="button" className="button" disabled={Boolean(revokingId)} onClick={() => void revokeInvite(invitation.id)}>{revokingId === invitation.id ? "Revoking…" : "Revoke"}</button>}</div>
           </div>)}
-          {members.some((member) => member.id === session?.id) && <p className="team-note">Your own access is locked here so you cannot lock yourself out. Ask another owner to change it.</p>}
-        </div>}
+        </div>
+        {members.some((member) => member.id === session?.id) && <p className="team-note">Your own access is locked here so you cannot lock yourself out. Ask another owner to change it.</p>}</>}
       </section>
 
       <section className="section card">
-        <div className="section-head"><div><div className="hero-kicker">Invite securely</div><h3>Invite a team member</h3><p>They get a single-use link, enter their name and set a password to join this farm.</p></div></div>
+        <div className="section-head"><div><h2>Invite a team member</h2><p>They get a single-use link, enter their name and set a password to join this farm.</p></div></div>
         <form className="team-invite" onSubmit={createInvite}>
           <label>Email<input type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} maxLength={254} required placeholder="name@example.com" /></label>
           <label>Role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as UserRole)}>
@@ -188,6 +202,7 @@ export default function TeamPage() {
           </select></label>
           <button className="button button-primary" type="submit" disabled={inviteSaving}>{inviteSaving ? "Sending…" : "Send invitation"}</button>
         </form>
+        {fromInvite && result}
       </section>
 
       <TeamPenAccess members={members}/>
@@ -198,8 +213,8 @@ export default function TeamPage() {
       </TypeToConfirm>
 
       <section className="section card">
-        <div className="section-head"><div><div className="hero-kicker">Role guide</div><h3>What each role can do</h3><p>Permissions are enforced by the API. Hiding a control in the interface is not the security boundary.</p></div></div>
-        <div className="grid2">
+        <div className="section-head"><div><h2>What each role can do</h2><p>Flockence checks these limits on every action, not only by hiding buttons.</p></div></div>
+        <div className="grid2 team-guide">
           <div><strong>Owner</strong><p className="muted">Full farm access, including team roles, settings, financial configuration, stock setup and operational records.</p></div>
           <div><strong>Supervisor</strong><p className="muted">Manage most farm setup and operations. Can invite Farm Hands and Read Only users. Owner and Supervisor role changes require an Owner.</p></div>
           <div><strong>Farm Hand</strong><p className="muted">Record daily flock checks, mortality, weights, feed usage, egg collections and routine operational events. Can be limited to the pens they work in.</p></div>

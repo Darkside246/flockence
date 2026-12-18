@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Pen = { id: string; name: string };
@@ -15,12 +16,13 @@ export function TeamPenAccess({ members }: { members: Member[] }) {
   const [savingId, setSavingId] = useState("");
   const [note, setNote] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     void fetch("/api/team/pen-assignments", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((data) => {
-      if (data) { setPens(Array.isArray(data.pens) ? data.pens : []); setAssigned(data.assignments ?? {}); }
+      if (data) { setPens(Array.isArray(data.pens) ? data.pens : []); setAssigned(data.assignments ?? {}); } else setFailed(true);
       setLoaded(true);
-    }).catch(() => setLoaded(true));
+    }).catch(() => { setFailed(true); setLoaded(true); });
   }, []);
 
   const hands = members.filter((m) => m.role === "WORKER");
@@ -41,17 +43,16 @@ export function TeamPenAccess({ members }: { members: Member[] }) {
   }
 
   return <section className="section card">
-    <div className="section-head"><div><div className="hero-kicker">Pen access</div><h3>Pens each Farm Hand records for</h3><p>Farm Hands see the whole farm. Tick pens to limit what they can record to flocks placed in those pens. Leave all unticked to allow every pen.</p></div></div>
-    {note && <p role="alert">{note}</p>}
-    {!pens.length ? <div className="empty"><strong>No pens set up yet.</strong><span>Add pens under Farm Vision to assign them here.</span></div> : <div className="list">
+    <div className="section-head"><div><h2>Pens each Farm Hand records for</h2><p>Farm Hands see the whole farm. Tick pens to limit what they can record to flocks placed in those pens. Leave all unticked to allow every pen.</p></div></div>
+    {note && <div className="notice-danger team-result" role="alert">{note}</div>}
+    {failed ? <p role="alert">The pens could not be loaded. Reload the page to try again.</p> : !pens.length ? <div className="ds-empty"><strong>No pens set up yet</strong><span>Add them in <Link href="/housing">Houses &amp; pens</Link> to assign them here.</span></div> : <div className="team-pens">
       {hands.map((hand) => {
         const mine = assigned[hand.id] ?? [];
-        return <article className="card" key={hand.id}>
-          <strong>{hand.name}</strong>
-          <span className="muted">{mine.length ? `Records for ${mine.length} of ${pens.length} pens` : "Records for every pen"}</span>
-          <fieldset disabled={savingId === hand.id} style={{ border: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "8px 16px" }}>
+        return <article className="team-pen-row" key={hand.id}>
+          <div className="team-person"><strong>{hand.name}</strong><span className="team-contact">{mine.length ? `Records for ${mine.length} of ${pens.length} pens` : "Records for every pen"}</span></div>
+          <fieldset disabled={savingId === hand.id}>
             <legend className="visually-hidden">Pens for {hand.name}</legend>
-            {pens.map((pen) => <label key={pen.id} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+            {pens.map((pen) => <label key={pen.id}>
               <input type="checkbox" checked={mine.includes(pen.id)} onChange={() => void toggle(hand.id, pen.id)}/>{pen.name}
             </label>)}
           </fieldset>

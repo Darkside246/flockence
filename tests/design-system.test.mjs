@@ -314,3 +314,14 @@ test("Devices: every menu link has its section, readings stack on a phone, state
   }
   assert.match(css, /\.readings-table td::before \{ content: attr\(data-label\)/);
 });
+
+test("Team: people are readable and labelled, results show where you acted, pens link to the right page", () => {
+  const page = read("app/team/page.tsx"), pens = read("components/team-pen-access.tsx"), css = read("app/team/team.css");
+  assert.ok(page.includes('"Signs in through Oriya"'), "never shows the placeholder address");
+  assert.ok(!page.includes("toLocaleDateString") && page.includes("formatDate(member.createdAt)"));
+  assert.ok(page.includes("{!fromInvite && result}") && page.includes("{fromInvite && result}"));
+  assert.doesNotMatch(page + pens, /hero-kicker|style=\{\{/);
+  assert.doesNotMatch(css, /text-overflow: ellipsis|text-transform: uppercase/);
+  // A failed load must not read as "no pens".
+  assert.ok(pens.includes("setFailed(true)") && pens.includes('href="/housing"'));
+});
