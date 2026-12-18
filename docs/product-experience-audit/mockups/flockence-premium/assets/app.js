@@ -216,12 +216,13 @@ function renderNav(active) {
   const count = unread().filter((a) => a.sev === "danger").length;
   $("#sidebar").innerHTML = NAV.map(([label, items]) => `<div class="nav-section-label">${label}</div>` + items.map(([id, text, ic]) =>
     `<a class="nav-item" href="#/${id}" ${active === id ? 'aria-current="page"' : ""}>${icon(ic, 18)}<span>${text}</span>${id === "today" && count ? `<span class="count" aria-label="${count} urgent">${count}</span>` : ""}</a>`).join("")).join("")
-    + `<div class="sidebar-foot"><a class="nav-item" href="#/settings" data-action="help">${icon("help", 18)}<span>Help and support</span></a></div>`;
+    + `<div class="sidebar-foot"><button type="button" class="nav-item" data-open="help">${icon("help", 18)}<span>Help and support</span></button></div>`;
   for (const el of $$(".bottom-nav [data-tab]")) {
     const on = el.dataset.tab === active || (el.dataset.tab === "more" && !["today", "animals"].includes(active));
     on ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current");
   }
   $("#farm-name").textContent = F().name;
+  $("#farm-switch").setAttribute("aria-label", `Farm: ${F().name}. Switch farm`);
   $("#alert-dot").hidden = unread().length === 0;
   document.documentElement.dataset.density = state.density;
 }
@@ -270,7 +271,7 @@ PAGES.today = () => {
     </div></section>
     <div class="layout-2">
       ${panel("Today's work", `<ul class="list">${tasks.map((t) => `<li class="list-item ${t.done ? "done" : ""}">
-          <time>${t.time}</time><input type="checkbox" ${t.done ? "checked" : ""} data-task="${t.id}" aria-label="Done: ${esc(t.text)} ${t.flock}">
+          <time>${t.time}</time><label class="tick"><input type="checkbox" ${t.done ? "checked" : ""} data-task="${t.id}" aria-label="Done: ${esc(t.text)} ${t.flock}"></label>
           <div class="grow"><div class="title">${esc(t.text)} · ${t.flock}</div>${t.sub && !t.done ? `<div class="sub">${esc(t.sub)}</div>` : ""}</div>
           ${t.kind && !t.done ? btn(t.kind === "daily" ? "Record" : "Record feed", `data-open="${t.kind}" data-flock="${t.flock}" data-task-id="${t.id}"`, "secondary button-sm") : ""}</li>`).join("")}</ul>`, { meta: `${done} of ${tasks.length} done` })}
       ${panel("Needs attention", al.length ? `<ul class="list">${al.map(alertItem).join("")}</ul>` : `<div class="empty"><strong>Nothing needs attention</strong>Alerts appear here when something is unusual.</div>`, { meta: al.length ? String(al.length) : "" })}
@@ -343,7 +344,7 @@ function flockPage(id) {
 
 PAGES.operations = () => `<div class="page">
   ${pageHeader("Operations", "Daily work and house conditions")}
-  ${panel("Work list", `<ul class="list">${F().tasks.map((t) => `<li class="list-item ${t.done ? "done" : ""}"><time>${t.time}</time><input type="checkbox" ${t.done ? "checked" : ""} data-task="${t.id}" aria-label="Done: ${esc(t.text)}"><div class="grow"><div class="title">${esc(t.text)} · ${t.flock}</div>${t.sub ? `<div class="sub">${esc(t.sub)}</div>` : ""}</div></li>`).join("")}</ul>`, { meta: `${F().tasks.filter((t) => t.done).length} of ${F().tasks.length} done` })}
+  ${panel("Work list", `<ul class="list">${F().tasks.map((t) => `<li class="list-item ${t.done ? "done" : ""}"><time>${t.time}</time><label class="tick"><input type="checkbox" ${t.done ? "checked" : ""} data-task="${t.id}" aria-label="Done: ${esc(t.text)}"></label><div class="grow"><div class="title">${esc(t.text)} · ${t.flock}</div>${t.sub ? `<div class="sub">${esc(t.sub)}</div>` : ""}</div></li>`).join("")}</ul>`, { meta: `${F().tasks.filter((t) => t.done).length} of ${F().tasks.length} done` })}
   ${panel("House conditions", table(["House", "Flock", ["Temperature", "n"], ["Humidity", "n"], "Reading", "Status"], F().houses.map((h) => {
     const f = F().flocks.find((x) => x.house === h.id), stale = h.sensor.age > 60;
     return `<tr><td>${h.name}</td><td>${f ? `<a href="#/animals/${f.id}">${f.id}</a>` : "<span class='muted'>Empty</span>"}</td><td class="n">${stale ? "—" : fmt(h.sensor.temp, 1) + " °C"}</td><td class="n">${stale ? "—" : h.sensor.rh + "%"}</td>
@@ -394,7 +395,8 @@ PAGES.finances = () => {
   const inc = monthSales().reduce((n, s) => n + s.amount, 0), exp = monthExpenses().reduce((n, e) => n + e.amount, 0);
   const cats = {}; for (const e of monthExpenses()) cats[e.category] = (cats[e.category] || 0) + e.amount;
   const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<tr><td>${c}</td><td class="n">${money(v)}</td><td style="width:40%"><div style="height:6px;border-radius:3px;background:var(--surface-hover)"><div style="width:${(v / exp * 100).toFixed(1)}%;height:100%;border-radius:3px;background:var(--chart-1)"></div></div></td><td class="n muted">${fmt(v / exp * 100)}%</td></tr>`);
-  const flockRows = F().flocks.map((f) => { const chicks = f.started * f.chickPrice, rev = F().sales.filter((s) => s.flock === f.id).reduce((n, s) => n + s.amount, 0) + (f.type === "Layer" ? 0 : 0);
+  const layers = F().flocks.filter((f) => f.type === "Layer"), eggSales = F().sales.filter((s) => s.product === "Eggs").reduce((n, s) => n + s.amount, 0);
+  const flockRows = F().flocks.map((f) => { const chicks = f.started * f.chickPrice, rev = f.type === "Layer" ? (layers.length === 1 ? eggSales : 0) : F().sales.filter((s) => s.flock === f.id).reduce((n, s) => n + s.amount, 0);
     const cost = chicks + f.feedCost; return `<tr><td><a href="#/animals/${f.id}">${f.id}</a></td><td class="n">${money(chicks)}</td><td class="n">${money(f.feedCost)}</td><td class="n">${money(cost)}</td><td class="n">${rev ? money(rev) : "<span class='muted'>No sales yet</span>"}</td><td class="n">${f.type === "Broiler" ? money(cost / f.pop) : "—"}</td></tr>`; });
   return `<div class="page">
   ${pageHeader("Finances", "December 2026 · BBD · actual records only", btn("Record purchase", 'data-open="purchase"', "secondary", "plus"))}
@@ -402,8 +404,8 @@ PAGES.finances = () => {
     ${metric("Money in", money(inc), `${monthSales().length} sales`)}${metric("Money out", money(exp), `${monthExpenses().length} expenses`)}
     ${metric("Sales less costs", money(inc - exp), "this month", inc - exp < 0 ? "up" : "good")}${metric("Owed to you", money(F().sales.filter((s) => s.status !== "Paid").reduce((n, s) => n + s.amount, 0)), "unpaid sales")}
   </div></section>
-  <div class="layout-2">
-    ${panel("Costs by flock", table(["Flock", [F().flocks.some((f) => f.type === "Layer") ? "Chicks/pullets" : "Chicks", "n"], ["Feed", "n"], ["Total", "n"], ["Sales", "n"], ["Cost per bird", "n"]], flockRows), { meta: "Cycle to date" })}
+  <div class="layout-stack">
+    ${panel("Costs by flock", table(["Flock", [F().flocks.some((f) => f.type === "Layer") ? "Chicks/pullets" : "Chicks", "n"], ["Feed", "n"], ["Total", "n"], ["Sales", "n"], ["Cost per bird", "n"]], flockRows), { meta: layers.length > 1 ? "Cycle to date · egg sales are not split between laying flocks" : "Cycle to date" })}
     ${panel("Spending by category", table(["Category", ["Amount", "n"], "<span class='sr-only'>Share</span>", ["Share", "n"]], catRows))}
   </div>
   ${panel("Transactions", table(["Date", "Description", "Category", ["Amount", "n"]], [...monthSales().map((s) => ({ date: s.date, text: `${s.customer} · ${s.product}`, cat: "Sale", amt: s.amount })), ...monthExpenses().map((e) => ({ date: e.date, text: e.text, cat: e.category, amt: -e.amount }))]
@@ -694,6 +696,18 @@ FORMS.invite = () => ({ title: "Invite person", sub: "They get an email to join 
   save(v) { commit(`${v.name.trim()} invited as ${v.role.toLowerCase()}.`, (farm) => farm.team.push({ name: v.name.trim(), email: v.email.trim(), role: v.role, houses: v.houses, status: "Invited" })); },
 });
 
+FORMS.help = () => ({ title: "Help", sub: "How to do the main jobs in this prototype", submit: null, body: `<ol class="help-list">
+  ${[["Start a new flock", "My animals → Start new flock. Only empty houses are offered; the chick purchase is recorded once.", "newFlock"],
+     ["Daily record", "Record activity → Daily record, or Record beside a task on Today.", "daily"],
+     ["Feed used", "Record activity → Feed used. Stock goes down and the cost goes to the flock.", "feed"],
+     ["Deaths and health", "Record activity → Deaths and health. Record what you saw; Flockence does not diagnose.", "mortality"],
+     ["Review inventory", "Inventory shows stock, daily use and how long it lasts.", null, "#/inventory"],
+     ["Prepare a harvest", "Open a broiler flock → Prepare harvest. This creates a harvest lot.", "harvest"],
+     ["Record a sale", "Sales → Record sale. Bird sales reuse the harvest lot's count and weight.", "sale"],
+     ["Review finances", "Finances shows money in and out, costs by flock and by category.", null, "#/finances"]]
+    .map(([t, d, open, go]) => `<li><div><strong>${t}</strong><p>${d}</p></div>${open ? btn("Start", `data-open="${open}"`, "secondary button-sm") : `<a class="button button-secondary button-sm" href="${go}">Open</a>`}</li>`).join("")}
+  </ol><p class="note" style="margin-top:16px">In the real product this panel would link to the help centre and support contact. Those are not part of this prototype.</p>` });
+
 FORMS.more = () => ({ title: "Menu", sub: F().name, submit: null, body: NAV.map(([label, items]) => `<div class="nav-section-label">${label}</div>` + items.map(([id, text, ic]) => `<a class="nav-item" href="#/${id}" ${route().page === id ? 'aria-current="page"' : ""}>${icon(ic, 18)}${text}</a>`).join("")).join("") });
 
 const int = (s) => /^\s*\d+\s*$/.test(String(s).replace(/,/g, "")) ? parseInt(String(s).replace(/,/g, ""), 10) : null;
@@ -852,7 +866,7 @@ document.addEventListener("click", (ev) => {
   if (t.dataset.rowMenu) { ev.stopPropagation(); if (menuAnchor === t) return closeMenu(); return openMenu(t, rowMenuItems(t.dataset.rowMenu, t.dataset.id)); }
   if (t.dataset.open) { ev.preventDefault(); return openForm(t.dataset.open, { flock: t.dataset.flock, item: t.dataset.item, lot: t.dataset.lot }); }
   const a = t.dataset.action;
-  if (a !== "help") ev.preventDefault();
+  ev.preventDefault();
   if (a === "search") openSearch();
   if (a === "close") closeDrawer();
   if (a === "record-menu") { ev.stopPropagation(); menuAnchor === t ? closeMenu() : openMenu(t, recordItems()); }
@@ -890,6 +904,6 @@ function render() {
   $("#main").innerHTML = fn(id);
   document.title = `${id || TITLES[page] || "Today"} · Flockence prototype`;
 }
-addEventListener("hashchange", () => { closeMenu(); if (form?.kind === "more") closeDrawer(); render(); lastRoute = location.hash; $("#main").focus({ preventScroll: true }); scrollTo(0, 0); });
+addEventListener("hashchange", () => { closeMenu(); if (form?.kind === "more" || form?.kind === "help") closeDrawer(); render(); lastRoute = location.hash; $("#main").focus({ preventScroll: true }); scrollTo(0, 0); });
 if (!location.hash) history.replaceState(null, "", "#/today");
 render(); lastRoute = location.hash;

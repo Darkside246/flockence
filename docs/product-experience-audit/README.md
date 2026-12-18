@@ -40,7 +40,8 @@ Every finding is marked as one of:
 
 Premium redesign round (directive of 18 December): **00_EXECUTION_REGISTER.md** maps that directive's numbering to
 this folder; **39_MOCKUP_EVALUATION.md** compares three directions and recommends C; 32 §6 covers Metronic and Vuexy.
-Prototypes: `mockups/flockence-premium/directions.html` and `prototype.html` (invented data, nothing saved).
+**Current prototype for approval:** `mockups/flockence-premium/index.html`, built on the specified visual foundation; review and screenshots in **41_VISUAL_FOUNDATION_REVIEW.md**.
+Earlier prototypes (history): `directions.html` and `prototype.html` (invented data, nothing saved).
 
 Also here: `mockups/government-portal.html` (visual prototype, invented figures, labelled) and `validation/` (the
 scripts behind 13 M5 and 30, run against a checkout of the app with synthetic rows only).

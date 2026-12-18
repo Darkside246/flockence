@@ -24,6 +24,7 @@ numbers and this table maps them.
 | 26 ADR register | README decision log | in use |
 | 27 Release and rollback | `docs/DEPLOY_RELEASE.md` | exists |
 | Interactive mockups, 3 directions, 24 screens | `mockups/flockence-premium/` | done 18 Dec |
+| Working prototype on the specified visual foundation, 8 workflows, 7 widths | `mockups/flockence-premium/index.html`, doc 41 | done 18 Dec; waiting on owner approval |
 
 ## 2. Phases
 
