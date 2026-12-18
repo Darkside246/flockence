@@ -368,6 +368,15 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .finance-lists > * { margin: 0; min-width: 0; }
 .finance-lists .row { grid-template-columns: minmax(0, 1fr) auto; }
 .finance-lists .row select { width: auto; }
+/* Inventory (doc 41, slice 12): the three side forms stacked to ~1,700px beside a short stock list, leaving a large empty
+   area. On wide screens the receive-stock form stays beside the list, storage location goes under the list, and the
+   temperature check spans the full width below. Same elements, same reading order; only placement changes. */
+@media (min-width: 1101px) {
+  .resource-layout:has(> .stock-list) > .resource-side { display: contents; }
+  .resource-layout:has(> .stock-list) > .stock-list { grid-column: 1; grid-row: 1; }
+  .resource-layout:has(> .stock-list) > .resource-side > :first-child { grid-column: 2; grid-row: 1 / span 2; }
+  .resource-layout:has(> .stock-list) > .resource-side > #temperature:nth-child(3) { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) {
   .resource-layout, .finance-lists { grid-template-columns: minmax(0, 1fr); }
   .resource-form { position: static; }

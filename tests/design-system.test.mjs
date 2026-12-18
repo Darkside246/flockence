@@ -187,3 +187,17 @@ test("Health: case-status filters look like the tabs they are, and the four figu
   const health = read("app/health/page.tsx");
   for (const label of ["Open cases", "Urgent", "Under treatment", "Pending tests"]) assert.ok(health.includes(`<span>${label}</span>`), label);
 });
+
+test("Inventory: on wide screens the side forms no longer stack beside a short stock list (placement only)", () => {
+  const css = read("app/styles/components.css");
+  assert.match(css, /@media \(min-width: 1101px\) \{\s*\.resource-layout:has\(> \.stock-list\) > \.resource-side \{ display: contents; \}/);
+  assert.match(css, /> \.resource-side > :first-child \{ grid-column: 2; grid-row: 1 \/ span 2; \}/);
+  // All three forms and the temperature history are still on the page, in the same order.
+  const page = read("app/inventory/page.tsx");
+  let at = 0;
+  for (const title of ["Add or receive stock", "Edit storage location", "Storage temperature check", "Recent temperature history"]) {
+    const next = page.indexOf(title, at);
+    assert.ok(next > at, title);
+    at = next;
+  }
+});
