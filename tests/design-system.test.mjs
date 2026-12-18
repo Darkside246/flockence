@@ -181,7 +181,7 @@ test("fields line up: one height for every single-line field, and Trace's code b
 test("Health: case-status filters look like the tabs they are, and the four figures are one strip (Poultry)", () => {
   const poultry = read("app/poultry-refinement.css");
   assert.match(poultry, /\.section-tabs :is\(a, button\):is\(\.active, \[aria-selected="true"\]\) \{[^}]*border-bottom-color: var\(--accent-primary\);/);
-  assert.match(poultry, /\.health-metrics \{ gap: 0; overflow: hidden;/);
+  assert.match(poultry, /:is\(\.health-metrics, \.finance-overview-grid\) \{ gap: 0; overflow: hidden;/);
   // The filters keep their tab semantics and counts; the four figures stay.
   assert.match(read("components/health/case-board.tsx"), /className="section-tabs" role="tablist" aria-label="Case status"/);
   const health = read("app/health/page.tsx");
@@ -209,4 +209,13 @@ test("Suppliers: a filter checkbox keeps its own size beside its label, and the 
   assert.match(css, /\.resource-form \{ position: sticky;[^}]*minmax\(min\(100%, 150px\), 1fr\)/);
   assert.match(css, /@media \(max-width: 760px\) \{ \.resource-form \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
   assert.match(read("app/suppliers/page.tsx"), /<label className="check-line"><input type="checkbox" checked=\{showInactive\}/);
+});
+
+test("Finances: money figures as one strip, four-figure previews in even rows, one empty-state style", () => {
+  const poultry = read("app/poultry-refinement.css");
+  assert.match(poultry, /:is\(\.health-metrics, \.finance-overview-grid\) \{ gap: 0; overflow: hidden;/);
+  assert.match(read("app/styles/base.css"), /\.stats:has\(> :nth-child\(4\):last-child\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
+  const page = read("app/finances/page.tsx");
+  assert.match(page, /<div className="ds-empty" role="status"><strong>No open orders\.<\/strong>/);
+  for (const label of ["Sale preview", "Status", "Currency", "Inventory check"]) assert.ok(page.includes(`<span>${label}</span>`), label);
 });

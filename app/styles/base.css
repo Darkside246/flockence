@@ -183,6 +183,8 @@ a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2);
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); gap: 1px; overflow: hidden; background: var(--ds-border); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); }
 .stats > div { background: var(--ds-surface); padding: var(--space-3) var(--space-4); min-width: 0; }
+/* Four figures make two even rows of two, not three and a lone one beside a grey gap (Finances' sale preview). */
+.stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stats span { display: block; color: var(--ds-text-2); font-size: var(--text-xs); margin-bottom: 2px; }
 .stats small { display: block; color: var(--ds-text-2); font-size: 11px; margin-top: 2px; }
 .stats strong { display: block; font-size: var(--text-xl); font-weight: var(--weight-heavy); letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
