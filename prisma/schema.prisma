@@ -1838,7 +1838,7 @@ model PartnerAccessLog {
   programmeId String
   partnerOrganisationId String?
   dataset String
-  /// PREVIEW (platform admin), VIEW, DOWNLOAD or API
+  /// PREVIEW (platform admin), VIEW, DOWNLOAD, API, STUDIO_QUERY or STUDIO_SCOPE_REFUSED (a scope that was not the partner's own; nothing was read)
   action String
   figures Int @default(0)
   suppressed Int @default(0)

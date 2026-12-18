@@ -16,7 +16,7 @@ process.env.AUTH_SECRET ??= "t".repeat(40);
 const { prisma } = await import("../lib/prisma.ts");
 const { runAsFarm, runUnscoped } = await import("../lib/farm-scope.ts");
 const official = await import("../lib/official-stats.ts");
-const { allowedScope } = await import("../lib/studio.ts");
+const { allowedScope, logRefusedScope } = await import("../lib/studio.ts");
 
 const run = randomUUID().slice(0, 6);
 const farm = "offp-" + run;
@@ -102,10 +102,22 @@ test("partner members: added by account email, once, and revoked", async () => {
 test("a partner's scope is limited to its own programmes and demo data; a steward's isn't", () => {
   const partner = { user: { id: userId, farmId: farm, name: "P", email }, kind: "PARTNER", role: "ANALYST", partner: { id: partnerA, name: "A" }, scopes: [`PROGRAMME:${programmeA}`, "DEMO"] };
   assert.equal(allowedScope(partner, `PROGRAMME:${programmeA}`), `PROGRAMME:${programmeA}`);
-  assert.equal(allowedScope(partner, `PROGRAMME:${programmeB}`), `PROGRAMME:${programmeA}`, "another partner's programme falls back to its own");
-  assert.equal(allowedScope(partner, "INTERNAL"), `PROGRAMME:${programmeA}`, "never the all-farms dry run");
+  assert.equal(allowedScope(partner, `PROGRAMME:${programmeB}`), "REFUSED", "another partner's programme is refused, not swapped");
+  assert.equal(allowedScope(partner, "INTERNAL"), "REFUSED", "never the all-farms dry run");
+  assert.equal(allowedScope(partner, undefined), `PROGRAMME:${programmeA}`, "none asked for: the partner's first scope");
   assert.equal(allowedScope(partner, "DEMO"), "DEMO");
-  assert.equal(allowedScope({ ...partner, scopes: [] }, "INTERNAL"), null);
+  assert.equal(allowedScope({ ...partner, scopes: [] }, "INTERNAL"), "REFUSED");
+  assert.equal(allowedScope({ ...partner, scopes: [] }, undefined), null);
   const steward = { ...partner, kind: "STEWARD", role: "STEWARD", partner: null, scopes: "ALL" };
   assert.equal(allowedScope(steward, "INTERNAL"), "INTERNAL");
 });
+
+test("a refused scope is recorded for stewards, naming what was asked for and by whom", async () => {
+  await logRefusedScope(`PROGRAMME:${programmeB}`, "P (A)", partnerA);
+  const rows = await runUnscoped(() => prisma.partnerAccessLog.findMany({ where: { programmeId: programmeB, action: "STUDIO_SCOPE_REFUSED" } }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].partnerOrganisationId, partnerA);
+  assert.equal(rows[0].figures, 0);
+  await runUnscoped(() => prisma.partnerAccessLog.deleteMany({ where: { programmeId: programmeB } }));
+});
+

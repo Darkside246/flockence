@@ -80,13 +80,26 @@ export async function studioAccess(request: Request, write = false, opts: { stew
   return { access, user: access.user, response: null };
 }
 
-/** The scope to use for a request: the one asked for if allowed, otherwise the user's first allowed scope. */
-export function allowedScope(access: StudioAccess, asked: unknown): string | null {
+/**
+ * The scope to use for a request. A scope that is asked for must be one of the user's own: anything else is refused
+ * ("REFUSED"), never quietly swapped for another, so the audit trail shows what was attempted. With none asked for, the
+ * user's first scope; null when the user has none.
+ */
+export function allowedScope(access: StudioAccess, asked: unknown): string | "REFUSED" | null {
   if (access.scopes === "ALL") return typeof asked === "string" ? asked : "INTERNAL";
-  if (typeof asked === "string" && access.scopes.includes(asked)) return asked;
-  return access.scopes[0] ?? null;
+  if (asked == null || asked === "") return access.scopes[0] ?? null;
+  return typeof asked === "string" && access.scopes.includes(asked) ? asked : "REFUSED";
 }
 export const studioJson = json;
+
+/** Records a refused scope in the audit trail (what was asked for, by whom), never anything else. */
+export async function logRefusedScope(asked: unknown, actor: string, partnerOrganisationId: string | null) {
+  const value = typeof asked === "string" ? asked.slice(0, 60) : "(not text)";
+  await runUnscoped(() => prisma.partnerAccessLog.create({ data: {
+    programmeId: /^PROGRAMME:/.test(value) ? value.slice(10) : value, partnerOrganisationId, dataset: "-", action: "STUDIO_SCOPE_REFUSED",
+    figures: 0, suppressed: 0, actor: actor.slice(0, 200),
+  } })).catch(() => undefined);
+}
 
 type Scope = { kind: "INTERNAL" } | { kind: "PROGRAMME"; id: string } | { kind: "DEMO" };
 export function parseScope(value: unknown): Scope {

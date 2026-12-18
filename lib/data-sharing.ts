@@ -31,7 +31,7 @@ export async function farmSharing(now = new Date()) {
     prisma.sharingConsent.findMany({ where: { farmId }, orderBy: { grantedAt: "desc" } }),
   ]);
   const agreedTo = [...new Set(consents.map((c) => c.programmeId))];
-  const log = agreedTo.length ? await prisma.partnerAccessLog.findMany({ where: { programmeId: { in: agreedTo }, action: { not: "PREVIEW" } }, orderBy: { at: "desc" }, take: 100 }) : [];
+  const log = agreedTo.length ? await prisma.partnerAccessLog.findMany({ where: { programmeId: { in: agreedTo }, action: { notIn: ["PREVIEW", "STUDIO_SCOPE_REFUSED"] } }, orderBy: { at: "desc" }, take: 100 }) : [];
   const current = (programmeId: string) => consents.find((c) => c.programmeId === programmeId && !c.withdrawnAt && (!c.expiresAt || c.expiresAt > now)) ?? null;
   return {
     externalSharing: externalSharingAllowed(),
