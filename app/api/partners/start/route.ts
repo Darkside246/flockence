@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   if (origin) return origin;
   const form = await readAccountForm(request);
   if (!form) return NextResponse.json({ error: "Enter your work email address." }, { status: 400, headers });
-  const captcha = await accountCaptchaResponse(form.captchaToken, "login");
+  const captcha = await accountCaptchaResponse(form.captchaToken, "login", request);
   if (captcha) return captcha;
   const busy = "Too many requests. Wait a few minutes and try again.";
   const ip = accountClientIp(request) || "unknown";

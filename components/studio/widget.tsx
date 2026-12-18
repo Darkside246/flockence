@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/studio/icons";
 import { ExportMenu } from "@/components/studio/export-menu";
 import { useStudio } from "@/components/studio/studio-shell";
@@ -89,6 +89,11 @@ function Body({ type, data, height, onSelect, selected }: { type: ChartType; dat
   return <TimeChart result={r} comparison={data.comparison} type={type as "line" | "area" | "bar" | "stacked"} height={height} />;
 }
 
+/** Which way is good news for each measure. A measure left out (live birds, feed put out) is shown without judgement. */
+const GOOD_WHEN: Record<string, "up" | "down"> = { losses: "down", mortality_rate: "down", feed_per_bird: "down", slaughtered: "up", dressed_kg: "up" };
+/** The chart series colour each measure keeps everywhere. */
+const SERIES_OF: Record<string, number> = { live_birds: 1, losses: 5, mortality_rate: 6, feed_kg: 3, feed_per_bird: 2, slaughtered: 4, dressed_kg: 7 };
+
 /**
  * A KPI card: the period's figure, the change against the period before (only when both are published), a monthly
  * sparkline, and where the number comes from. The same structure for every indicator.
@@ -102,7 +107,11 @@ export function KpiCard({ measureId, icon, period, filters = {} }: { measureId: 
   const before = total.data?.comparison?.series[0]?.points[0];
   const change = p?.published && before?.published && before.value ? ((p.value! - before.value) / Math.abs(before.value)) * 100 : null;
   const direction = change == null ? "flat" : Math.abs(change) < 0.5 ? "flat" : change > 0 ? "up" : "down";
-  return <section className="st-card st-kpi" aria-label={measure.name}>
+  // Colour says whether the change is good news, not which way it went: more bird losses is red even though it rose.
+  const goodWhen = GOOD_WHEN[measureId];
+  const tone = direction === "flat" ? "flat" : !goodWhen ? "neutral" : goodWhen === direction ? "good" : "bad";
+  const tint = `var(--st-s${SERIES_OF[measureId] ?? 1})`;
+  return <section className="st-card st-kpi" aria-label={measure.name} style={{ "--st-tint": tint } as CSSProperties}>
     <div className="st-kpi-top">
       <div className="st-kpi-label"><span className="st-kpi-icon"><Icon name={icon} /></span><span>{measure.name}</span></div>
     </div>
@@ -113,11 +122,12 @@ export function KpiCard({ measureId, icon, period, filters = {} }: { measureId: 
     </div>
     <div className="st-kpi-row">
       <span>
-        {change != null ? <span className={`st-delta ${direction}`} title="Change against the period before">{direction === "up" ? "▲" : direction === "down" ? "▼" : "■"} {Math.abs(change).toFixed(1)}%</span> : <span className="st-delta flat" title="A change is shown only when both periods are publishable">n/a</span>}
+        {change != null ? <span className={`st-delta ${tone}`} title="Change against the period before">{direction === "up" ? "▲" : direction === "down" ? "▼" : "■"} {Math.abs(change).toFixed(1)}%</span> : <span className="st-delta flat" title="A change is shown only when both periods are publishable">n/a</span>}
         <span className="st-sr">compared with the period before</span>
       </span>
-      {trend.data && <Sparkline points={trend.data.current.series[0]?.points ?? []} colour={`var(--st-s${({ live_birds: 1, losses: 5, mortality_rate: 6, feed_kg: 3, feed_per_bird: 2, slaughtered: 4, dressed_kg: 7 } as Record<string, number>)[measureId] ?? 1})`} />}
+      {trend.data && <Sparkline points={trend.data.current.series[0]?.points ?? []} colour={tint} />}
     </div>
     <div className="st-kpi-foot"><span>vs prior period · {p?.published ? `${p.contributingFarms} farms` : "participants"}</span><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{total.data?.demo && <span className="st-badge is-demo">DEMO</span>}<span title={measure.definition} aria-label={`Definition: ${measure.definition}`} style={{ display: "inline-flex" }}><Icon name="info" /></span></span></div>
   </section>;
 }
+

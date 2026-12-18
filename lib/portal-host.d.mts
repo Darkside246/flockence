@@ -1,0 +1,13 @@
+type Env = Record<string, string | undefined>;
+export type PortalDecision = { action: "next" } | { action: "redirect"; location: string } | { action: "not-found" };
+export function originOf(value: unknown): string | null;
+export function appOrigin(env?: Env): string | null;
+export function hostOf(value: unknown): string;
+export function portalOrigin(env?: Env): string | null;
+export function isPortalHost(host: string | null | undefined, env?: Env): boolean;
+export function isPortalPath(path: string): boolean;
+export function isPortalApiPath(path: string): boolean;
+export function portalDecision(request: { host: string | null | undefined; path: string; search?: string; method?: string }, env?: Env): PortalDecision;
+export function trustedOrigin(origin: string | null | undefined, path: string, env?: Env): boolean;
+export function expectedHostname(origin: string | null | undefined, path: string, env?: Env): string | null;
+export function partnerBaseUrl(env?: Env): string | null;

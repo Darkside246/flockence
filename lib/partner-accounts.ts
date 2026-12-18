@@ -3,6 +3,7 @@ import { resolveTxt } from "node:dns/promises";
 import { prisma } from "@/lib/prisma";
 import { runUnscoped } from "@/lib/farm-scope";
 import { sendEmail } from "@/lib/mail";
+import { partnerBaseUrl } from "@/lib/portal-host.mjs";
 import {
   candidateDomains, checkDomain, checkName, decideStart, joinOutcome, LINK_MINUTES, maskEmail, normaliseEmail,
   SESSION_HOURS, TOKEN_PATTERN, txtHasToken, verifyRecordName, verifyRecordValue,
@@ -28,8 +29,9 @@ const digest = (token: string) => createHash("sha256").update(token).digest("hex
 const newToken = () => randomBytes(32).toString("base64url");
 const clip = (s: string, n = 200) => s.slice(0, n);
 
+/** Where partner emails point: the partner portal (PORTAL_URL) when configured, otherwise the main site. */
 function appUrl() {
-  try { return new URL(process.env.APP_URL ?? "").origin; } catch { return null; }
+  return partnerBaseUrl();
 }
 
 export async function partnerEvent(action: string, actor: string, opts: { partnerOrganisationId?: string | null; accountId?: string | null; detail?: string } = {}) {

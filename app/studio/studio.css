@@ -1,7 +1,7 @@
 /* AgriData Intelligence Studio design system.
    Scoped to .studio so the farm app's seven themes are untouched. Every colour, size, shadow and motion value is a
-   token here; components never carry their own hex values. Dark is the primary experience; light and a high-contrast
-   option share the same structure. */
+   token here; components never carry their own hex values. Light (white, with Flockence green and harvest gold) is the
+   default; dark and a high-contrast option share the same structure. */
 
 .studio {
   --st-font: "Inter Variable", Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -44,13 +44,16 @@
 
 .studio[data-st-theme="light"] {
   color-scheme: light;
-  --st-app: #f4f4f5; --st-sidebar-bg: #fafafa; --st-topbar-bg: #ffffff;
-  --st-surface: #ffffff; --st-surface-2: #fafafa; --st-surface-3: #f2f2f3; --st-hover: #f0f0f1; --st-input: #fafafa;
-  --st-border: #e4e4e7; --st-border-strong: #d1d1d6;
-  --st-text: #0a0a0a; --st-text-2: #4f4f55; --st-muted: #6a6a70; --st-disabled: #a1a1aa;
-  --st-brand: #0a0a0a; --st-brand-hover: #27272a; --st-brand-pressed: #3f3f46; --st-brand-subtle: #f0f0f1; --st-on-brand: #ffffff;
-  --st-accent: #2563eb; --st-harvest: #b47a12; --st-blue: #2563eb;
-  --st-grid: rgba(10, 10, 10, 0.07); --st-axis: #6a6a70;
+  --st-app: #f6f7f4; --st-sidebar-bg: #ffffff; --st-topbar-bg: #ffffff;
+  --st-surface: #ffffff; --st-surface-2: #fafbf8; --st-surface-3: #f1f3ee; --st-hover: #eef3e9; --st-input: #ffffff;
+  --st-border: #e5e8e1; --st-border-strong: #d2d7cc;
+  --st-text: #111511; --st-text-2: #474d45; --st-muted: #646b61; --st-disabled: #a3a99f;
+  --st-brand: #2e5a12; --st-brand-hover: #23450e; --st-brand-pressed: #1b360b; --st-brand-subtle: #edf4e6; --st-on-brand: #ffffff;
+  --st-accent: #2e5a12; --st-harvest: #8f5d07; --st-blue: #1d64c4;
+  --st-success: #1f7a3f; --st-warning: #8f5d07; --st-danger: #bb342d; --st-info: #1d64c4; --st-neutral: #5f685c;
+  /* Series in the white theme: Flockence green leads, harvest gold for feed; the rest stay distinct for breakdowns. */
+  --st-s1: #2e5a12; --st-s2: #178a7b; --st-s3: #d99a1a; --st-s4: #6a55cc; --st-s5: #d4483f; --st-s6: #c04b8c; --st-s7: #6f7f92; --st-s8: #a0937f;
+  --st-grid: rgba(17, 21, 17, 0.07); --st-axis: #646b61;
   --st-shadow-card: 0 1px 3px rgba(10, 10, 10, 0.05), 0 8px 22px rgba(10, 10, 10, 0.05);
   --st-shadow-elevated: 0 4px 10px rgba(10, 10, 10, 0.06), 0 16px 36px rgba(10, 10, 10, 0.08);
   --st-shadow-hover: 0 4px 10px rgba(10, 10, 10, 0.07), 0 18px 38px rgba(10, 10, 10, 0.09);
@@ -118,6 +121,9 @@
 .st-nav-link[aria-current="page"] { background: var(--st-brand-subtle); color: var(--st-text); font-weight: 600; }
 .st-nav-link[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--st-brand); }
 .st-nav-link[aria-current="page"] svg { color: var(--st-brand); }
+.studio[data-st-theme="light"] .st-nav-link[aria-current="page"] { background: var(--st-brand); color: var(--st-on-brand); box-shadow: 0 4px 12px color-mix(in srgb, var(--st-brand) 28%, transparent); }
+.studio[data-st-theme="light"] .st-nav-link[aria-current="page"] svg { color: var(--st-on-brand); }
+.studio[data-st-theme="light"] .st-nav-link[aria-current="page"]::before { display: none; }
 .studio[data-st-collapsed="true"] .st-nav-label, .studio[data-st-collapsed="true"] .st-nav-text { display: none; }
 .studio[data-st-collapsed="true"] .st-nav-link { justify-content: center; padding: 0; }
 .studio[data-st-collapsed="true"] .st-nav-group + .st-nav-group { border-top: 1px solid var(--st-border); padding-top: var(--st-4); }
@@ -223,7 +229,7 @@
 .st-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: var(--st-2); }
 .st-kpi-label { display: flex; align-items: center; gap: var(--st-2); color: var(--st-text-2); font-size: 13px; font-weight: 550; min-width: 0; }
 .st-kpi-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-kpi-icon { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--st-r-sm); background: var(--st-surface-3); border: 1px solid var(--st-border); color: var(--st-text-2); }
+.st-kpi-icon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--st-r-md); background: color-mix(in srgb, var(--st-tint, var(--st-brand)) 13%, transparent); color: var(--st-tint, var(--st-brand)); }
 .st-kpi-icon svg { width: 16px; height: 16px; }
 .st-kpi-value { display: flex; align-items: baseline; gap: 6px; min-height: 40px; }
 .st-kpi-value strong { font-size: 32px; font-weight: 650; letter-spacing: -0.035em; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
@@ -231,9 +237,9 @@
 .st-kpi-hidden { color: var(--st-muted); font-size: 13px; font-weight: 500; line-height: 1.35; }
 .st-kpi-row { display: flex; align-items: center; justify-content: space-between; gap: var(--st-2); min-height: 28px; }
 .st-delta { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.st-delta.up { color: var(--st-success); background: color-mix(in srgb, var(--st-success) 14%, transparent); }
-.st-delta.down { color: var(--st-danger); background: color-mix(in srgb, var(--st-danger) 14%, transparent); }
-.st-delta.flat { color: var(--st-text-2); background: var(--st-surface-3); }
+.st-delta.good { color: var(--st-success); background: color-mix(in srgb, var(--st-success) 12%, transparent); }
+.st-delta.bad { color: var(--st-danger); background: color-mix(in srgb, var(--st-danger) 12%, transparent); }
+.st-delta.flat, .st-delta.neutral { color: var(--st-text-2); background: var(--st-surface-3); }
 .st-kpi-compare { color: var(--st-muted); font-size: 11px; }
 .st-kpi-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--st-2); padding-top: var(--st-3); border-top: 1px solid var(--st-border); color: var(--st-muted); font-size: 11px; }
 

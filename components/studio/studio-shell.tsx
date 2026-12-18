@@ -55,14 +55,14 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/studio";
   const [meta, setMeta] = useState<StudioMeta | null>(null);
   const [gate, setGate] = useState<{ status: number; message: string } | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
   const [contrast, setContrast] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [scope, setScopeState] = useState("INTERNAL");
 
   useEffect(() => {
-    setTheme(readPref("flockence.studio.theme", "dark") === "light" ? "light" : "dark");
+    setTheme(readPref("flockence.studio.theme", "light") === "dark" ? "dark" : "light");
     setContrast(readPref("flockence.studio.contrast", "") === "high");
     setCollapsed(readPref("flockence.studio.collapsed", "") === "true");
     setScopeState(readPref("flockence.studio.scope", "INTERNAL"));

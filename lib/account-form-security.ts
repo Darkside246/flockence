@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { expectedHostname } from "@/lib/portal-host.mjs";
 import { isTrustedAppOrigin } from "@/lib/request-origin";
 import { accountCaptchaSiteKey, verifySignupCaptcha, type CaptchaAction } from "@/lib/signup-captcha";
 
@@ -23,14 +24,13 @@ export function accountFormOriginResponse(request: Request) {
   return null;
 }
 
-export async function accountCaptchaResponse(token: unknown, action: CaptchaAction) {
+/** `request`, when given, lets a form on the partner portal be checked against the portal's own hostname. */
+export async function accountCaptchaResponse(token: unknown, action: CaptchaAction, request?: Request) {
   if (accountCaptchaSiteKey() === null) return null;
-  let hostname: string;
-  try {
-    hostname = new URL(process.env.APP_URL ?? "").hostname;
-  } catch {
-    return refuse("Account security check is temporarily unavailable.", 503);
-  }
+  let path = "";
+  try { path = request ? new URL(request.url).pathname : ""; } catch { /* main site */ }
+  const hostname = expectedHostname(request?.headers.get("origin") ?? null, path);
+  if (!hostname) return refuse("Account security check is temporarily unavailable.", 503);
   const status = await verifySignupCaptcha(token, hostname, action);
   if (status === "unavailable") return refuse("Account security check is temporarily unavailable.", 503);
   if (status === "rejected") return refuse("Could not verify the security check. Please try again.", 400);
