@@ -181,7 +181,7 @@ test("fields line up: one height for every single-line field, and Trace's code b
 test("Health: case-status filters look like the tabs they are, and the four figures are one strip (Poultry)", () => {
   const poultry = read("app/poultry-refinement.css");
   assert.match(poultry, /\.section-tabs :is\(a, button\):is\(\.active, \[aria-selected="true"\]\) \{[^}]*border-bottom-color: var\(--accent-primary\);/);
-  assert.match(poultry, /:is\(\.health-metrics, \.finance-overview-grid\) \{ gap: 0; overflow: hidden;/);
+  assert.match(poultry, /:is\(\.health-metrics, \.finance-overview-grid, \.fd-tiles\) \{ gap: 0; overflow: hidden;/);
   // The filters keep their tab semantics and counts; the four figures stay.
   assert.match(read("components/health/case-board.tsx"), /className="section-tabs" role="tablist" aria-label="Case status"/);
   const health = read("app/health/page.tsx");
@@ -213,7 +213,7 @@ test("Suppliers: a filter checkbox keeps its own size beside its label, and the 
 
 test("Finances: money figures as one strip, four-figure previews in even rows, one empty-state style", () => {
   const poultry = read("app/poultry-refinement.css");
-  assert.match(poultry, /:is\(\.health-metrics, \.finance-overview-grid\) \{ gap: 0; overflow: hidden;/);
+  assert.match(poultry, /:is\(\.health-metrics, \.finance-overview-grid, \.fd-tiles\) \{ gap: 0; overflow: hidden;/);
   assert.match(read("app/styles/base.css"), /\.stats:has\(> :nth-child\(4\):last-child\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   const page = read("app/finances/page.tsx");
   assert.match(page, /<div className="ds-empty" role="status"><strong>No open orders\.<\/strong>/);
@@ -227,4 +227,16 @@ test("Reports: export buttons at the approved size and even on phones; note head
   assert.match(css, /\.ops-note h3 \{ margin: 0 0 4px; font-size: var\(--text-lg\);/);
   const page = read("app/reports/page.tsx");
   for (const label of ["Export batches CSV", "Export sales CSV", "Export inventory CSV", "Export temperatures CSV"]) assert.ok(page.includes(label), label);
+});
+
+test("Farm data: one strip of figures, a visible open arrow, full-size Open buttons, paired cards", () => {
+  const css = read("app/farm-data/farm-data.css");
+  assert.match(css, /\.fd-method summary::before \{ content: "";/);
+  assert.match(css, /\.fd-method\[open\] summary::before \{ transform: rotate\(45deg\); \}/);
+  assert.match(css, /\.fd-issue \.button \{ min-height: var\(--control-h\); \}/);
+  assert.match(css, /\.fd-grid > \.fd-card \{ align-content: start; \}/);
+  assert.match(css, /\.fd-issue\.is-fix \.fd-sev \{ background: var\(--ds-warning-soft\);/);
+  assert.match(read("app/poultry-refinement.css"), /\.fd-tiles > \.card\.fd-tile \{ display: grid; grid-row: span 3; grid-template-rows: subgrid; \}/);
+  const page = read("app/farm-data/page.tsx");
+  for (const text of ["Flocks that add up", "Daily checks, last 14 days", "Feed stores counted", "Things to look at", "Stop sharing", "window.print()"]) assert.ok(page.includes(text), text);
 });

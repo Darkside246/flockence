@@ -240,12 +240,14 @@ html[data-theme="poultry"] .section-tabs :is(a, button):hover { color: var(--tex
 html[data-theme="poultry"] .section-tabs :is(a, button):is(.active, [aria-selected="true"]) { color: var(--text-primary); font-weight: 600; background: transparent; border-bottom-color: var(--accent-primary); }
 html[data-theme="poultry"] .section-tabs .tab-count { margin-left: 0; padding: 0 7px; background: var(--bg-surface-secondary); color: var(--text-secondary); font-weight: 600; }
 html[data-theme="poultry"] .section-tabs :is(a, button):is(.active, [aria-selected="true"]) .tab-count { background: var(--ds-success-soft); color: var(--accent-primary); }
-/* Health's four figures and Finances' three: one strip with dividers, like Overview and Egg production. */
-html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid) { gap: 0; overflow: hidden; isolation: isolate; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--card-radius); box-shadow: var(--shadow-card); }
-html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid) > .card.metric { display: flex; flex-direction: column; gap: 2px; margin: -1px 0 0 -1px; padding: var(--space-4) var(--space-5); border: 0 !important; border-radius: 0; background: transparent; box-shadow: inset 1px 0 0 var(--border-default), inset 0 1px 0 var(--border-default) !important; }
-html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid) > .card.metric > span { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
-html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid) > .card.metric > strong { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; font-variant-numeric: tabular-nums; }
-html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid) > .card.metric > small { color: var(--text-secondary); font-size: 12px; }
-html[data-theme="poultry"] .health-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 940px) { html[data-theme="poultry"] .health-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Health's four figures, Finances' three and Farm data's four: one strip with dividers, like Overview and Egg production. */
+html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid, .fd-tiles) { gap: 0; overflow: hidden; isolation: isolate; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--card-radius); box-shadow: var(--shadow-card); }
+html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid, .fd-tiles) > :is(.card.metric, .fd-tile) { display: flex; flex-direction: column; gap: 2px; margin: -1px 0 0 -1px; padding: var(--space-4) var(--space-5); border: 0 !important; border-radius: 0; background: transparent; box-shadow: inset 1px 0 0 var(--border-default), inset 0 1px 0 var(--border-default) !important; }
+html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid, .fd-tiles) > :is(.card.metric, .fd-tile) > span { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid, .fd-tiles) > :is(.card.metric, .fd-tile) > strong { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+html[data-theme="poultry"] :is(.health-metrics, .finance-overview-grid, .fd-tiles) > :is(.card.metric, .fd-tile) > small { color: var(--text-secondary); font-size: 12px; }
+html[data-theme="poultry"] :is(.health-metrics, .fd-tiles) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 940px) { html[data-theme="poultry"] :is(.health-metrics, .fd-tiles) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) { html[data-theme="poultry"] .section-tabs { gap: 0 var(--space-4); } }
+/* Farm data's tiles share label, number and note rows, so a label that wraps on a phone does not push its number out of line. */
+html[data-theme="poultry"] .fd-tiles > .card.fd-tile { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
