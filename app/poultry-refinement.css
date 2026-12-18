@@ -27,7 +27,7 @@ html[data-theme="poultry"] {
   --chart-neutral: #7d8799;
   --photo-tint: #ffffff;
   --photo-tint-strength: 0%;
-  --photo-grade: none;
+  --photo-grade: saturate(.96) brightness(1.02);
 }
 /* Poultry Farm hero and KPI structure (from poultry.css). */
 html[data-theme="poultry"] body { background: var(--bg-canvas); }
