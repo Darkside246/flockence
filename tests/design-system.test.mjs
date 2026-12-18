@@ -167,3 +167,13 @@ test("headings follow one scale: 26px page title, 18px page sections, 16px notes
   assert.match(css, /\.ds-page-header h2 \{ font-size: var\(--text-xl\); \}/);
   assert.match(css, /\.planning-intro h2 \{ margin: 0 0 4px; font-size: var\(--text-lg\);/);
 });
+
+test("fields line up: one height for every single-line field, and Trace's code button on the field's row", () => {
+  const base = read("app/styles/base.css");
+  assert.match(base, /input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\):not\(\[type="color"\]\):not\(\[type="file"\]\), select \{ height: var\(--control-h\); padding-block: 0; \}/);
+  const css = read("app/styles/components.css");
+  assert.match(css, /\.trace-pick \.grid2 > form\.form \{ grid-template-columns: minmax\(0, 1fr\) auto; align-items: end;/);
+  // Trace still offers both ways in: pick a batch, or paste a code.
+  const trace = read("app/trace/page.tsx");
+  assert.ok(trace.includes('<option value="">Select batch</option>') && trace.includes("Open trace code"));
+});

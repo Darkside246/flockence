@@ -391,6 +391,10 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .grid3 > .card h2 { margin: 2px 0; font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
 .grid3 > .card p { margin: 0; color: var(--ds-text-2); font-size: var(--text-sm); }
 .trace-pick .grid2 { align-items: end; }
+/* The trace code's button sits on the field's row, so Batch and Trace code read as a matching pair (owner: inline, uniform). */
+.trace-pick .grid2 > form.form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); }
+.trace-pick .grid2 > form.form > .button { min-height: var(--control-h); }
+@media (max-width: 420px) { .trace-pick .grid2 > form.form { grid-template-columns: minmax(0, 1fr); } }
 
 /* ======================= Pages: Settings, Team, Account (phase 14) ======================= */
 .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: var(--space-6); align-items: start; }
