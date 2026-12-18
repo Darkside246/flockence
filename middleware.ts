@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { portalDecision } from "@/lib/portal-host.mjs";
 
 export async function middleware(_request: NextRequest) {
   // Cheapest possible refusal for the camera and Oriya routes (security review 2026-11-01): no session cookie, or no
   // Oriya signature, is turned away here before any page code, database or camera service is touched. The full checks
   // still run in the routes themselves.
   const path = _request.nextUrl.pathname;
+  // Partner and Government portal on its own address (PORTAL_URL, lib/portal-host.mjs). Off when PORTAL_URL is unset.
+  const portal = portalDecision({ host: _request.headers.get("host"), path, search: _request.nextUrl.search, method: _request.method });
+  if (portal.action === "redirect") {
+    return new NextResponse(null, { status: 302, headers: { Location: portal.location, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+  if (portal.action === "not-found") {
+    return new NextResponse("Not found.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "X-Robots-Tag": "noindex, nofollow" } });
+  }
   // Oriya-only server (owner, 2026-11-02: "no one should be able to type in flockence.oriya.si and see anything"):
   // without a session cookie, pages go straight to "Sign in with Oriya" and the API answers 401; only the sign-in
   // hand-off and the signed Oriya integration routes are reachable. Every route still checks the session fully.

@@ -11,3 +11,18 @@ your-domain.example {
         Permissions-Policy "camera=(self), microphone=(), geolocation=()"
     }
 }
+
+# Optional partner and Government portal (set PORTAL_URL="https://portal.your-domain.example" in .env).
+# Same app, same port and same database; the app itself decides what the portal host may show.
+# Copy any header_up lines (for example X-Real-IP) from your main site's block so rate limits see the real address.
+portal.your-domain.example {
+    reverse_proxy localhost:3000
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+}
