@@ -16,7 +16,7 @@ Portal directive §14, §24 (maps as a leak).
 
 | ID | Pri | Risk | Evidence | Control |
 |---|---|---|---|---|
-| GE1 | P0 | Parish subsets make differencing easy (19 G1 case a) | 30 D1 | One parish or all (22 §3) |
+| GE1 | P0 | Parish subsets make differencing easy (19 G1 case a) | 30 D1 | Release tables (19 §4): parish cells and island totals suppressed together |
 | GE2 | P1 | Small parishes: with 11 parishes and few participating farms, many parish cells will be hidden; a map with most parishes hatched is honest but not useful | demo data shows parishes hidden at 3 farms (`demoRows` weights) | Offer fixed **regions** (groups of neighbouring parishes agreed once and published) for maps when parishes are mostly hidden; regions are fixed so they cannot be combined into differences |
 | GE3 | P1 | A map can identify a farm without numbers: "the only hatched parish with data" or a parish with one large producer | dominance rule hides the value; the shading still says "there is data" | Show "hidden" and "no data" with the **same** pattern on maps for partners (the reason text stays in the table for stewards) |
 | GE4 | P2 | Parish comes from a free farm setting; some farms will leave it blank or choose wrongly | `FARM_PROFILE_V1` | Ask for parish at farm setup (required for sharing programmes); show it on the consent screen |

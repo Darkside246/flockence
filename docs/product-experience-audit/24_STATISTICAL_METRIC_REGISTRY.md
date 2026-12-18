@@ -48,6 +48,12 @@ change. Proposal: a version per measure as well, so a change to one does not res
 
 ## 4. Proposal
 
-Generate a `docs/METRIC_REGISTRY.md` from `MEASURES` at build time (or check it in CI), with every field above, so the
-document and the code cannot disagree. The Studio's Data Catalogue page reads the same object today, so partners
+**Do not start a second registry.** The farmer portal already has one: `lib/formula-registry.mjs` (28 entries, each
+pointing at its single implementation, with statuses RECORDED / MEASURED / CALCULATED / ESTIMATED / FORECAST /
+MISSING) and its document `docs/flockence-modernization/FORMULA_REGISTRY.md`. Studio measures are aggregates of those
+farm formulas. Proposal: add the seven Studio measures to that registry as entries of a new kind *published aggregate*,
+each naming the farm formula it aggregates, its publishing rules and its own version. Then:
+
+A CI check fails if a Studio measure has no registry entry or the entry's definition text differs from `MEASURES`,
+so the document and the code cannot disagree. The Studio's Data Catalogue page reads the same object today, so partners
 already see definitions from the single source.

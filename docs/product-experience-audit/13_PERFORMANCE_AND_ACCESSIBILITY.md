@@ -28,7 +28,8 @@ times on the VPS; signed-in page weights. These need the owner's test account (1
 | PF4 | P2 | Overview on a phone is 8,434 px tall with all groups open. | M4 | The dashboard changes in 11 (estimate about 5,000 px). |
 | PF5 | P2 | Sign-in page ships 234 KB compressed of scripts and styles for a form with two fields. | M2 | Check after a build analysis what the sign-in page pulls in; it should not need the farm app's shell. Measure again after. |
 | PF6 | P3 | Long tables (flock records, finances) render every row. | `recent-records.tsx`, finances lists | Pagination already exists in some lists; apply the same limit and "show more" everywhere. Not needed for today's farm sizes. |
-| PF7 | Info | Charts are hand-drawn SVG and loaded on demand in the Studio; no chart library is shipped. | `components/studio/charts.tsx` | Keep. Do not add a chart library for looks. |
+| PF7 | P2 | Offline: only the daily check and the offline records page queue entries; other forms lose what was typed when the signal drops, and queued records stay on the device after sign-out (12 S6). | `public/offline.*`, daily check queue | Drafts per user and farm for the longer forms (harvest, flock start, purchase), cleared on sign-out; nothing is sent twice (retry keys exist). |
+| PF8 | Info | Charts are hand-drawn SVG and loaded on demand in the Studio; no chart library is shipped. | `components/studio/charts.tsx` | Keep. Do not add a chart library for looks. |
 
 ## 3. Accessibility findings (WCAG 2.2 AA)
 

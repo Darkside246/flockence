@@ -46,7 +46,7 @@ What the 5-farm, 60 % and 90-day rules protect against, and what they do not, gi
 | Threat | Covered by the rules? | Gap |
 |---|---|---|
 | A single cell revealing one farm | yes: ≥ 5 farms, no farm > 60 % | 60 % still lets a farm's value be bounded closely when the other four are small; statistical offices often use 2 farms > 85 % or a p % rule. Measure on real data before changing. |
-| Differencing across queries | **no** (19 G1, Verified) | fixed shapes (22 §3) + audit (§5) |
+| Differencing across queries | **no** (19 G1, Verified) | release tables (19 §4) + audit (§5) |
 | Informed respondent (a processor knows its suppliers) | no | business programme rules (20 B1) |
 | Current market information | yes: 90-day delay | – |
 | Repeated small changes over time (tracking one farm's entry or exit) | partly | quarterly figures for business partners; minimum 3 months between first publication of a new parish cell |
@@ -57,7 +57,8 @@ largest farm's share is to the limit; record the result here before any partner 
 
 ## 5. Controls to add
 
-1. Fixed query shapes (22 §3) and a pairwise differencing test (33 T1–T3).
+1. Release tables with suppression decided across all cells and totals (19 §4), checked by 33 T1–T3 before each
+   release.
 2. Store the checked query with each `PartnerAccessLog` row, plus a daily review list of people with unusual query
    counts (the log already has actor and time).
 3. A per-person query budget per day for partners (rate limit exists; budget is per day, not per 15 minutes).

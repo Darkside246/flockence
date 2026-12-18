@@ -3,7 +3,7 @@
 Portal directive §6–§7, §16, §24, §27. Subject: AgriData Studio as a government partner would use it, on main
 `e6f64d2`. Method: code reading, the Studio's own unit tests, and three tests written for this audit against
 `lib/studio-rules.mjs` `runQuery` with synthetic rows (30 §2). The real Studio was **not** opened with real farm data:
-there is no partner account or consenting farm on flockence.com to test with (blocker B1, §5).
+no partner account or consenting farm was available to this audit (blocker B1, §5).
 
 ## 1. Findings
 
@@ -48,13 +48,19 @@ there is no partner account or consenting farm on flockence.com to test with (bl
 
 ## 4. Recommendations (to 34)
 
-1. **G1 fix (P0), before any partner is given access:** fixed periods only (whole months, quarters or years; no
-   arbitrary days); filters limited to one value or all values per dimension (no arbitrary subsets); a "Not recorded"
-   group merged into "Other" and suppressed with it; complementary suppression extended so that hidden parts are
-   never released as a group below the rules (hide another part until the hidden total also passes); and a test that
-   tries every pair of allowed queries on a seeded dataset and fails if any difference reveals a suppressed cell
-   (33 T1–T3). Alternatives considered: adding random noise (rejected for now: hard to explain to a ministry, and
-   totals would stop adding up); a query budget per person (kept as an extra, G8).
+1. **G1 fix (P0), before any partner is given access: a release table, not live queries.** Restricting queries to
+   whole months and one parish or all is **not enough**: tested (30 D5), a hidden March was recovered as quarter −
+   January − February. The robust design, used by statistical offices, is to decide suppression once for a whole
+   table: per programme and release period, build the full table of parish × production type × month, with its
+   quarter, year and island totals; apply the rules to every cell and every total together, hiding extra cells
+   (complementary suppression across rows, columns and time) until no hidden value can be worked out from any
+   combination of shown ones; store it as the programme's **release**. Partners' screens, exports and reports read
+   only from released tables; they can slice and chart them, but never ask a new question of the raw rows. Stewards
+   keep the live engine for dry runs. Benefits: closes G1 completely, makes partner pages fast (18 §4), gives a
+   fixed, citable release ("Q3 2026 release, methodology 2026.12-2"). Cost: partners lose free date ranges and parish
+   subsets (they were the attack). Alternatives considered: fixed query shapes alone (fails D5); random noise
+   (hard to explain, totals stop adding up); a query budget (kept as an extra, G8, not a fix). Proof: 33 T1–T3 run on
+   every release before it is published.
 2. Log the checked query with each access (G3).
 3. A nightly rebuild of facts for all farms with active or recent flocks, with a "facts as of" date per farm, so a
    figure can say how fresh it is (G4).
@@ -63,6 +69,7 @@ there is no partner account or consenting farm on flockence.com to test with (bl
 
 ## 5. Blockers
 
-- B1: no partner account, programme or consenting farm on flockence.com, so nothing was tried through the live API.
+- B1: no partner account, programme or consenting farm was available to this audit, so nothing was tried through the
+  live API; whether any exist in production was not checked.
 - B2: no registered-population source (how many poultry farms and birds Barbados has), so coverage cannot be stated.
 - B3: legal review under the Data Protection Act, 2019 has not been done by counsel (25).

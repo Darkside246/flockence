@@ -1,7 +1,7 @@
 # 07 Workflow optimisation
 
 Step counts are **Observed** on the CI capture and code of `7389e79` (a "step" is a page change, a tap that opens
-something, or a field the person must fill). Proposed counts are **Estimates** until built and measured (16 §3).
+something, or a field the person must fill). Proposed counts are **Estimates** until built and measured (16 §4).
 
 | # | Task | Today | Steps today | Proposed | Steps proposed | Depends on |
 |---|---|---|---|---|---|---|

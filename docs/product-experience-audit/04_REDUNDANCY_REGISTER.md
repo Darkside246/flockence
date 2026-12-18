@@ -18,7 +18,7 @@ Every place where the farmer portal repeats a control, a fact or a label. Eviden
 | R11 | Economics scenario | Overview "Feed and money" | Early dashboard widget | Relocate to Finances. |
 | R12 | `/pens`, `/house`, `/housing` | Same page, three addresses (identical metrics in 03 §1) | Old links | Keep redirects; link only `/housing`. |
 | R13 | "Batch" vs "Flock" | about 83 screen texts say Batch; navigation says Flocks | Model name leaks into labels | Rename in screen text only; database names stay. |
-| R14 | "Economic profit" vs "Sales less costs" | Overview vs Finances | Two authors | One term, defined in the glossary (09 §6). |
+| R14 | "Economic profit" vs "Sales less costs" | Overview vs Finances | Two authors | One term, defined in the glossary (09 §4). |
 | R15 | Bedding as an expense category and as a bedding purchase | `app/finances/page.tsx`, bedding route | Older expense list | Remove "Bedding" from suggestions; old expenses unchanged (05 D4). |
 | R16 | House temperature copied into a health observation | `app/api/daily-flock-check/route.ts` | Health history needed it | Read in place; stop the copy after a reviewed migration (05 D5). |
 | R17 | Brand line and search label | sidebar vs phone drawer (03 #1) | Two shell components | One string each. |

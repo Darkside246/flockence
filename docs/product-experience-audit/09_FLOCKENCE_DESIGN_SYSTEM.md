@@ -28,7 +28,7 @@ stylesheets overriding earlier ones), which is why phase 13 found a button force
    series 1–8), with aliases kept so nothing breaks while files move.
 2. **Fewer themes.** Eight themes multiply every visual test by eight. Proposal: keep Poultry (default), one dark,
    one high-contrast; move the other five to "classic looks" frozen at their current appearance, or retire them with
-   the owner's approval and an automatic switch to the nearest kept theme. Owner decision (17 §4).
+   the owner's approval and an automatic switch to the nearest kept theme. Owner decision (17, decision 5).
 3. **Remove `!important` chains** by deleting the refinement layers once their rules are folded into the component
    styles. Target under 30.
 4. **Shared components first:** form field, select with no truncation, card, page header, data table, empty / error

@@ -12,7 +12,7 @@ says so).
 
 | Step | ID | Pri | What | Fixes | Depends on | Effort | Data change |
 |---|---|---|---|---|---|---|---|
-| 0 | E-P0 | **P0** | Portal differencing fix (34 §1) | 19 G1, 33 T1–T3 | – | 3 | None |
+| 0 | E-P0 | **P0** | Portal differencing fix: release tables (34 §1) | 19 G1, 33 T1–T3 | – | 7 | Additive table |
 | 1 | S1 | P1 | Central origin check on every signed-in write route, with a test listing every route | 12 S1 | – | 1 | None |
 | 2 | S3 | P1 | Retry key on flock creation | 12 S3 | – | 0.5 | None |
 | 3 | A1 | P1 | 24 px target floor; 44 px phone primary actions | 13 A1 | – | 2 | None |
