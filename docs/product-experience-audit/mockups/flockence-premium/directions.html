@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flockence: three design directions for Today (mockup)</title>
+<style>
+/* Three directions for the same Today screen and the same invented farm. They differ in layout, density,
+   navigation and type, not only in colour. Nothing here is connected to Flockence; all figures are invented. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: #e8ebe7; color: #19251f; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 24px; }
+.intro h1 { margin: 0 0 6px; font-size: 22px; }
+.intro p { margin: 0 0 6px; max-width: 980px; color: #46524b; font-size: 14px; line-height: 1.5; }
+.switch { display: flex; gap: 8px; margin: 18px 0 8px; flex-wrap: wrap; }
+.switch button { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #b6c2ba; background: #fff; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+.switch button[aria-pressed="true"] { background: #19251f; color: #fff; border-color: #19251f; }
+.why { margin: 4px 0 14px; font-size: 13.5px; color: #46524b; max-width: 1100px; line-height: 1.5; }
+.dir { display: none; } .dir.on { display: block; }
+.frames { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+@media (max-width: 1250px) { .frames { grid-template-columns: 1fr; } }
+.desk { overflow-x: auto; border-radius: 14px; box-shadow: 0 30px 60px -30px rgba(25,37,31,.4); }
+.desk > .app { min-width: 1060px; }
+.phone { width: 360px; border: 9px solid #19251f; border-radius: 40px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(25,37,31,.5); }
+.ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ============ A: refined agricultural premium ============ */
+.A { --bg: #f6f5ef; --s: #fff; --s2: #f1f0e8; --b: #e4e2d6; --t: #23291c; --t2: #5c6352; --p: #2e5a12; --ph: #23450e; --ps: #eef3e3; --gold: #c9901a; --goldsoft: #fbf1dc;
+  font-family: "Manrope", "Segoe UI", system-ui, sans-serif; color: var(--t); }
+.A.app { display: grid; grid-template-columns: 250px 1fr; background: var(--bg); min-height: 760px; }
+.A .side { background: var(--s); border-right: 1px solid var(--b); padding: 20px 14px; display: grid; align-content: start; gap: 2px; }
+.A .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; padding: 0 8px 18px; }
+.A .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--p); color: #fff; display: grid; place-items: center; }
+.A .g { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--t2); padding: 14px 10px 6px; }
+.A .side a { display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--t2); font-weight: 600; font-size: 14px; text-decoration: none; }
+.A .side a.on { background: var(--ps); color: var(--p); }
+.A main { padding: 32px 36px; display: grid; gap: 22px; align-content: start; }
+.A .hello { display: flex; justify-content: space-between; align-items: end; }
+.A h2 { margin: 0; font-size: 30px; letter-spacing: -.02em; font-weight: 700; }
+.A .date { color: var(--t2); margin-top: 4px; }
+.A .btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--b); background: var(--s); font: 700 14px inherit; font-family: inherit; display: inline-flex; gap: 8px; align-items: center; color: var(--t); }
+.A .btn.p { background: var(--p); color: #fff; border-color: var(--p); box-shadow: 0 8px 18px -10px rgba(46,90,18,.7); }
+.A .story { background: var(--s); border: 1px solid var(--b); border-radius: 18px; padding: 22px 24px; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; box-shadow: 0 2px 6px rgba(35,41,28,.04); }
+.A .story p { margin: 0; font-size: 17px; line-height: 1.55; } .A .story b { color: #a3291d; }
+.A .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.A .card { background: var(--s); border: 1px solid var(--b); border-radius: 18px; padding: 20px 22px; box-shadow: 0 2px 6px rgba(35,41,28,.04); }
+.A .card h3 { margin: 0 0 4px; font-size: 16px; } .A .card .k { font-size: 34px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; }
+.A .card small { color: var(--t2); font-size: 13px; }
+.A .pens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.A .pen { background: var(--s); border: 1px solid var(--b); border-radius: 18px; overflow: hidden; }
+.A .pen .ph { height: 74px; background: linear-gradient(135deg, #e7eed8, #f6f0dc); display: flex; align-items: end; padding: 12px 16px; font-weight: 800; color: var(--p); }
+.A .pen .pb { padding: 14px 16px; display: grid; gap: 6px; font-size: 13.5px; }
+.A .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.A .ok { background: #e3f1e6; color: #1f6b3a; } .A .bad { background: #fbe5e2; color: #a3291d; } .A .info { background: #e7eef8; color: #1f5f99; }
+/* A phone */
+.A.ph-app { background: var(--bg); min-height: 700px; display: grid; grid-template-rows: auto 1fr auto; }
+.A .pt { padding: 16px 18px; } .A .pt h2 { font-size: 24px; }
+.A .pbody { padding: 0 14px 14px; display: grid; gap: 12px; align-content: start; }
+.A .pnav { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--s); border-top: 1px solid var(--b); padding: 8px 6px 16px; }
+.A .pnav a { display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--t2); min-height: 48px; padding-top: 6px; text-decoration: none; border-radius: 12px; }
+.A .pnav a.on { color: var(--p); background: var(--ps); }
+
+/* ============ B: modern enterprise minimal ============ */
+.B { --bg: #ffffff; --s: #ffffff; --s2: #f8f8f7; --b: #e6e6e3; --t: #111312; --t2: #6b6f6c; --p: #1d3f2f; --ring: #c9ccc9;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif; color: var(--t); font-size: 13px; }
+.B.app { background: var(--bg); min-height: 760px; display: grid; grid-template-rows: 52px 44px 1fr; }
+.B .bar { display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid var(--b); }
+.B .bar .logo { font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.B .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--t); color: #fff; display: grid; place-items: center; font-size: 12px; }
+.B .crumb { color: var(--t2); } .B .crumb b { color: var(--t); font-weight: 600; }
+.B .cmd { margin-left: auto; width: 320px; height: 32px; border: 1px solid var(--b); border-radius: 6px; display: flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--t2); background: var(--s2); }
+.B .cmd kbd { margin-left: auto; font: 11px inherit; border: 1px solid var(--b); border-radius: 4px; padding: 0 4px; background: #fff; }
+.B .tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--b); align-items: stretch; }
+.B .tabs a { display: flex; align-items: center; padding: 0 12px; color: var(--t2); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; }
+.B .tabs a.on { color: var(--t); border-color: var(--t); }
+.B main { display: grid; grid-template-columns: 1fr 300px; }
+.B .col { padding: 18px 22px; display: grid; gap: 16px; align-content: start; }
+.B .side { border-left: 1px solid var(--b); padding: 18px; display: grid; gap: 14px; align-content: start; background: var(--s2); }
+.B h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.B .row { display: flex; justify-content: space-between; align-items: center; }
+.B .btn { height: 32px; padding: 0 12px; border: 1px solid var(--b); border-radius: 6px; background: #fff; font: 500 13px inherit; font-family: inherit; color: var(--t); display: inline-flex; align-items: center; gap: 6px; }
+.B .btn.p { background: var(--p); color: #fff; border-color: var(--p); }
+.B .stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--b); border-radius: 8px; }
+.B .stat { padding: 12px 14px; border-left: 1px solid var(--b); } .B .stat:first-child { border-left: 0; }
+.B .stat span { color: var(--t2); font-size: 12px; } .B .stat b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.B .stat em { font-style: normal; font-size: 12px; color: var(--t2); } .B .stat em.bad { color: #b42318; }
+.B table { width: 100%; border-collapse: collapse; border: 1px solid var(--b); border-radius: 8px; overflow: hidden; }
+.B th { text-align: left; font-weight: 500; color: var(--t2); font-size: 12px; padding: 8px 12px; background: var(--s2); border-bottom: 1px solid var(--b); }
+.B td { padding: 9px 12px; border-bottom: 1px solid var(--b); font-variant-numeric: tabular-nums; }
+.B td.n, .B th.n { text-align: right; }
+.B .dot { display: inline-flex; align-items: center; gap: 6px; } .B .dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.B .g1 { color: #1f6b3a; } .B .r1 { color: #b42318; } .B .b1 { color: #1f5f99; }
+.B .sideh { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--t2); }
+.B .item { display: grid; gap: 2px; padding: 10px 12px; background: #fff; border: 1px solid var(--b); border-radius: 8px; }
+.B .item.r { border-left: 3px solid #b42318; } .B .item.a { border-left: 3px solid #b26a00; }
+.B .item small { color: var(--t2); }
+.B.ph-app { min-height: 700px; background: #fff; display: grid; grid-template-rows: auto auto 1fr auto; }
+.B .pbody { padding: 12px; display: grid; gap: 10px; align-content: start; }
+.B .pnav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--b); padding: 6px 4px 14px; }
+.B .pnav a { display: grid; justify-items: center; font-size: 11px; color: var(--t2); min-height: 48px; padding-top: 6px; text-decoration: none; font-weight: 500; }
+.B .pnav a.on { color: var(--t); font-weight: 700; }
+
+/* ============ C: balanced operational premium (recommended) ============ */
+.C { --bg: #f7f8f6; --s: #fff; --s2: #f2f4f1; --b: #e1e6e2; --bi: #7a8a80; --t: #19251f; --t2: #626f68; --p: #245c45; --ph: #194733; --ps: #e8f1ec; --acc: #829a89;
+  --ok: #1f6b3a; --oks: #eaf4ed; --warn: #8a5300; --warns: #fff5e2; --bad: #b42318; --bads: #fcecec; --inf: #1f5f99; --infs: #edf3fa; --gold: #c9901a;
+  font-family: "Manrope", "Segoe UI", system-ui, sans-serif; color: var(--t); font-size: 14px; }
+.C.app { display: grid; grid-template-columns: 232px 1fr; background: var(--bg); min-height: 760px; }
+.C .side { background: var(--s); border-right: 1px solid var(--b); padding: 14px 10px; display: grid; align-content: start; gap: 2px; }
+.C .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; padding: 4px 8px 12px; }
+.C .mark { width: 30px; height: 30px; border-radius: 8px; background: var(--p); color: #fff; display: grid; place-items: center; font-size: 14px; position: relative; }
+.C .mark::after { content: ""; position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 2px solid #fff; }
+.C .farm { margin: 0 4px 8px; padding: 8px 10px; border: 1px solid var(--b); border-radius: 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+.C .farm small { display: block; color: var(--t2); font-size: 12px; }
+.C .side a { display: flex; gap: 10px; align-items: center; min-height: 38px; padding: 0 10px; border-radius: 8px; color: var(--t2); font-weight: 600; font-size: 13.5px; text-decoration: none; }
+.C .side a.on { background: var(--ps); color: var(--p); }
+.C .side a .n { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--bad); background: var(--bads); border-radius: 99px; padding: 0 7px; }
+.C .sep { height: 1px; background: var(--b); margin: 10px 6px; }
+.C .top { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 32px; background: var(--s); border-bottom: 1px solid var(--b); }
+.C .search { flex: 0 1 380px; height: 40px; border: 1px solid var(--bi); border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--t2); }
+.C .sp { flex: 1; }
+.C .iconb { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--b); border-radius: 8px; color: var(--t2); position: relative; background: #fff; }
+.C .iconb i { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+.C .btn { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--b); background: var(--s); font: 700 14px inherit; font-family: inherit; color: var(--t); display: inline-flex; gap: 8px; align-items: center; }
+.C .btn.p { background: var(--p); border-color: var(--p); color: #fff; }
+.C .btn.s { min-height: 34px; font-size: 13px; padding: 0 12px; }
+.C .btn.t { border-color: transparent; background: transparent; color: var(--p); }
+.C main { padding: 28px 32px; display: grid; gap: 20px; align-content: start; }
+.C .head { display: flex; justify-content: space-between; align-items: end; }
+.C h2 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.015em; }
+.C .head p { margin: 4px 0 0; color: var(--t2); }
+.C .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.C .m { background: var(--s); border: 1px solid var(--b); border-radius: 10px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(25,37,31,.04); }
+.C .m span { color: var(--t2); font-size: 13px; font-weight: 600; } .C .m b { display: block; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.C .m small { color: var(--t2); font-size: 12.5px; } .C .m small.bad { color: var(--bad); font-weight: 600; }
+.C .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
+.C .panel { background: var(--s); border: 1px solid var(--b); border-radius: 10px; box-shadow: 0 2px 6px rgba(25,37,31,.04); }
+.C .ph2 { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--b); }
+.C .ph2 h3 { margin: 0; font-size: 18px; font-weight: 600; } .C .ph2 small { color: var(--t2); }
+.C .work { list-style: none; margin: 0; padding: 6px 10px 10px; }
+.C .work li { display: grid; grid-template-columns: 54px 24px 1fr auto; gap: 10px; align-items: center; padding: 10px 8px; border-radius: 8px; }
+.C .work li + li { border-top: 1px solid var(--s2); }
+.C .work time { font-size: 12.5px; color: var(--t2); font-variant-numeric: tabular-nums; }
+.C .box { width: 22px; height: 22px; border: 1.5px solid var(--bi); border-radius: 6px; display: grid; place-items: center; }
+.C .box.d { background: var(--p); border-color: var(--p); color: #fff; }
+.C .work .d2 { color: var(--t2); text-decoration: line-through; }
+.C .work small { display: block; color: var(--t2); font-size: 12.5px; }
+.C .att { display: grid; gap: 10px; padding: 12px; }
+.C .a { border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; }
+.C .a.r { background: var(--bads); } .C .a.w { background: var(--warns); }
+.C .a b { font-size: 14px; } .C .a span { font-size: 13px; color: var(--t2); }
+.C .a .row { display: flex; gap: 8px; margin-top: 6px; }
+.C .tag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.C .tag.ok { background: var(--oks); color: var(--ok); } .C .tag.bad { background: var(--bads); color: var(--bad); } .C .tag.inf { background: var(--infs); color: var(--inf); } .C .tag.warn { background: var(--warns); color: var(--warn); }
+.C table { width: 100%; border-collapse: collapse; }
+.C th { text-align: left; font-size: 12px; font-weight: 700; color: var(--t2); padding: 9px 18px; background: var(--s2); }
+.C td { padding: 11px 18px; border-top: 1px solid var(--b); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.C td.n, .C th.n { text-align: right; }
+.C.ph-app { background: var(--bg); min-height: 700px; display: grid; grid-template-rows: auto 1fr auto; }
+.C .ptop { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--s); border-bottom: 1px solid var(--b); }
+.C .pbody { padding: 14px; display: grid; gap: 12px; align-content: start; }
+.C .pnav { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--s); border-top: 1px solid var(--b); padding: 6px 6px 16px; }
+.C .pnav a { display: grid; justify-items: center; gap: 2px; font-size: 11.5px; font-weight: 700; color: var(--t2); min-height: 50px; padding-top: 6px; text-decoration: none; border-radius: 10px; }
+.C .pnav a.on { color: var(--p); background: var(--ps); }
+.C .pnav a.rec { background: var(--p); color: #fff; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="animals" viewBox="0 0 24 24"><path d="M16 7a3 3 0 1 0-5.6 1.5L6 13c-1 1-1 3 0 4 2 2 7 2 10-1 2-2 2-5 1-7l3-1-3-1"/><path d="M10 20v2M14 19v3"/></symbol>
+  <symbol id="ops" viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7V5a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="health" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></symbol>
+  <symbol id="stock" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></symbol>
+  <symbol id="sales" viewBox="0 0 24 24"><path d="M3 4h2l2 12h11l2-8H6M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01"/></symbol>
+  <symbol id="money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v11"/></symbol>
+  <symbol id="insights" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+</svg>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Three directions for Today</h1>
+    <p>The same farm, the same morning, designed three ways. They differ in layout, navigation, density and type, not only colour. Light only, as decided. Every figure is invented sample data; nothing here reads or writes Flockence records.</p>
+    <p>Direction C is recommended (see <code>39_MOCKUP_EVALUATION.md</code>). The full interactive prototype in <a href="prototype.html">prototype.html</a> is built in Direction C.</p>
+  </div>
+  <div class="switch" role="group" aria-label="Choose a direction">
+    <button aria-pressed="false" data-d="A">A · Refined agricultural premium</button>
+    <button aria-pressed="false" data-d="B">B · Modern enterprise minimal</button>
+    <button aria-pressed="true" data-d="C">C · Balanced operational premium (recommended)</button>
+  </div>
+
+  <!-- ===================== A ===================== -->
+  <section class="dir" id="dir-A">
+    <p class="why"><b>A</b> tells the day as a short story first, then three large figures and a card per pen with a picture band. Warm canvas, Flockence forest green, generous space, big rounded cards. Calm and friendly for small farms; with 12 pens it becomes a long scroll, and the large type costs density for commercial farms.</p>
+    <div class="frames">
+      <div class="desk"><div class="app A">
+        <nav class="side">
+          <div class="logo"><span class="mark">F</span>Flockence</div>
+          <a class="on" href="#"><svg class="ico"><use href="#home"/></svg>Today</a>
+          <a href="#"><svg class="ico"><use href="#animals"/></svg>My animals</a>
+          <a href="#"><svg class="ico"><use href="#ops"/></svg>Farm work</a>
+          <a href="#"><svg class="ico"><use href="#health"/></svg>Health and care</a>
+          <div class="g">Business</div>
+          <a href="#"><svg class="ico"><use href="#stock"/></svg>Inventory</a>
+          <a href="#"><svg class="ico"><use href="#sales"/></svg>Sales</a>
+          <a href="#"><svg class="ico"><use href="#money"/></svg>Finances</a>
+          <a href="#"><svg class="ico"><use href="#insights"/></svg>Insights</a>
+        </nav>
+        <main>
+          <div class="hello"><div><h2>Good morning, Sunrise Poultry</h2><div class="date">Friday 18 December · warm and humid, 31 °C by noon</div></div><button class="btn p"><svg class="ico"><use href="#plus"/></svg>Record activity</button></div>
+          <div class="story"><p>Pens 1 and 3 are doing well. <b>Pen 2 lost 14 birds yesterday</b>, three times the usual, and the grower feed runs out in 4 days.</p><button class="btn">Look at Pen 2</button></div>
+          <div class="cards">
+            <div class="card"><h3>Live birds</h3><div class="k">4,812</div><small>31 losses this week</small></div>
+            <div class="card"><h3>Feed on hand</h3><div class="k">4 days</div><small>18 bags grower left</small></div>
+            <div class="card"><h3>Next harvest</h3><div class="k">9 days</div><small>Pen 1, about 2,050 birds</small></div>
+          </div>
+          <div class="pens">
+            <div class="pen"><div class="ph">Pen 1 · Broilers</div><div class="pb"><span>Day 33 of 42 · 2,064 birds</span><span class="pill ok">On track</span></div></div>
+            <div class="pen"><div class="ph" style="background:linear-gradient(135deg,#f6e2de,#f6efdc);color:#a3291d">Pen 2 · Broilers</div><div class="pb"><span>Day 12 of 42 · 1,486 birds</span><span class="pill bad">High losses</span></div></div>
+            <div class="pen"><div class="ph">Pen 3 · Layers</div><div class="pb"><span>Week 31 · 1,262 hens</span><span class="pill info">Laying 91%</span></div></div>
+          </div>
+        </main>
+      </div></div>
+      <div class="phone"><div class="A ph-app">
+        <div class="pt"><h2 style="margin:0">Good morning</h2><div class="date">Friday 18 December</div></div>
+        <div class="pbody">
+          <div class="story" style="grid-template-columns:1fr;padding:16px"><p style="font-size:15px"><b>Pen 2 lost 14 birds yesterday</b>, three times the usual.</p><button class="btn">Look at Pen 2</button></div>
+          <button class="btn p" style="width:100%;justify-content:center;min-height:52px"><svg class="ico"><use href="#plus"/></svg>Record activity</button>
+          <div class="card"><h3>Live birds</h3><div class="k">4,812</div></div>
+          <div class="card"><h3>Feed on hand</h3><div class="k">4 days</div></div>
+        </div>
+        <nav class="pnav"><a class="on" href="#"><svg class="ico"><use href="#home"/></svg>Today</a><a href="#"><svg class="ico"><use href="#animals"/></svg>Animals</a><a href="#"><svg class="ico"><use href="#plus"/></svg>Record</a><a href="#"><svg class="ico"><use href="#more"/></svg>More</a></nav>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ===================== B ===================== -->
+  <section class="dir" id="dir-B">
+    <p class="why"><b>B</b> follows premium business software: no sidebar, a top bar with a command search, tabs for the main areas, a dense metric strip, one table for every flock and a narrow column for attention. Very precise and fast for people at a desk. Small type and 32 px controls fail gloves and sunlight; near-black styling gives little Flockence identity; 9 tabs across the top do not fit a phone.</p>
+    <div class="frames">
+      <div class="desk"><div class="app B">
+        <div class="bar"><span class="logo"><span class="mark">F</span>Flockence</span><span class="crumb">Sunrise Poultry / <b>Today</b></span><div class="cmd"><svg class="ico" style="width:15px;height:15px"><use href="#search"/></svg>Search or type a command<kbd>Ctrl K</kbd></div><button class="btn p"><svg class="ico" style="width:15px;height:15px"><use href="#plus"/></svg>Record</button></div>
+        <nav class="tabs"><a class="on" href="#">Today</a><a href="#">Animals</a><a href="#">Farm work</a><a href="#">Health</a><a href="#">Inventory</a><a href="#">Sales</a><a href="#">Finances</a><a href="#">Insights</a><a href="#">Settings</a></nav>
+        <main>
+          <div class="col">
+            <div class="row"><h2>Today</h2><span style="color:var(--t2)">Friday 18 December</span></div>
+            <div class="stats"><div class="stat"><span>Live birds</span><b>4,812</b><em>−0.6% week</em></div><div class="stat"><span>Losses, 7 days</span><b>31</b><em class="bad">+12 on last week</em></div><div class="stat"><span>Feed on hand</span><b>4 d</b><em>18 bags grower</em></div><div class="stat"><span>Next harvest</span><b>9 d</b><em>Pen 1</em></div></div>
+            <table><thead><tr><th>Flock</th><th>Pen</th><th class="n">Age</th><th class="n">Birds</th><th class="n">Losses</th><th class="n">Feed/bird</th><th>Status</th></tr></thead><tbody>
+              <tr><td>Broilers Nov</td><td>Pen 1</td><td class="n">33 d</td><td class="n">2,064</td><td class="n">1.7%</td><td class="n">168 g</td><td><span class="dot g1">On track</span></td></tr>
+              <tr><td>Broilers Dec</td><td>Pen 2</td><td class="n">12 d</td><td class="n">1,486</td><td class="n">3.1%</td><td class="n">54 g</td><td><span class="dot r1">High losses</span></td></tr>
+              <tr><td>Layers A</td><td>Pen 3</td><td class="n">31 wk</td><td class="n">1,262</td><td class="n">0.4%</td><td class="n">112 g</td><td><span class="dot b1">Laying 91%</span></td></tr>
+            </tbody></table>
+            <table><thead><tr><th>Work today</th><th>Pen</th><th class="n">Due</th></tr></thead><tbody>
+              <tr><td>Morning check</td><td>Pen 2</td><td class="n">now</td></tr><tr><td>Gumboro booster (vet's plan)</td><td>Pen 2</td><td class="n">Sun</td></tr><tr><td>Grade and pack eggs</td><td>Pen 3</td><td class="n">14:00</td></tr>
+            </tbody></table>
+          </div>
+          <aside class="side"><div class="sideh">Needs attention · 2</div><div class="item r"><b>Pen 2: 14 losses yesterday</b><small>3× the usual</small></div><div class="item a"><b>Grower feed: 4 days left</b><small>18 bags</small></div><div class="sideh">Recent</div><div class="item"><b>Eggs collected, Pen 3</b><small>1,148 · 07:15</small></div><div class="item"><b>Feed used, Pen 1</b><small>7 bags · 06:50</small></div></aside>
+        </main>
+      </div></div>
+      <div class="phone"><div class="B ph-app">
+        <div class="bar" style="height:52px"><span class="logo"><span class="mark">F</span>Today</span><button class="btn p" style="margin-left:auto">Record</button></div>
+        <div style="padding:10px 12px;border-bottom:1px solid var(--b)"><div class="cmd" style="width:100%;margin:0"><svg class="ico" style="width:15px;height:15px"><use href="#search"/></svg>Search</div></div>
+        <div class="pbody"><div class="item r"><b>Pen 2: 14 losses yesterday</b><small>3× the usual</small></div><div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><span>Live birds</span><b>4,812</b></div><div class="stat"><span>Losses 7d</span><b>31</b></div></div>
+        <table><thead><tr><th>Flock</th><th class="n">Birds</th><th>Status</th></tr></thead><tbody><tr><td>Pen 1</td><td class="n">2,064</td><td><span class="dot g1">OK</span></td></tr><tr><td>Pen 2</td><td class="n">1,486</td><td><span class="dot r1">High</span></td></tr></tbody></table></div>
+        <nav class="pnav"><a class="on" href="#"><svg class="ico"><use href="#home"/></svg>Today</a><a href="#"><svg class="ico"><use href="#animals"/></svg>Animals</a><a href="#"><svg class="ico"><use href="#stock"/></svg>Stock</a><a href="#"><svg class="ico"><use href="#more"/></svg>More</a></nav>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ===================== C ===================== -->
+  <section class="dir on" id="dir-C">
+    <p class="why"><b>C</b> keeps A's warmth and Flockence identity and takes B's precision: a 232 px sidebar with eight destinations, a 64 px top bar with search and one Record activity button, four plain metrics, then the day as a <b>timed work list</b> beside <b>Needs attention</b> (each with its next action), and flocks in one table. 44 px controls, 28 px title, 14 px text, borders before shadows. On the phone the bottom bar is Today, Animals, Record, More.</p>
+    <div class="frames">
+      <div class="desk"><div class="app C">
+        <nav class="side">
+          <div class="logo"><span class="mark">F</span>Flockence</div>
+          <div class="farm"><div>Sunrise Poultry<small>Broilers and layers</small></div>⌄</div>
+          <a class="on" href="#"><svg class="ico"><use href="#home"/></svg>Today<span class="n">2</span></a>
+          <a href="#"><svg class="ico"><use href="#animals"/></svg>My animals</a>
+          <a href="#"><svg class="ico"><use href="#ops"/></svg>Farm operations</a>
+          <a href="#"><svg class="ico"><use href="#health"/></svg>Health and care</a>
+          <a href="#"><svg class="ico"><use href="#stock"/></svg>Inventory</a>
+          <a href="#"><svg class="ico"><use href="#sales"/></svg>Sales</a>
+          <a href="#"><svg class="ico"><use href="#money"/></svg>Finances</a>
+          <a href="#"><svg class="ico"><use href="#insights"/></svg>Insights</a>
+          <div class="sep"></div>
+          <a href="#"><svg class="ico"><use href="#cog"/></svg>Farm settings</a>
+        </nav>
+        <div>
+          <div class="top"><div class="search"><svg class="ico"><use href="#search"/></svg>Search flocks, records, feed…</div><div class="sp"></div><span class="iconb"><svg class="ico"><use href="#bell"/></svg><i></i></span><button class="btn p"><svg class="ico"><use href="#plus"/></svg>Record activity</button></div>
+          <main>
+            <div class="head"><div><h2>Today</h2><p>Friday 18 December · 31 °C expected by noon</p></div></div>
+            <div class="metrics">
+              <div class="m"><span>Live birds</span><b>4,812</b><small>3 flocks · 3 pens</small></div>
+              <div class="m"><span>Losses, 7 days</span><b>31</b><small class="bad">12 more than last week</small></div>
+              <div class="m"><span>Feed on hand</span><b>4 days</b><small>18 bags grower, 22 layer</small></div>
+              <div class="m"><span>Next harvest</span><b>9 days</b><small>Pen 1 · about 2,050 birds</small></div>
+            </div>
+            <div class="two">
+              <div class="panel"><div class="ph2"><h3>Today's work</h3><small>3 of 6 done</small></div>
+                <ul class="work">
+                  <li><time>06:40</time><span class="box d"><svg class="ico" style="width:14px;height:14px"><use href="#check"/></svg></span><span class="d2">Morning check, Pen 1</span><span></span></li>
+                  <li><time>07:15</time><span class="box d"><svg class="ico" style="width:14px;height:14px"><use href="#check"/></svg></span><span class="d2">Collect eggs, Pen 3 · 1,148</span><span></span></li>
+                  <li><time>07:30</time><span class="box d"><svg class="ico" style="width:14px;height:14px"><use href="#check"/></svg></span><span class="d2">Feed used, Pen 1 · 7 bags</span><span></span></li>
+                  <li><time>Now</time><span class="box"></span><span>Morning check, Pen 2<small>Count losses and note signs</small></span><button class="btn s">Start</button></li>
+                  <li><time>14:00</time><span class="box"></span><span>Grade and pack eggs, Pen 3</span><span></span></li>
+                  <li><time>Sun</time><span class="box"></span><span>Gumboro booster, Pen 2<small>As your vet scheduled</small></span><span></span></li>
+                </ul></div>
+              <div class="panel"><div class="ph2"><h3>Needs attention</h3><small>2</small></div>
+                <div class="att">
+                  <div class="a r"><b>Pen 2: 14 losses yesterday</b><span>Three times the usual, since Wednesday's heat.</span><div class="row"><button class="btn s">Open Pen 2</button><button class="btn s t">Start a health case</button></div></div>
+                  <div class="a w"><b>Grower feed runs out in 4 days</b><span>You usually buy 40 bags from Pinnacle Feeds.</span><div class="row"><button class="btn s">Record a purchase</button></div></div>
+                </div></div>
+            </div>
+            <div class="panel"><div class="ph2"><h3>Active flocks</h3><button class="btn s t">All animals</button></div>
+              <table><thead><tr><th>Flock</th><th>Stage</th><th class="n">Birds</th><th class="n">Losses</th><th class="n">Feed per bird</th><th>Status</th></tr></thead><tbody>
+                <tr><td><b>Broilers, Nov</b> · Pen 1</td><td>Finishing · day 33 of 42</td><td class="n">2,064</td><td class="n">1.7%</td><td class="n">168 g</td><td><span class="tag ok">On track</span></td></tr>
+                <tr><td><b>Broilers, Dec</b> · Pen 2</td><td>Growing · day 12 of 42</td><td class="n">1,486</td><td class="n">3.1%</td><td class="n">54 g</td><td><span class="tag bad">High losses</span></td></tr>
+                <tr><td><b>Layers A</b> · Pen 3</td><td>Laying · week 31</td><td class="n">1,262</td><td class="n">0.4%</td><td class="n">112 g</td><td><span class="tag inf">Laying 91%</span></td></tr>
+              </tbody></table></div>
+          </main>
+        </div>
+      </div></div>
+      <div class="phone"><div class="C ph-app">
+        <div class="ptop"><span class="mark">F</span><div style="font-size:14px"><b>Sunrise Poultry</b><div style="font-size:12px;color:var(--t2)">Friday 18 December</div></div><span class="iconb" style="margin-left:auto"><svg class="ico"><use href="#bell"/></svg><i></i></span></div>
+        <div class="pbody">
+          <div class="a r"><b>Pen 2: 14 losses yesterday</b><span>Three times the usual.</span><div class="row"><button class="btn s" style="flex:1;justify-content:center;min-height:44px">Open Pen 2</button></div></div>
+          <button class="btn p" style="width:100%;justify-content:center;min-height:52px">Start morning check, Pen 2</button>
+          <div class="metrics" style="grid-template-columns:1fr 1fr;gap:10px"><div class="m"><span>Live birds</span><b>4,812</b></div><div class="m"><span>Losses, 7 d</span><b>31</b></div></div>
+          <div class="panel"><div class="ph2"><h3 style="font-size:16px">Today's work</h3><small>3 of 6</small></div><ul class="work" style="padding:4px"><li style="grid-template-columns:44px 24px 1fr"><time>Now</time><span class="box"></span><span>Morning check, Pen 2</span></li><li style="grid-template-columns:44px 24px 1fr"><time>14:00</time><span class="box"></span><span>Grade eggs, Pen 3</span></li></ul></div>
+        </div>
+        <nav class="pnav"><a class="on" href="#"><svg class="ico"><use href="#home"/></svg>Today</a><a href="#"><svg class="ico"><use href="#animals"/></svg>Animals</a><a class="rec" href="#"><svg class="ico"><use href="#plus"/></svg>Record</a><a href="#"><svg class="ico"><use href="#more"/></svg>More</a></nav>
+      </div></div>
+    </div>
+  </section>
+</div>
+<script>
+for (const b of document.querySelectorAll(".switch button")) b.addEventListener("click", () => {
+  for (const x of document.querySelectorAll(".switch button")) x.setAttribute("aria-pressed", String(x === b));
+  for (const d of document.querySelectorAll(".dir")) d.classList.toggle("on", d.id === "dir-" + b.dataset.d);
+});
+</script>
+</body>
+</html>

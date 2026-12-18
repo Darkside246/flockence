@@ -52,3 +52,60 @@ The owner later attached the full template (`vuexy_v10.11.1.zip`). It was not un
 from it adopted directly, that changes the owner's own rule ("do not copy proprietary template source code…") and
 needs a licence check: the pack's study says a product that charges users needs the Envato **Extended** licence, one
 per product. The recommendation is to keep building original components (22), which today's Studio already is.
+
+## 6. Metronic 9.5 and Vuexy 10.11 for the farmer app (18 December, premium directive)
+
+The owner attached `Metronic v9.5.0.rar` (430 MB) and `vuexy_v10.11.1.zip` (782 MB) again with the Master Product
+Transformation directive. Neither was unpacked. From Metronic only the HTML starter kit (29 MB, one member) was taken
+out to a scratch folder, and only its CSS token and layout files were read. From Vuexy only the licence text and one
+colour file were streamed. **Nothing from either is in Flockence or in the mockups**: no code, CSS, icons, fonts,
+images or layouts were copied. The mockups use Flockence's own markup and hand-drawn icons.
+
+**Verified from the files**
+
+| | Metronic 9.5 (Tailwind 4 + KTUI) | Vuexy 10.11 (MUI) |
+|---|---|---|
+| Colour model | Role tokens: background, foreground, card, primary, secondary, muted, accent, destructive, border, input, ring | Palette per role (main, light, dark) plus 5 opacity steps per role |
+| Primary | blue-500; neutrals zinc | `#7367F0` violet; secondary `#808390` |
+| Radius | one base `--radius: .5rem`, others derived (+4, −2, −4 px) | per component |
+| Layout | sidebar 280 px (80 collapsed), header 70 px (60 on small screens) | — (not read) |
+| Dark mode | a full `.dark` copy of every token | light and dark schemes |
+| Licence | Keenthemes: one end product; a SaaS product that charges users needs the Extended licence | Envato: PHP and integrated HTML GPL; CSS, images and design under the Envato licence bought |
+
+**What Flockence takes, as principles only**
+
+1. **Role tokens, not colour names.** Pages ask for `primary`, `border`, `muted text`, never `#245C45`. Already the
+   direction of the uncommitted button-token slice (`--btn-*` on `--ds-*`); the mockups use the same idea.
+2. **One radius, derived.** Metronic's single `--radius` with derived steps answers the measured problem in 09 (many
+   radii across 15 files). Flockence: 8 px controls, 10 px cards, 12 px dialogs.
+3. **Borders before shadows.** Both templates rely on 1 px borders with very light card shadows; the directive's
+   shadow scale (`0 2px 6px rgba(25,37,31,.04)` and up) matches. Used in Direction C.
+4. **Sidebar and header sizes.** Metronic's 280/70 px is roomy for a desk. The directive's 232/64 px fits a farm
+   office laptop better and was used.
+5. **Status soft surfaces** (Vuexy's 8–16% opacity backgrounds) for alerts, always with words: used as the
+   directive's success/warning/critical/info surfaces.
+
+**Not taken**
+
+- Blue or violet primaries: the brand is forest green.
+- A dark copy of every token: the owner ruled out dark software (18 December).
+- 32–36 px controls as the default (Vuexy pack): farm phones need 44 px; desk tables may use 34 px small buttons.
+- Admin-template density (many small cards, badges on every row, gradient headers): the directive forbids the
+  generic AI-dashboard look, and doc 04 shows Flockence already suffers from too many competing panels.
+
+**Contrast of the directive's proposed tokens** (WCAG ratio, computed 18 December):
+
+| Pair | Ratio | Use |
+|---|---|---|
+| Primary `#245C45` on white | 7.80 | buttons, links: passes AAA |
+| Primary on background `#F7F8F6` | 7.32 | passes AAA |
+| Text-2 `#626F68` on white / on background | 5.26 / 4.94 | secondary text: passes AA |
+| Accent `#829A89` on white | 3.03 | **fails for text**: decoration, large icons, chart fills only |
+| Border `#E1E6E2` on white | 1.26 | **fails as an input outline** (3:1 needed): inputs use `#7A8A80` (3.64) |
+| Warning text `#9A5B00` on `#FFF5E2` | 5.02 | passes AA (the mockup uses `#8A5300`, darker) |
+| Critical text `#B42318` on `#FCECEC` | 5.74 | passes AA |
+| Success text `#1F6B3A` on `#EAF4ED` | 5.79 | passes AA |
+| Info text `#1F5F99` on `#EDF3FA` | 5.96 | passes AA |
+
+So the directive's tokens are adopted with two changes: the accent is never text, and form fields get a darker
+outline than the card border.

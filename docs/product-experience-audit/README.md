@@ -38,6 +38,10 @@ Every finding is marked as one of:
 | 16 Testing and validation | 33 Cross-portal security tests |
 | 17 Executive summary | 34 Enterprise implementation roadmap |
 
+Premium redesign round (directive of 18 December): **00_EXECUTION_REGISTER.md** maps that directive's numbering to
+this folder; **39_MOCKUP_EVALUATION.md** compares three directions and recommends C; 32 §6 covers Metronic and Vuexy.
+Prototypes: `mockups/flockence-premium/directions.html` and `prototype.html` (invented data, nothing saved).
+
 Also here: `mockups/government-portal.html` (visual prototype, invented figures, labelled) and `validation/` (the
 scripts behind 13 M5 and 30, run against a checkout of the app with synthetic rows only).
 
@@ -54,3 +58,5 @@ Earlier audits this builds on, and does not repeat, are listed in 01_REPOSITORY_
 | 18 Dec | Vuexy template archive not unpacked or copied; build pack used for principles only | audit (owner's rule) |
 | 18 Dec | Gate 0 approved. Partners must pull data any time, so no quarterly releases: protected months instead (PR #209) | owner |
 | 18 Dec | E0.4: viewers keep every page they have. Since PR #209 every partner answer is protected, so G5 is a role-meaning question, not privacy. Built only the T8 part: another organisation's scope gets 403 and is logged (PR #210) | owner |
+| 18 Dec | No dark software: one clear light look; the "Poultry, one dark, one high-contrast" plan withdrawn | owner |
+| 18 Dec | Direction C (balanced operational premium) recommended; waiting for approval before any build (00, 39) | audit |
