@@ -269,7 +269,8 @@
 .ops-transport th[scope="row"] strong { display: block; font-size: var(--text-sm); text-transform: capitalize; }
 .ops-transport .ds-chip { display: inline-flex; margin-top: 4px; }
 .ops-note { padding: var(--space-3) var(--space-4); border-inline-start: 3px solid var(--ds-border-strong); color: var(--ds-text-2); font-size: var(--text-sm); }
-.ops-note h3 { margin: 0 0 4px; font-size: var(--text-sm); color: var(--ds-text); }
+/* Note headings match Planning's notes (16px), so every explanatory note reads at one size. */
+.ops-note h3 { margin: 0 0 4px; font-size: var(--text-lg); color: var(--ds-text); }
 
 /* ======================= Pages: House and Pens (phase 8) ======================= */
 /* Recommended layout: lanes across the house; each lane's first letter is a bold badge and the
@@ -391,7 +392,10 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 @container house-plan (max-width: 300px) { .house-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ======================= Pages: Reports, Performance, Planning, Trace (phase 12) ======================= */
-.report-exports .ds-actions .button { min-height: var(--control-h-sm); font-size: var(--text-xs); }
+/* Export links are ordinary buttons: the approved 36px (44px on touch), not a 32px small size. */
+.report-exports .ds-actions .button { min-height: var(--control-h); }
+/* Phones: one full-width button per row, instead of an uneven 2-1-1-1 wrap. */
+@media (max-width: 760px) { .report-exports .ds-actions { display: grid; grid-template-columns: minmax(0, 1fr); } }
 .planning-intro h2 { margin: 0 0 4px; font-size: var(--text-lg); color: var(--ds-text); }
 .planning-table td > strong { display: block; font-weight: var(--weight-semibold); }
 .planning-table .ds-chip { margin-top: 4px; }

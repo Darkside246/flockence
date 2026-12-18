@@ -219,3 +219,12 @@ test("Finances: money figures as one strip, four-figure previews in even rows, o
   assert.match(page, /<div className="ds-empty" role="status"><strong>No open orders\.<\/strong>/);
   for (const label of ["Sale preview", "Status", "Currency", "Inventory check"]) assert.ok(page.includes(`<span>${label}</span>`), label);
 });
+
+test("Reports: export buttons at the approved size and even on phones; note headings at one size", () => {
+  const css = read("app/styles/components.css");
+  assert.match(css, /\.report-exports \.ds-actions \.button \{ min-height: var\(--control-h\); \}/);
+  assert.match(css, /@media \(max-width: 760px\) \{ \.report-exports \.ds-actions \{ display: grid; grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  assert.match(css, /\.ops-note h3 \{ margin: 0 0 4px; font-size: var\(--text-lg\);/);
+  const page = read("app/reports/page.tsx");
+  for (const label of ["Export batches CSV", "Export sales CSV", "Export inventory CSV", "Export temperatures CSV"]) assert.ok(page.includes(label), label);
+});
