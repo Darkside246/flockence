@@ -896,3 +896,27 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .climate-band dd { margin: 0; font-weight: 600; }
 @media (max-width: 900px) { .climate-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .climate-measures { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; } .climate-controls label { min-width: 0; flex: 1 1 100%; } }
+
+/* Devices: cards stand apart, card buttons sit on the heading's line, and readings stack into labelled blocks on a phone. */
+.devices-page > .card + .card { margin-top: var(--space-4); }
+.devices-page .card > .section-head:last-child { margin-bottom: 0; }
+.devices-page .section-head > div:first-child:not(.ds-actions) { flex: 1 1 320px; }
+.devices-page .section-head + article.card, .devices-page article.card + article.card, .devices-page .form + article.card { margin-top: var(--space-3); }
+.gateway-add { grid-template-columns: minmax(0, 360px) auto; justify-content: start; align-items: end; gap: var(--space-3); margin-bottom: var(--space-3); }
+.gateway-add label { margin: 0; }
+.gateway-credential { display: grid; justify-items: start; gap: var(--space-3); margin-bottom: var(--space-3); }
+.gateway-credential > label { width: 100%; margin: 0; }
+.gateway-credential > p { margin: 0; }
+.readings-table th strong { font-weight: var(--weight-semibold); }
+.readings-table .reading-note { display: block; color: var(--ds-text-2); font-size: var(--text-xs); font-weight: var(--weight-regular, 400); }
+@media (max-width: 640px) {
+  .gateway-add { grid-template-columns: minmax(0, 1fr); }
+  .readings-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .readings-table, .readings-table tbody { display: block; }
+  .readings-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--ds-border); }
+  .readings-table tbody tr:last-child { border-bottom: 0; }
+  .readings-table.ds-table tbody :is(th, td, .num) { display: block; height: auto; padding: 0; border: 0; text-align: left; }
+  .readings-table tbody :is(th, td.wide) { grid-column: 1 / -1; }
+  .readings-table tbody th { font-weight: var(--weight-semibold); }
+  .readings-table td::before { content: attr(data-label); display: block; color: var(--ds-text-2); font-size: var(--text-xs); }
+}

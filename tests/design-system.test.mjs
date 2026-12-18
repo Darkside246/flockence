@@ -300,3 +300,17 @@ test("Cameras: recordings fill their rows a page at a time, and the picture befo
   const last = page.slice(page.indexOf("function LastPicture"), page.indexOf("function WakeOverlay"));
   assert.ok(last.includes("/snapshot`") && !last.includes("fresh"));
 });
+
+test("Devices: every menu link has its section, readings stack on a phone, states are words not capitals", () => {
+  const page = read("app/devices/page.tsx"), env = read("components/monitoring-operations.tsx"), css = read("app/styles/components.css");
+  // Sensors and Smart devices are in the monitoring menu, so they must not disappear when gateways are off.
+  assert.ok(!page.includes("{registry?.enabled && <>"));
+  for (const id of ["cameras", "gateways", "sensors", "smart-devices"]) assert.ok(page.includes(`id="${id}"`), id);
+  assert.doesNotMatch(page, /"(REPORTING|STALE|WAITING)"/);
+  for (const [name, text] of [["devices", page], ["environment", env]]) {
+    const cells = text.match(/<td [^>]*>/g) || [];
+    assert.ok(cells.length >= 3, name);
+    for (const cell of cells) assert.match(cell, /role="cell" data-label="/, `${name}: ${cell}`);
+  }
+  assert.match(css, /\.readings-table td::before \{ content: attr\(data-label\)/);
+});
