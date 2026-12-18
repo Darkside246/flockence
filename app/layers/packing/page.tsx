@@ -212,7 +212,7 @@ export default function EggPackingPage() {
             <label>Storage location<select value={storageLocationId} onChange={(event) => setStorageLocationId(event.target.value)}><option value="">Not assigned</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name} · {location.type}</option>)}</select></label>
             <label>Best-before / review date, optional<input type="date" min={date} value={useByDate} onChange={(event) => setUseByDate(event.target.value)}/></label>
           </div>
-          {requiredEggs > availableEggs && validQuantity && <p className="notice" role="status">You are short by {(requiredEggs - availableEggs).toLocaleString()} eggs for this pack run.</p>}
+          {requiredEggs > availableEggs && validQuantity && <p className="notice notice-warning" role="status">You are short by {(requiredEggs - availableEggs).toLocaleString()} eggs for this pack run.</p>}
           <label>Notes, optional<textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Packaging batch, quality check, operator or other traceability notes"/></label>
           <button className="button button-primary" type="submit" disabled={!canPack}>{saving ? "Packing cartons…" : "Pack eggs and create inventory lot"}</button>
           <p className="muted">Egg cost allocation and packaging-material consumption are not calculated yet. The carton lot will show an unallocated cost basis instead of inventing a margin.</p>

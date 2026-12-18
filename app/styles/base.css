@@ -209,7 +209,9 @@ a.card:hover { border-color: var(--ds-border-strong); box-shadow: var(--elev-2);
   font-size: 11px; font-weight: var(--weight-bold); letter-spacing: .02em; line-height: 1.4; white-space: normal;
 }
 .badge-danger, .notice-danger { background: var(--ds-danger-soft); color: var(--ds-danger); border-color: color-mix(in srgb, var(--ds-danger) 35%, var(--ds-border)); }
-.notice-danger { display: block; padding: var(--space-2) var(--space-3); border: 1px solid; border-radius: var(--ds-control-radius); font-size: var(--text-sm); line-height: 1.5; }
+/* A warning the user should act on (not an error): amber instead of the plain notice's green, which reads as "all good". */
+.notice-warning { background: var(--ds-warning-soft); color: var(--ds-warning); border-color: color-mix(in srgb, var(--ds-warning) 35%, var(--ds-border)); }
+.notice-danger, .notice-warning { display: block; margin-left: 0; padding: var(--space-2) var(--space-3); border: 1px solid; border-radius: var(--ds-control-radius); font-size: var(--text-sm); line-height: 1.5; }
 .alert, .notice-card { padding: var(--space-3) var(--space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); color: var(--ds-text); box-shadow: var(--elev-1); }
 .alert.danger { background: var(--ds-danger-soft); border-color: color-mix(in srgb, var(--ds-danger) 35%, var(--ds-border)); }
 .notice-card { font-size: var(--text-sm); }

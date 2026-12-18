@@ -148,3 +148,14 @@ test("Poultry app-wide: grey sentence-case section labels, underlined sub-page l
     assert.match(read(file), /className="(layer-ops-nav|workspace-nav)[^"]*"/, file);
   }
 });
+
+test("Pack eggs: an egg shortfall is shown as a warning, with the directive's status fills in Poultry", () => {
+  const packing = read("app/layers/packing/page.tsx");
+  assert.match(packing, /<p className="notice notice-warning" role="status">You are short by/);
+  const base = read("app/styles/base.css");
+  assert.match(base, /\.notice-warning \{ background: var\(--ds-warning-soft\); color: var\(--ds-warning\);/);
+  const poultry = read("app/poultry-refinement.css");
+  for (const [name, hex] of [["success", "#ecfdf3"], ["warning", "#fffaeb"], ["danger", "#fef3f2"], ["info", "#eff8ff"]]) {
+    assert.ok(poultry.includes(`--ds-${name}-soft: ${hex};`), name);
+  }
+});

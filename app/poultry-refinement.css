@@ -28,6 +28,12 @@ html[data-theme="poultry"] {
   --photo-tint: #ffffff;
   --photo-tint-strength: 0%;
   --photo-grade: saturate(.96) brightness(1.02);
+  /* Status fills from the approved directive, instead of fills mixed from the status colour (warning came out salmon,
+     close to the error fill). */
+  --ds-success-soft: #ecfdf3;
+  --ds-warning-soft: #fffaeb;
+  --ds-danger-soft: #fef3f2;
+  --ds-info-soft: #eff8ff;
 }
 /* Poultry Farm hero and KPI structure (from poultry.css). */
 html[data-theme="poultry"] body { background: var(--bg-canvas); }
