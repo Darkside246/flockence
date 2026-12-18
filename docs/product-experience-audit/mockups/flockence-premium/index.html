@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flockence prototype</title>
+<link rel="stylesheet" href="assets/flockence-tokens.css">
+<link rel="stylesheet" href="assets/flockence-shell.css">
+<link rel="stylesheet" href="assets/flockence-components.css">
+</head>
+<body>
+<!-- Prototype only. All data is synthetic, held in this page, and lost on reload. Nothing is sent anywhere. -->
+<div class="proto-bar" role="note">Prototype · synthetic data · nothing is saved or sent · <a href="#" data-action="reset">Reset data</a></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8.3 5.7-14 14-14 0 8.3-5.7 14-14 14z"/><path d="M5 19 13 11"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-animals" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 6.5a3 3 0 1 0-5.3 1.9L6.4 12.6c-1.4 1.4-1.2 3.9.4 5 2.3 1.6 6.4 1.2 8.8-1.2 1.8-1.8 2.2-4.4 1.2-6.4l2.7-1-2.9-1.1"/><path d="M10 20v1.5M14 19.5V21"/></symbol>
+    <symbol id="i-ops" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></symbol>
+    <symbol id="i-health" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+    <symbol id="i-stock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 7.5 8-4 8 4-8 4zM4 7.5v9l8 4 8-4v-9M12 11.5v9"/></symbol>
+    <symbol id="i-sales" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7zM9 7V6a3 3 0 0 1 6 0v1"/></symbol>
+    <symbol id="i-money" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></symbol>
+    <symbol id="i-insights" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 5l9 6M5 10v10h14V10M9 20v-5h6v5"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M16 5.5a3 3 0 0 1 0 5.5M17.5 14c1.6.6 2.6 2.4 3 5"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7M12 17h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-feed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-1 4H8zM8 7l-2 14h12L16 7"/></symbol>
+    <symbol id="i-loss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 7H6.2M9 20h.01M17 20h.01"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20h14l-2-11H7zM9.5 9a2.5 2.5 0 0 1 5 0"/></symbol>
+    <symbol id="i-flock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  </defs>
+</svg>
+
+<div class="app-shell">
+  <header class="app-header">
+    <a class="brand" href="#/today"><span class="brand-mark"><svg><use href="#i-logo"/></svg></span><span class="brand-name">Flockence</span></a>
+    <button class="header-search" type="button" data-action="search" aria-label="Search (press /)"><svg width="16" height="16"><use href="#i-search"/></svg><span>Search flocks, records, customers…</span><kbd>/</kbd></button>
+    <div class="header-spacer"></div>
+    <div class="header-actions">
+      <button class="button button-primary record-btn" type="button" data-action="record-menu" aria-haspopup="menu"><svg><use href="#i-plus"/></svg>Record activity</button>
+      <button class="icon-button" type="button" data-action="alerts" aria-haspopup="dialog" aria-label="Alerts"><svg width="18" height="18"><use href="#i-bell"/></svg><span class="dot" id="alert-dot"></span></button>
+      <button class="farm-switch" type="button" data-action="farm-menu" aria-haspopup="menu"><svg width="16" height="16"><use href="#i-house"/></svg><span class="farm-name" id="farm-name"></span><svg width="16" height="16" class="farm-name"><use href="#i-chev"/></svg></button>
+      <button class="avatar" type="button" data-action="user-menu" aria-haspopup="menu" aria-label="Account">KA</button>
+    </div>
+  </header>
+
+  <nav class="app-sidebar" aria-label="Main" id="sidebar"></nav>
+
+  <main class="app-main" id="main" tabindex="-1"></main>
+</div>
+
+<nav class="bottom-nav" aria-label="Main">
+  <a href="#/today" data-tab="today"><svg><use href="#i-today"/></svg>Today</a>
+  <a href="#/animals" data-tab="animals"><svg><use href="#i-animals"/></svg>Animals</a>
+  <button type="button" class="record" data-action="record-menu" aria-haspopup="menu"><svg><use href="#i-plus"/></svg>Record</button>
+  <button type="button" data-action="more" data-tab="more"><svg><use href="#i-menu"/></svg>More</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"></aside>
+<div class="dialog" id="search" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-wrap"><svg><use href="#i-search"/></svg><input class="search-input" id="search-input" placeholder="Search flocks, records, customers, pages…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results"></div>
+  <ul class="search-results" id="search-results" role="listbox"></ul>
+  <div class="search-foot"><span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span></div>
+</div>
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-undo">Undo</button></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
