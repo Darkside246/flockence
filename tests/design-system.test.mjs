@@ -135,3 +135,16 @@ test("Houses & pens: the layout plan follows its card and the heat strip is not 
     assert.match(line, /\.(heat-hours-strip|vision-heat-watch) \.heat-hour/, line.slice(0, 90));
   }
 });
+
+test("Poultry app-wide: grey sentence-case section labels, underlined sub-page links, figure rows as one even strip", () => {
+  const poultry = read("app/poultry-refinement.css");
+  assert.match(poultry, /\.shell :is\(\.hero-kicker,\.cx-hero-kicker\) \{[^}]*color: var\(--text-secondary\);[^}]*text-transform: none;/);
+  assert.match(poultry, /:is\(\.layer-ops-nav,\.workspace-nav\) a\[aria-current="page"\] \{[^}]*border-bottom-color: var\(--accent-primary\);/);
+  assert.match(poultry, /\.dashboard-grid:has\(> \.metric-card\) \{ gap: 0; overflow: hidden;/);
+  assert.match(poultry, /\.dashboard-grid > \.metric-card \{ justify-content: flex-start;/);
+  assert.match(poultry, /\.dashboard-grid:has\(> \.metric-card:nth-child\(3\):last-child, > \.metric-card:nth-child\(6\):last-child\) \{ grid-template-columns: repeat\(3/);
+  // Every sub-navigation still renders its links (style only).
+  for (const file of ["components/layer-ops-nav.tsx", "components/business-operations.tsx", "components/health/health-operations.tsx", "components/inventory-operations.tsx", "components/monitoring-operations.tsx", "components/intelligence-operations.tsx"]) {
+    assert.match(read(file), /className="(layer-ops-nav|workspace-nav)[^"]*"/, file);
+  }
+});
