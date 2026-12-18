@@ -44,7 +44,7 @@
 @media (max-width: 900px) { .fd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fd-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .fd-issue { grid-template-columns: minmax(0, 1fr) auto; } .fd-sev { grid-column: 1 / -1; } .fd-dl { grid-template-columns: 120px minmax(0, 1fr); } }
 @media print {
-  .no-print, .nav, .bottom-nav, .mobile-nav-toggle, .mobile-search-trigger, .topbar { display: none !important; }
+  .no-print, .nav, .app-header, .bottom-nav, .mobile-nav-toggle, .mobile-search-trigger, .topbar { display: none !important; }
   .shell, .main { display: block !important; margin: 0 !important; padding: 0 !important; }
   .fd-census { box-shadow: none !important; border: 0 !important; }
 }

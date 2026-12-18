@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useSession } from "@/components/auth-gate";
 import { RecordActivity } from "@/components/record-activity";
+import { farmRoleLabels, type FarmRole } from "@/lib/farm-roles";
 
 import { BOTTOM_BAR, visibleWorkspaces, type NavItem } from "@/lib/nav-config.mjs";
 
@@ -94,6 +95,7 @@ export function Nav() {
       setSigningOut(false);
     }
   }
+  const initials = (session?.name ?? "").split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]!.toUpperCase()).join("") || "?";
   const allHrefs = useMemo(() => visibleItems.map(([, href]) => href), [visibleItems]);
   // Most specific match wins, so Egg production is not highlighted on Pack eggs or Layer performance.
   const isActive = (href: string) => href === "/" ? pathname === "/" : (pathname === href || pathname.startsWith(href + "/")) && !allHrefs.some(other => other !== href && other.startsWith(href + "/") && (pathname === other || pathname.startsWith(other + "/")));
@@ -127,10 +129,21 @@ export function Nav() {
   );
 
   return <>
+    {/* Computer and tablet: one header across every page (search and the signed-in account). Phones keep their own title bar. */}
+    <div className="app-header">
+      <button type="button" className="app-header-search" onClick={(event) => openSearch(event.currentTarget)} aria-label="Search Flockence">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="7" cy="7" r="4.25"/><path d="m10.2 10.2 3.25 3.25"/></svg>
+        <span>Search flocks, records and pages</span><kbd>Ctrl K</kbd>
+      </button>
+      <span className="app-header-spacer"/>
+      {session && <Link href="/account" className={"app-header-account" + (isActive("/account") ? " active" : "")} title="Account and active sessions">
+        <span className="app-header-avatar" aria-hidden="true">{initials}</span>
+        <span className="app-header-who"><strong>{session.name}</strong><small>{farmRoleLabels[session.role as FarmRole] ?? session.role}</small></span>
+      </Link>}
+    </div>
     <nav className="nav" aria-label="Main navigation">
       <div className="nav-brand-block"><div className="nav-brand-mark">F</div><div><strong>Flockence</strong><span>Intelligent poultry management</span></div></div>
       <div className="nav-command-trigger">
-        <button type="button" onClick={(event) => openSearch(event.currentTarget)} aria-label="Search Flockence"><span className="nav-command-icon" aria-hidden="true">⌕</span><span>Search</span><kbd>⌘K</kbd></button>
         <RecordActivity placement="sidebar"/>
       </div>
       {visibleGroups.map(group => <div className="nav-group" key={group.label}><div className="nav-group-label">{group.label}</div>{links(group.items)}</div>)}

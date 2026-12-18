@@ -82,7 +82,7 @@
 
 /* Report explorer (app/vision/reports): list left, report right; stacked on phones */
 .vision-explorer { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 16px; align-items: start; }
-.vision-explorer-list { position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow: auto; padding: 10px; }
+.vision-explorer-list { position: sticky; top: calc(var(--sticky-top) - 4px); max-height: calc(100vh - var(--sticky-top) - 104px); overflow: auto; padding: 10px; }
 .vision-explorer-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .vision-explorer-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .vision-explorer-list button { display: grid; grid-template-columns: 64px 1fr; gap: 10px; width: 100%; text-align: left; padding: 6px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; cursor: pointer; }

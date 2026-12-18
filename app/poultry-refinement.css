@@ -90,6 +90,7 @@ html[data-theme="poultry"] .list .row { background: var(--bg-surface) !important
 html[data-theme="poultry"] :is(.row,td,th) { font-variant-numeric: tabular-nums; }
 html[data-theme="poultry"] :is(.row span,.row strong) { overflow-wrap: anywhere; }
 html[data-theme="poultry"] .shell .nav { box-shadow: none; }
+html[data-theme="poultry"] :is(.nav-brand-mark,.brand-mark) { width: 28px; height: 28px; border-radius: var(--control-radius); background: var(--accent-primary) !important; color: var(--accent-contrast) !important; border-color: var(--accent-primary) !important; font-size: 14px; }
 html[data-theme="poultry"] .shell .nav a { font-weight: 500; color: var(--text-secondary); }
 html[data-theme="poultry"] :is(.nav a,.drawer-links a):hover { background: var(--bg-surface-secondary) !important; color: var(--text-primary) !important; }
 html[data-theme="poultry"] :is(.nav-group a,.drawer-links a)[aria-current="page"] { background: var(--accent-soft) !important; color: var(--accent-primary) !important; box-shadow: none; font-weight: 600; }

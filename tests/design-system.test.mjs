@@ -22,6 +22,18 @@ test("mobile search and More menu keep their accessible names", () => {
   for (const name of ['aria-label="Search Flockence"', 'aria-label="More destinations"', "Find anything"]) assert.ok(nav.includes(name), name);
 });
 
+test("one header above every page: search and account on computers, hidden on phones", () => {
+  const shell = read("app/styles/shell.css");
+  assert.match(nav, /className="app-header"/);
+  assert.match(nav, /className="app-header-search"[^\n]*aria-label="Search Flockence"/);
+  assert.match(nav, /href="\/account" className=\{"app-header-account"/);
+  // Search lives in the header only, so the sidebar does not repeat it.
+  assert.doesNotMatch(nav.slice(nav.indexOf('<nav className="nav"'), nav.indexOf('<nav className="bottom-nav"')), /Search Flockence/);
+  assert.match(shell, /\.app-header \{[^}]*position: fixed;[^}]*height: var\(--header-h\)/);
+  assert.match(shell, /\.shell:has\(> \.app-header\) \{ padding-top: var\(--header-h\); \}/);
+  assert.match(shell, /@media \(max-width: 760px\) \{[^@]*\.shell \.nav, \.nav, \.app-header \{ display: none; \}/);
+});
+
 test("layout loads the self-hosted font and token layers before theme sheets", () => {
   const order = ["@fontsource-variable/inter", "./styles/tokens.css", "./styles/base.css", "./styles/components.css", "./styles/shell.css", "./crystal.css", "./theme-system.css", "./poultry-refinement.css"];
   const positions = order.map((file) => layout.indexOf(`"${file}"`));

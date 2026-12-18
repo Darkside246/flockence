@@ -273,7 +273,9 @@ function Recordings({ cameras }: { cameras: Camera[] }) {
     try { setAutoNext(localStorage.getItem("flockence.clips.autoNext") === "1"); } catch { /* storage unavailable */ }
     // Pin the player just below the top bar when the top bar itself stays on screen.
     const measure = () => {
-      const bar = document.querySelector<HTMLElement>(".topbar");
+      // Phones pin the page title bar; computers pin the shared header above every page.
+      const header = document.querySelector<HTMLElement>(".app-header");
+      const bar = header && getComputedStyle(header).display !== "none" ? header : document.querySelector<HTMLElement>(".topbar");
       const pinned = bar && ["sticky", "fixed"].includes(getComputedStyle(bar).position);
       setStickyTop(pinned ? Math.round(bar.getBoundingClientRect().height) + 8 : 8);
     };

@@ -213,7 +213,7 @@
 .flocks-actions .button { white-space: nowrap; }
 .flocks-actions .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 .flocks-mortality { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr) auto; align-items: end; }
-.flocks-new { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; }
+.flocks-new { position: sticky; top: var(--sticky-top); max-height: calc(100dvh - var(--sticky-top) - var(--space-4)); overflow-y: auto; }
 .flocks-new .grid2 { gap: var(--space-2) var(--space-3); }
 .flocks-sub { margin-top: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--ds-border); }
 .flocks-sub .section-head h3 { font-size: var(--text-sm); }
@@ -316,7 +316,7 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 /* ======================= Pages: Layers (phase 10) ======================= */
 .layers-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
 .layers-layout > .card { margin: 0; }
-.layers-trend { position: sticky; top: var(--space-4); }
+.layers-trend { position: sticky; top: var(--sticky-top); }
 .layers-trend .layer-trend { min-height: 0; }
 .layers-trend .layer-trend-day { height: 130px; }
 .layers-stage { padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--ds-border); }
@@ -334,7 +334,7 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .resource-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
 .main > .resource-layout:first-child { margin-top: 0; }
 .resource-layout > *, .resource-side > * { margin: 0; min-width: 0; }
-.resource-form { position: sticky; top: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.resource-form { position: sticky; top: var(--sticky-top); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
 .resource-form .span-2 { grid-column: 1 / -1; }
 .ds-table :is(th[scope="row"], td) > span { display: block; color: var(--ds-text-2); font-size: var(--text-xs); line-height: 1.4; }
 .ds-table td.num > span { display: inline; }
@@ -377,7 +377,7 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 
 /* ======================= Pages: Settings, Team, Account (phase 14) ======================= */
 .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: var(--space-6); align-items: start; }
-.settings-nav { position: sticky; top: var(--space-4); display: grid; gap: 2px; padding: var(--space-2); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
+.settings-nav { position: sticky; top: var(--sticky-top); display: grid; gap: 2px; padding: var(--space-2); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .settings-nav a { display: block; padding: 7px var(--space-3); border-radius: var(--radius-md); color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .settings-nav a:hover { background: var(--ds-surface-2); color: var(--ds-text); }
 .settings-nav a[aria-current="location"] { background: var(--ds-accent-soft); color: var(--text-link, var(--ds-accent)); box-shadow: inset 3px 0 var(--ds-accent); }
