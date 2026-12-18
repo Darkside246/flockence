@@ -369,9 +369,11 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
   .resource-layout, .finance-lists { grid-template-columns: minmax(0, 1fr); }
   .resource-form { position: static; }
 }
-@media (max-width: 1280px) and (min-width: 1101px), (max-width: 560px) {
-  .house-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+/* The plan follows the width of the card it sits in, not the screen: six lanes across only when each has room for its
+   name, otherwise three (two in a very narrow card). Before, six lanes in a half-width card left each name 3px. */
+:has(> .house-plan) { container: house-plan / inline-size; }
+@container house-plan (max-width: 560px) { .house-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container house-plan (max-width: 300px) { .house-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ======================= Pages: Reports, Performance, Planning, Trace (phase 12) ======================= */
 .report-exports .ds-actions .button { min-height: var(--control-h-sm); font-size: var(--text-xs); }

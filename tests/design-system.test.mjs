@@ -124,3 +124,14 @@ test("Flocks in the premium look: flush flock table, aligned form labels, full-w
   const page = read("app/batches/page.tsx");
   for (const part of ['aria-label="Flock lists"', 'id="record-mortality"', 'id="new-flock-title"', "Edit flock", "Delete flock", "Close flock"]) assert.ok(page.includes(part), part);
 });
+
+test("Houses & pens: the layout plan follows its card and the heat strip is not styled by Farm Vision", () => {
+  const css = read("app/styles/components.css");
+  const vision = read("app/vision/vision.css");
+  assert.match(css, /:has\(> \.house-plan\) \{ container: house-plan \/ inline-size; \}/);
+  assert.match(css, /@container house-plan \(max-width: 560px\) \{ \.house-plan \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \} \}/);
+  // Farm Vision's hour buttons share the .heat-hour name with House and Pens' forecast strip; Vision's rules stay in its strip.
+  for (const line of vision.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter(l => /(^|[\s,]|\{ )\.heat-hour[\s.:{]/.test(l))) {
+    assert.match(line, /\.(heat-hours-strip|vision-heat-watch) \.heat-hour/, line.slice(0, 90));
+  }
+});
