@@ -5,9 +5,9 @@ this audit, and the permanent test to add. "Exists" names a test file on main `e
 
 | # | Threat (directive) | Control today | Tested in this audit | Permanent test |
 |---|---|---|---|---|
-| T1 | Differencing by parish subsets | none | **Failed** (30 D1) | to add: on a seeded release table, for every hidden cell, solve for it from all shown cells and totals (rows, columns, months within quarters and years) and assert it stays undetermined or its bounds are wider than the rule allows; run on every release before publishing |
-| T2 | Differencing by date edges | none | **Failed** (30 D2) | to add: partner endpoints read released tables only; any period or filter outside a release is refused; T1 covers months within quarters (30 D5) |
-| T3 | Hidden parts released together from a total | complementary suppression for one hidden part | **Failed** for two (30 D3); passed for one (D4) | to add: for every grouped query on the seed, the sum of hidden parts (total − shown) must itself pass the rules or be hidden by a further suppressed part |
+| T1 | Differencing by parish subsets | none | **Failed** (30 D1) | **added on PR #209** (`tests/studio-protect.test.mjs`): a brute-force attacker solves every answer a partner can ask for; every cell hidden by the rules stays undetermined (six random data sets); bounds from non-negative values not yet checked |
+| T2 | Differencing by date edges | none | **Failed** (30 D2) | **added on PR #209**: day ranges widened to whole months; quarter − months attack (30 D5) fails |
+| T3 | Hidden parts released together from a total | complementary suppression for one hidden part | **Failed** for two (30 D3); passed for one (D4) | **added on PR #209**: D3 attack fails; every determined group of hidden cells passes the rules |
 | T4 | Re-identification through repeated filtering over time | 90-day delay; per-query rules | not tested | to add: series of monthly queries where one farm enters a parish: no month reveals its value (follows from T1–T3 plus "Not recorded" merged) |
 | T5 | Cross-tenant leakage in farm routes | farm scope + row security | not re-run (exists) | exists: farm isolation suite (`tests/*.db.mjs`, 41 pass) |
 | T6 | Partner identity reaching a farm route or API | separate identity and cookie; portal host serves no farm API | not re-run (exists) | exists: `tests/portal-host.test.mjs` (14 tests), partner suites |

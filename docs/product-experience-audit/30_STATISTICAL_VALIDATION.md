@@ -28,8 +28,9 @@ from the developer's side; these checks were written separately from the expecte
 | D4 | By-parish table, one hidden parish | Lucy hidden; Philip hidden as COMPLEMENTARY | total − shown = total (nothing extra) | **Pass** (complementary suppression works for one hidden part) |
 | D5 | Whole periods only: Q1 − January − February, March dominated by one farm (`validation/differencing-fixed-shapes.mjs`) | March hidden, DOMINANT_FARM | 46 = March's total | **Fail: fixed query shapes alone do not protect** |
 
-These are the evidence for 19 G1. D5 shows that narrowing the questions is not enough; the fix is a release table
-with suppression decided across all cells and totals together (19 §4). After it, D1–D3 and D5 must no longer disclose anything. 33 T1–T3 turn these into permanent tests.
+These are the evidence for 19 G1. D5 shows that narrowing the questions is not enough; the fix is protected months (19 §4, PR #209), with suppression decided across all cells and totals together. On PR #209
+all of D1–D3 and D5 fail, and a brute-force attacker that solves every answer a partner can ask for finds no hidden
+figure (it does break the live engine on the same farms). 33 T1–T3 are those tests.
 
 ## 3. Speed (`validation/engine-speed.mjs`)
 

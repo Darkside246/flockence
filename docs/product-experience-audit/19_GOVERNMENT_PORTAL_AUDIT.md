@@ -48,19 +48,20 @@ no partner account or consenting farm was available to this audit (blocker B1, �
 
 ## 4. Recommendations (to 34)
 
-1. **G1 fix (P0), before any partner is given access: a release table, not live queries.** Restricting queries to
-   whole months and one parish or all is **not enough**: tested (30 D5), a hidden March was recovered as quarter −
-   January − February. The robust design, used by statistical offices, is to decide suppression once for a whole
-   table: per programme and release period, build the full table of parish × production type × month, with its
-   quarter, year and island totals; apply the rules to every cell and every total together, hiding extra cells
-   (complementary suppression across rows, columns and time) until no hidden value can be worked out from any
-   combination of shown ones; store it as the programme's **release**. Partners' screens, exports and reports read
-   only from released tables; they can slice and chart them, but never ask a new question of the raw rows. Stewards
-   keep the live engine for dry runs. Benefits: closes G1 completely, makes partner pages fast (18 §4), gives a
-   fixed, citable release ("Q3 2026 release, methodology 2026.12-2"). Cost: partners lose free date ranges and parish
-   subsets (they were the attack). Alternatives considered: fixed query shapes alone (fails D5); random noise
-   (hard to explain, totals stop adding up); a query budget (kept as an extra, G8, not a fix). Proof: 33 T1–T3 run on
-   every release before it is published.
+1. **G1 fix (P0), before any partner is given access: protected months.** Restricting queries to whole months
+   and one parish or all is **not enough**: tested (30 D5), a hidden March was recovered as quarter − January −
+   February. Suppression has to be decided once for a whole table, not per question. The owner's requirement (18 Dec)
+   is that partners can pull data whenever they need it, with no release calendar. Design (built in PR #209): each
+   programme month is **frozen** the first time any question needs it after its publication delay. The rules are
+   applied to every cell of month × parish × production type, with all totals and the quarter and year that month
+   closes, and extra cells are hidden until no hidden figure, and no hidden group along a total, can be solved from
+   everything shown (checked by solving the equations). Frozen months never change, so answers asked at different
+   times can't be subtracted. Every partner answer is a sum of shown cells; day ranges become whole months. Stewards
+   keep the live engine for dry runs. Cost: no day-level periods for partners; a farm that joins counts from the next
+   frozen month; late corrections don't reach frozen months. Alternatives considered: fixed query shapes alone (fails
+   D5); fixed quarterly releases (rejected by the owner: partners must pull any time); random noise (hard to explain,
+   totals stop adding up); a query budget (kept as an extra, G8, not a fix). Proof: 33 T1–T3, now in
+   `tests/studio-protect.test.mjs` on PR #209.
 2. Log the checked query with each access (G3).
 3. A nightly rebuild of facts for all farms with active or recent flocks, with a "facts as of" date per farm, so a
    figure can say how fresh it is (G4).

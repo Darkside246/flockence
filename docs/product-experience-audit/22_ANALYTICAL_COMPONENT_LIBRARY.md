@@ -17,7 +17,7 @@ guarantee, and what is missing.
 | `DashboardGrid`, `WidgetView`; `ChartWidget` | `dashboard-view.tsx`; `widget.tsx` | Implemented | 12 columns, spans 3/4/6/8/12, keyboard move | – |
 | `ScopeNote`, `DemoBanner` | `page-parts.tsx` | Implemented | demo data always labelled | – |
 | `StudioPageState`; `Empty` | `page-state.tsx`; `charts.tsx` | Implemented | loading skeleton matches size; error and empty states | – |
-| Filter bar | Explorer page code | Partial | measure, period, breakdown, parish and type filters | **must change for 19 G1**: partners filter released tables (§3) |
+| Filter bar | Explorer page code | Partial | measure, period, breakdown, parish and type filters | **changed for 19 G1** (PR #209): partners filter released tables (§3) |
 | Insight card | – | New | – | 27 §5 |
 | Data quality badge | – | New | – | 26 §4 |
 | Forecast band | – | New | – | 27 §4 |
@@ -40,7 +40,8 @@ guarantee, and what is missing.
 
 ## 3. Filters (directive §11–§12), after the G1 fix
 
-For partners, filters slice a **released table** (19 §4): they choose what to see, never a new computation. The
+For partners, filters choose cells of the programme's **protected months** (19 §4): what they see, never a new
+computation. The
 shapes below are what a release contains.
 
 | Filter | Allowed values | Why |

@@ -8,9 +8,9 @@ reverted to roll back; none deletes data.
 
 | Step | What | Fixes | Effort | Proof |
 |---|---|---|---|---|
-| E0.1 | Release tables: per programme and quarter, the full parish × type × month table with totals, suppression decided across all cells and totals together, stored (additive table); "Not recorded" merged into a suppressed "Other" | 19 G1, G7; 30 D1–D5 | 4 | 33 T1–T3 |
-| E0.2 | Partner pages, exports and reports read released tables only; stewards keep the live engine | 19 §4 | 2 | 33 T2 |
-| E0.3 | Store the checked query in `PartnerAccessLog` (additive nullable column) | 19 G3 | 0.5 | DB test |
+| E0.1 | Protected months: each programme month frozen once after the delay, parish × type × month with all totals and quarter and year cells, suppression decided across all of them (additive table) — **built, PR #209** | 19 G1; 30 D1–D5 | done | 33 T1–T3 |
+| E0.2 | Every programme answer (partners and stewards) from protected months; stewards' all-farms dry run keeps the live engine — **built, PR #209** | 19 §4 | done | 33 T2 |
+| E0.3 | Store the checked query in `PartnerAccessLog` (additive nullable column) — **built, PR #209** | 19 G3 | done | DB test |
 | E0.4 | Viewers query only dashboards shared with them; foreign scope → 403 | 19 G5; 33 T8 | 0.5 | 33 T7–T8 |
 
 The Studio only opens when `AGRIDATA_ENABLED` is on. Whether it is on in production, and whether any partner account

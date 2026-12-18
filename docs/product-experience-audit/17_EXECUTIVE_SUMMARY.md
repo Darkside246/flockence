@@ -9,8 +9,8 @@ site `89c718e`. Nothing in the application was changed by the audit.
 1. **A privacy defect in the government portal must be fixed before any partner gets access (P0).** Hidden figures
    can be recovered by subtracting two allowed queries: tested three ways on the Studio's own engine with synthetic
    data, and all three disclosed (30 §2). A first idea (whole periods only, one parish or all) was
-   tested and also fails (30 D5). The fix is what statistical offices do: partners read a published **release table**
-   per programme and quarter, with suppression decided for all cells and totals together (34 Gate 0, about 7 days). Whether any partner can sign in today was not checked; one server query answers it.
+   tested and also fails (30 D5). The fix, built in PR #209: partners still ask anything at any time, but each
+   month is protected once, across all cells and totals together, and never changes after (34 Gate 0). Whether any partner can sign in today was not checked; one server query answers it.
 2. **The farmer portal does not need features removed; it needs repetition removed.** 64 features, none to delete
    (02). The overview repeats the same six actions three times and the same "check missing" message three times;
    recording a death has seven doors and several forms. One list, one form per fact, many doors (04, 05, 11).

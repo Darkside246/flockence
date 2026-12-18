@@ -26,7 +26,7 @@ The Studio's **Data Explorer** and **Dashboard Builder** already are a controlle
 
 ## 2. Required changes
 
-1. Partners explore **released tables** (19 §4) instead of the raw rows, to close 19 G1. This narrows the workbench
+1. Partners' answers come from **protected months** (19 §4, PR #209) instead of the raw rows, to close 19 G1. This narrows the workbench
    on purpose: free date ranges and parish subsets are the attack, and even whole-period queries leak (30 D5).
    Stewards keep the live engine.
 2. The query itself in the audit log (25 §5).

@@ -52,3 +52,4 @@ Earlier audits this builds on, and does not repeat, are listed in 01_REPOSITORY_
 | 18 Dec | Portal white and premium, then with Flockence colour (green and gold), not black | owner |
 | 18 Dec | PR #208 merged (`e6f64d2`), not released | owner |
 | 18 Dec | Vuexy template archive not unpacked or copied; build pack used for principles only | audit (owner's rule) |
+| 18 Dec | Gate 0 approved. Partners must pull data any time, so no quarterly releases: protected months instead (PR #209) | owner |
