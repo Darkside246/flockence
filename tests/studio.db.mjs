@@ -80,7 +80,7 @@ test("by parish: the small parish is hidden, and so is the other part, because t
 });
 
 test("a programme counts only farms whose consent covers the dataset, from protected months that never change", async () => {
-  const consent = (farmId, datasets = ["MORTALITY"]) => runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId, datasets, policyVersion: "1", grantedByUserId: "test", grantedAt: GRANTED } }));
+  const consent = (farmId, datasets = ["MORTALITY"], grantedAt = GRANTED) => runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId, datasets, policyVersion: "1", grantedByUserId: "test", grantedAt } }));
   for (const farmId of farms.slice(0, 4)) await consent(farmId);
   await consent(farms[4], ["FEED"]);
   const four = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
@@ -91,7 +91,8 @@ test("a programme counts only farms whose consent covers the dataset, from prote
   assert.deepEqual(frozen.map((f) => f.month), ["2023-01", "2023-02", "2023-03"], "March is frozen with the months of its year before it");
 
   // A farm that agrees later doesn't change a frozen month, so comparing answers can't single it out.
-  await consent(farms[4], ["MORTALITY", "FEED"]);
+  // An hour after its first consent: the newest one counts, so the two must never share a moment.
+  await consent(farms[4], ["MORTALITY", "FEED"], new Date(GRANTED.getTime() + 3_600_000));
   const again = await studioQuery(query(), "PROGRAMME:" + programmeId, "studio-test-" + run);
   assert.equal(again.current.series[0].points[0].reason, "TOO_FEW_FARMS");
 
