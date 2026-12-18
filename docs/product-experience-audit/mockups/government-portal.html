@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flockence Intelligence · National poultry overview (mockup)</title>
+<style>
+:root{
+  --bg:#F7F7F7; --surface:#FFFFFF; --surface-2:#FAFAFA; --text:#0A0A0A; --text-2:#3F3F3F; --muted:#6E6E6E; --faint:#A3A3A3;
+  --border:#E8E8E8; --border-strong:#D4D4D4; --ink:#0A0A0A; --on-ink:#FFFFFF;
+  --good:#15803D; --good-soft:#ECFDF3; --bad:#B42318; --bad-soft:#FEF3F2; --warn:#B54708; --warn-soft:#FFFAEB;
+  --r-card:12px; --r-ctl:8px; --sh-1:0 1px 2px rgba(10,10,10,.04),0 0 0 1px var(--border); --sh-2:0 8px 24px rgba(10,10,10,.08);
+  --font:"Inter","Inter Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font);font-feature-settings:"tnum" 1,"lnum" 1}
+button,select,input{font:inherit;color:inherit}
+a{color:inherit}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+/* sidebar */
+.side{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.brand{height:64px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--border)}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--ink);display:grid;place-items:center}
+.brand b{display:block;font-size:14px;letter-spacing:-.01em}.brand small{display:block;color:var(--muted);font-size:11.5px;margin-top:-2px}
+.nav{padding:14px 12px;overflow:auto;flex:1}
+.nav h6{margin:14px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--r-ctl);text-decoration:none;color:var(--text-2);font-weight:500}
+.nav a:hover{background:var(--surface-2);color:var(--text)}
+.nav a.on{background:var(--ink);color:var(--on-ink)}
+.nav a svg{width:17px;height:17px;flex:none}
+.nav .tag{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 7px}
+.org{margin:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-card);font-size:12.5px}
+.org b{display:block}.org span{color:var(--muted)}
+/* top bar */
+.main{min-width:0}
+.top{position:sticky;top:0;z-index:5;height:64px;display:flex;align-items:center;gap:12px;padding:0 28px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.icon-btn.menu-btn{display:none}
+.search{flex:0 1 420px;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);color:var(--muted)}
+.search kbd{margin-left:auto;font:11px var(--font);border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--muted)}
+.spacer{flex:1}
+.icon-btn{width:38px;height:38px;border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;position:relative;cursor:pointer}
+.icon-btn .dot{position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px #fff}
+.me{display:flex;align-items:center;gap:10px;padding-left:6px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;font-size:12.5px}
+.me div b{display:block;font-size:13px}.me div span{display:block;font-size:11.5px;color:var(--muted)}
+/* content */
+.content{padding:28px;max-width:1480px}
+.note{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px dashed var(--border-strong);border-radius:var(--r-card);color:var(--text-2);background:var(--surface);font-size:12.5px;margin-bottom:22px}
+.note b{color:var(--text)}
+.head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em;font-weight:650}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;color:var(--muted);font-size:13px}
+.meta .fresh{display:inline-flex;align-items:center;gap:6px}
+.meta .fresh i{width:7px;height:7px;border-radius:50%;background:var(--good)}
+.head .actions{margin-left:auto;display:flex;gap:8px}
+.btn{height:40px;padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--border-strong);background:var(--surface);display:inline-flex;align-items:center;gap:8px;font-weight:550;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.btn svg{width:16px;height:16px}
+/* filter bar */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-1);margin-bottom:18px}
+.seg{display:inline-flex;padding:3px;border-radius:var(--r-ctl);background:var(--surface-2);border:1px solid var(--border)}
+.seg button{height:32px;padding:0 12px;border:0;background:transparent;border-radius:6px;color:var(--text-2);font-weight:550;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border)}
+.pick{height:38px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.pick small{color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
+.chip button{border:0;background:none;padding:0;cursor:pointer;color:var(--muted)}
+.link{border:0;background:none;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:12.5px}
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-1);display:flex;flex-direction:column;min-width:0}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.card-h{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 0}
+.card-h h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em}
+.card-h p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.card-h .tools{margin-left:auto;display:flex;gap:6px}
+.tool{width:32px;height:32px;border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--text-2)}
+.tool svg{width:15px;height:15px}
+.card-b{padding:14px 20px 16px;flex:1}
+.card-f{display:flex;gap:12px;flex-wrap:wrap;padding:11px 20px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+.card-f .mono{margin-left:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:650;letter-spacing:.04em;border:1px solid var(--border-strong);color:var(--text-2);background:var(--surface)}
+.badge.ink{background:var(--ink);border-color:var(--ink);color:#fff}
+/* KPI */
+.kpi .card-b{padding-top:10px}
+.kpi .label{display:flex;align-items:center;gap:8px;color:var(--text-2);font-weight:550;font-size:13px}
+.kpi .value{display:flex;align-items:baseline;gap:6px;margin-top:10px}
+.kpi .value b{font-size:30px;line-height:1;font-weight:650;letter-spacing:-.02em}
+.kpi .value span{color:var(--muted);font-size:13px}
+.kpi .sub{margin-top:6px;color:var(--muted);font-size:12.5px;min-height:18px}
+.kpi .row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.delta{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600}
+.delta.good{background:var(--good-soft);color:var(--good)}.delta.bad{background:var(--bad-soft);color:var(--bad)}.delta.neutral{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+.kpi svg.spark{margin-left:auto;width:96px;height:30px}
+.bar{height:6px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--ink)}
+/* charts */
+svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;border-radius:2px;background:var(--ink);display:inline-block}
+.sw.dash{background:repeating-linear-gradient(90deg,var(--faint) 0 4px,transparent 4px 7px)}
+.sw.box{width:10px;height:10px;border-radius:3px}
+.sw.hatch{width:10px;height:10px;border-radius:3px;background:repeating-linear-gradient(45deg,#BDBDBD 0 1.5px,#fff 1.5px 4px);border:1px solid var(--border-strong)}
+/* map */
+.map-wrap{display:grid;grid-template-columns:1fr;justify-items:center}
+.map{width:100%;max-width:300px;height:auto}
+.map path{stroke:#fff;stroke-width:1.2;cursor:pointer;transition:opacity .15s}
+.map path:hover{opacity:.82}
+.map path.sel{stroke:var(--ink);stroke-width:2.2}
+.ramp{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-top:6px;width:100%}
+.ramp .g{flex:1;height:8px;border-radius:999px;background:linear-gradient(90deg,#EDEDED,#0A0A0A)}
+.credit{font-size:11px;color:var(--faint);margin-top:6px}
+/* insights */
+.ins{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ins li{padding:12px 14px;border:1px solid var(--border);border-radius:10px}
+.ins .t{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.ins b{font-weight:600}
+.ins p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.ins a{font-size:12.5px;font-weight:550}
+/* table */
+.tbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 20px 0}
+.tbar .search{height:36px;flex:0 1 260px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+thead th{background:var(--surface-2);color:var(--text-2);font-weight:600;font-size:12px;text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+thead th:first-child{padding-left:20px}thead th:last-child{padding-right:20px}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td:first-child{padding-left:20px;font-weight:550}tbody td:last-child{padding-right:20px}
+tbody tr:hover td{background:var(--surface-2)}
+.num{text-align:right}
+td.hidden-cell{color:var(--muted);font-style:italic;background:repeating-linear-gradient(45deg,transparent 0 6px,#F3F3F3 6px 8px)}
+tfoot td{padding:11px 14px;font-weight:650;border-top:1px solid var(--border-strong)}
+tfoot td:first-child{padding-left:20px}tfoot td:last-child{padding-right:20px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:550}
+.st i{width:7px;height:7px;border-radius:50%}
+.tfoot-bar{display:flex;align-items:center;gap:10px;padding:12px 20px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--border)}
+.tfoot-bar .pg{margin-left:auto;display:flex;gap:6px}
+.table-scroll{overflow-x:auto}
+/* responsive */
+@media (max-width:1180px){.c3{grid-column:span 6}.c7,.c5,.c8,.c4{grid-column:span 12}}
+@media (max-width:1024px){.app{grid-template-columns:1fr}.side{display:none}.icon-btn.menu-btn{display:grid}.content{padding:18px}.top{padding:0 18px}.me div{display:none}}
+@media (max-width:640px){.c3{grid-column:span 12}.head h1{font-size:22px}.head .actions{margin-left:0}.search{display:none}.filters .chips{margin-left:0}.grid{gap:12px}.kpi .value b{font-size:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Portal navigation">
+    <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/></svg></span><div><b>Flockence Intelligence</b><small>Government portal</small></div></div>
+    <nav class="nav">
+      <h6>Analysis</h6>
+      <a class="on" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>Production</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Geography</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-8-5-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 6-8 11-8 11Z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg>Health</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10h16l-1.5 10h-13Z"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Food security<span class="tag">Needs data</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .9 3 2.2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6.5v11"/></svg>Economics<span class="tag">Needs data</span></a>
+      <h6>Tools</h6>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Data explorer</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Reports</a>
+      <h6>Governance</h6>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>Data quality</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</a>
+    </nav>
+    <div class="org"><b>Ministry of Agriculture (example)</b><span>Analyst · programme: national poultry statistics</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu-btn" aria-label="Open navigation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="search" role="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search measures, parishes and reports<kbd>Ctrl K</kbd></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" aria-label="Notifications, 2 unread"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="dot"></span></button>
+      <div class="me"><span class="avatar">JA</span><div><b>J. Alleyne (example)</b><span>Analyst</span></div></div>
+    </header>
+
+    <main class="content" id="main">
+      <div class="note"><b>Mockup.</b> Every figure on this page is invented to review the layout. It is not a statistic about Barbados.</div>
+
+      <div class="head">
+        <div>
+          <h1>National poultry overview</h1>
+          <div class="meta"><span>Barbados · all 11 parishes</span><span>Sep 2025 – Aug 2026</span><span class="fresh"><i></i>Published to 31 Aug 2026 · refreshed today 06:00</span><span>90-day publication delay</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21 12 16 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>Default view</button>
+          <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Export</button>
+        </div>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filters">
+        <div class="seg" role="radiogroup" aria-label="Period"><button class="on">12 months</button><button>24 months</button><button>Custom</button></div>
+        <button class="pick">Parish <small>All 11</small> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="seg" role="radiogroup" aria-label="Production type"><button class="on">All</button><button>Broilers</button><button>Layers</button></div>
+        <button class="pick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18M6 12h12M10 19h4"/></svg>More filters</button>
+        <div class="chips"><span class="chip">Compared with: same months last year <button aria-label="Remove comparison">✕</button></span><button class="link">Reset</button></div>
+      </div>
+
+      <section class="grid" aria-label="Key figures">
+        <article class="card kpi c3"><div class="card-b">
+          <div class="label">Active reporting farms <span class="badge">FACT</span></div>
+          <div class="value"><b>66</b><span>of 81 registered</span></div>
+          <div class="row"><span class="delta good">▲ 4 farms</span><svg class="spark" id="sp1"></svg></div>
+          <div class="sub">Farms with a daily record in the last 30 days</div>
+        </div></article>
+        <article class="card kpi c3"><div class="card-b">
+          <div class="label">Bird population <span class="badge">FACT</span></div>
+          <div class="value"><b>148,300</b><span>birds</span></div>
+          <div class="row"><span class="delta neutral">▲ 3.8%</span><svg class="spark" id="sp2"></svg></div>
+          <div class="sub">Average live birds on reporting farms</div>
+        </div></article>
+        <article class="card kpi c3"><div class="card-b">
+          <div class="label">Expected harvest, next 90 days <span class="badge ink">FORECAST</span></div>
+          <div class="value"><b>412,000</b><span>birds</span></div>
+          <div class="row"><span class="delta neutral">range 381k – 439k</span><svg class="spark" id="sp3"></svg></div>
+          <div class="sub">From flocks placed and target ages; 80% interval</div>
+        </div></article>
+        <article class="card kpi c3"><div class="card-b">
+          <div class="label">Reporting coverage <span class="badge">QUALITY</span></div>
+          <div class="value"><b>81%</b><span>of flock-days recorded</span></div>
+          <div class="row"><span class="delta bad">▼ 2.1 pts</span></div>
+          <div class="bar" aria-hidden="true"><i style="width:81%"></i></div>
+          <div class="sub">Participating farms only, not the whole industry</div>
+        </div></article>
+
+        <article class="card c8">
+          <div class="card-h"><div><h2>National production trend</h2><p>Average live birds per month · dashed: same month a year earlier</p></div>
+            <div class="tools"><div class="seg"><button class="on">Live birds</button><button>Losses</button><button>Feed</button></div><button class="tool" aria-label="Show as table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></button><button class="tool" aria-label="How this is worked out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button></div></div>
+          <div class="card-b"><svg id="trend" viewBox="0 0 760 430" width="100%" role="img" aria-label="Line chart of average live birds per month, September 2025 to August 2026, with the year before for comparison"></svg>
+            <div class="legend"><span><i class="sw"></i>Sep 2025 – Aug 2026</span><span><i class="sw dash"></i>Sep 2024 – Aug 2025</span></div></div>
+          <div class="card-f"><span>61–66 farms per month</span><span>0 months hidden</span><span class="mono">live_birds · v2026.12-1</span></div>
+        </article>
+
+        <article class="card c4">
+          <div class="card-h"><div><h2>Production by parish</h2><p>Average live birds · select a parish to filter the page</p></div>
+            <div class="tools"><button class="tool" aria-label="Show as table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></button></div></div>
+          <div class="card-b map-wrap"><svg class="map" id="map" viewBox="0 0 312 399" role="img" aria-label="Map of Barbados parishes shaded by average live birds"></svg>
+            <div class="ramp"><span>Fewer</span><span class="g"></span><span>More</span><span style="display:inline-flex;align-items:center;gap:5px;margin-left:6px"><i class="sw hatch"></i>Hidden</span></div>
+            <div class="credit">Parish boundaries: geoBoundaries (CC BY 2.5), from Wikimedia Commons. Approximate. Farm locations are never shown.</div></div>
+          <div class="card-f"><span>2 parishes hidden: fewer than 5 farms</span></div>
+        </article>
+
+        <article class="card c7">
+          <div class="card-h"><div><h2>Feed demand</h2><p>Feed put out per month, tonnes · last 3 months are a forecast</p></div>
+            <div class="tools"><span class="badge ink">FORECAST</span><button class="tool" aria-label="How this is worked out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button></div></div>
+          <div class="card-b"><svg id="feed" viewBox="0 0 640 250" width="100%" role="img" aria-label="Bar chart of feed put out per month with a three-month forecast and its range"></svg>
+            <div class="legend"><span><i class="sw box"></i>Recorded</span><span><i class="sw box" style="background:#CFCFCF"></i>Forecast</span><span><i class="sw" style="width:2px;height:12px"></i>80% range</span></div></div>
+          <div class="card-f"><span>Method: seasonal average of the last 3 years, scaled by birds placed</span><span>Backtest error 6.8% (12 months)</span></div>
+        </article>
+
+        <article class="card c5">
+          <div class="card-h"><div><h2>Industry insights</h2><p>Changes found in the published figures, with their evidence</p></div></div>
+          <div class="card-b"><ul class="ins">
+            <li><div class="t"><span class="badge">OBSERVED</span><b>Loss rate up from 4.9% to 5.6%</b></div><p>Jun–Aug 2026 against Mar–May 2026 · 61 farms · daily flock records. A rise in recorded losses, not a disease finding.</p><a href="#">See the analysis →</a></li>
+            <li><div class="t"><span class="badge ink">FORECAST</span><b>Harvest Oct–Dec about 8% above last year</b></div><p>Range −1% to +15% · from chicks placed Jul–Sep and target ages.</p><a href="#">See the forecast →</a></li>
+            <li><div class="t"><span class="badge">DATA QUALITY</span><b>Coverage below 80% in 2 parishes</b></div><p>Saint Lucy (76%) and Saint Joseph (74%) · share of flock-days with a daily record.</p><a href="#">Open data quality →</a></li>
+          </ul></div>
+        </article>
+
+        <article class="card c12">
+          <div class="card-h"><div><h2>Regional production statistics</h2><p>One row per parish · Sep 2025 – Aug 2026 · participating farms</p></div>
+            <div class="tools"><button class="btn" style="height:34px">Columns</button><button class="btn" style="height:34px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>CSV · Excel</button></div></div>
+          <div class="tbar"><div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find a parish</div></div>
+          <div class="card-b" style="padding:12px 0 0"><div class="table-scroll"><table id="tbl"><thead><tr>
+            <th>Parish ↕</th><th class="num">Farms</th><th class="num">Avg live birds ↓</th><th class="num">Losses</th><th class="num">Loss rate</th><th class="num">Feed (t)</th><th class="num">Coverage</th><th>Status</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div></div>
+          <div class="tfoot-bar"><span>11 parishes · 2 hidden by the disclosure rules · totals include hidden parishes</span><div class="pg"><button class="btn" style="height:32px" disabled>Previous</button><button class="btn" style="height:32px" disabled>Next</button></div></div>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+const PARISHES=[{"name":"Christ Church","d":"M114.5,323.6 105.4,328.3 95.9,333.3 88.9,337.0 82.6,340.4 75.0,344.4 62.8,351.0 63.0,351.1 64.1,351.5 66.4,352.3 68.1,352.6 70.3,353.0 72.3,354.2 73.4,354.7 76.5,355.1 78.0,355.1 79.3,355.2 81.3,355.5 82.4,355.7 83.7,355.6 85.4,355.3 86.4,355.3 88.3,356.0 88.7,356.8 90.0,357.9 92.3,358.2 94.7,358.7 95.6,359.2 96.7,360.2 97.3,361.0 99.2,361.2 100.6,361.2 103.0,361.8 103.6,362.0 104.0,362.5 104.5,363.4 105.8,363.9 108.2,364.3 109.8,364.6 113.2,365.2 114.3,365.8 116.2,367.3 117.1,367.9 118.9,367.9 120.6,367.5 122.6,366.8 125.1,366.5 126.2,366.2 128.1,366.3 130.3,366.1 132.1,365.6 133.6,365.6 134.7,366.1 136.2,366.7 137.4,366.9 140.6,367.5 143.1,368.1 146.1,369.3 147.9,370.5 149.0,371.7 149.3,373.0 151.1,373.4 151.9,374.0 152.6,375.0 152.9,375.7 153.1,376.9 153.5,378.3 154.2,379.1 155.8,380.9 156.4,381.9 156.9,383.3 156.8,384.6 156.5,385.7 156.5,386.6 157.1,387.6 157.8,388.4 159.0,389.8 160.0,391.0 161.5,391.7 164.4,392.9 166.5,393.4 169.5,393.1 170.9,392.7 172.1,392.1 173.4,391.7 174.7,391.5 176.8,391.5 177.7,391.5 179.4,391.0 181.6,390.1 183.5,389.0 185.2,387.7 186.0,387.2 187.6,386.3 189.1,385.7 191.8,384.6 193.0,383.9 194.5,383.0 195.5,383.1 196.2,383.6 197.1,383.8 198.3,382.8 198.8,381.6 198.7,380.9 200.0,378.1 201.3,376.3 203.9,372.0 205.2,370.0 207.4,367.0 209.3,364.5 211.5,364.3 213.7,364.4 215.3,364.3 217.9,363.4 219.8,362.8 222.2,361.4 223.8,360.3 225.8,358.9 227.0,358.0 228.0,356.5 228.9,355.5 231.4,353.8 233.8,352.0 236.1,350.2 233.1,346.6 228.0,339.7 223.2,333.6 218.3,327.1 212.8,320.1 207.1,312.7 201.4,305.2 195.2,297.4 187.5,287.1 179.2,291.1 167.8,296.7 158.8,301.2 149.9,305.6 142.4,309.3 133.4,313.9 125.2,318.1 114.5,323.6 114.5,323.6Z","labelX":162.3,"labelY":342.2},{"name":"Saint Andrew","d":"M147.5,140.0 147.0,138.5 145.9,136.6 145.1,135.5 144.1,134.5 143.5,133.6 142.9,132.0 142.4,130.8 141.8,130.0 141.2,129.2 140.5,128.4 139.9,127.4 139.3,126.5 138.4,125.6 137.2,124.3 136.2,122.9 135.3,121.9 134.7,121.2 133.8,119.9 132.5,118.0 131.8,117.4 130.8,116.8 131.0,115.7 130.8,115.1 129.8,113.5 128.3,111.1 127.2,108.2 126.6,107.2 125.7,105.6 123.9,102.0 123.3,100.1 122.4,98.4 120.9,96.7 120.5,95.8 120.0,95.0 119.1,93.7 118.7,92.7 118.2,91.5 117.6,90.6 116.3,88.2 115.8,86.9 115.1,85.3 114.6,84.1 114.4,83.0 114.2,81.9 113.8,81.0 113.9,79.4 113.9,78.9 113.8,78.1 113.6,77.2 113.8,76.7 114.0,75.3 113.9,74.0 113.7,73.1 113.1,72.4 112.7,71.8 112.1,71.2 111.6,70.5 111.1,69.4 110.7,68.2 109.8,67.0 109.1,66.2 108.9,65.4 109.1,64.3 108.8,63.2 108.4,62.2 107.9,61.4 107.4,61.1 106.8,60.8 98.1,73.2 88.1,87.5 80.1,99.3 77.0,113.2 71.9,136.0 71.9,136.1 75.2,163.6 82.9,167.6 92.8,173.1 105.1,179.7 105.2,179.8 110.9,171.6 115.5,165.2 120.1,158.8 128.2,153.2 137.3,146.9 147.5,140.0Z","labelX":103.9,"labelY":126.9},{"name":"Saint George","d":"M193.9,271.3 183.2,256.6 173.9,244.2 165.6,232.7 156.5,220.7 150.1,211.7 145.3,216.5 136.3,225.5 133.4,228.2 133.3,228.2 120.0,233.2 96.7,242.3 95.5,242.8 97.3,249.5 99.1,257.5 101.2,266.5 103.2,275.1 105.4,284.3 107.5,293.7 109.8,303.2 111.8,311.9 114.5,323.6 114.5,323.6 125.2,318.1 133.4,313.9 142.4,309.3 149.9,305.6 158.8,301.2 167.8,296.7 179.2,291.1 187.5,287.1 193.9,271.3Z","labelX":141.5,"labelY":268.1},{"name":"Saint James","d":"M71.9,136.1 66.0,137.7 46.6,143.2 27.5,148.9 16.0,152.3 17.1,154.2 17.8,155.9 18.0,157.9 17.2,159.6 17.0,160.7 17.3,162.3 17.7,164.8 18.3,167.7 18.6,169.2 19.4,171.0 19.7,172.3 20.1,174.6 20.0,176.9 19.8,179.4 19.1,181.8 18.5,183.7 17.6,184.8 16.9,186.9 16.7,189.1 16.9,190.8 17.9,192.0 18.6,194.2 18.7,196.2 19.9,198.5 21.2,199.7 22.4,201.8 22.4,203.2 21.8,205.1 21.3,207.2 20.8,209.8 20.6,212.3 20.6,213.8 20.7,215.3 21.6,218.0 22.5,218.7 23.2,220.3 23.1,222.8 22.2,224.4 22.4,225.9 22.4,227.5 23.1,229.0 23.6,230.6 23.7,232.3 23.2,234.0 22.8,236.7 22.9,238.7 23.7,240.8 23.7,243.7 23.1,246.1 22.6,247.3 22.5,250.2 22.6,252.4 21.9,256.2 21.4,258.8 21.5,260.5 22.1,262.0 23.1,262.8 23.3,265.2 23.9,268.6 25.1,270.3 25.1,271.5 47.3,262.2 54.5,259.3 52.7,235.5 51.4,215.2 50.5,201.4 65.6,185.5 70.1,181.0 75.2,163.6 71.9,136.1Z","labelX":42,"labelY":195.8},{"name":"Saint John","d":"M193.9,271.3 194.0,271.3 209.1,256.8 217.3,248.8 228.2,238.6 237.6,229.7 245.5,222.3 254.3,214.1 258.2,210.6 258.1,210.3 257.4,209.4 256.9,208.4 255.8,208.0 254.8,208.2 254.3,208.8 253.5,209.3 252.0,209.6 251.2,210.0 250.8,210.9 250.3,212.0 249.3,212.6 247.2,213.2 245.7,213.1 244.1,212.6 242.2,211.5 241.1,210.5 240.3,209.5 239.4,208.1 238.4,206.7 237.3,205.8 236.5,204.8 235.7,204.1 234.5,203.6 233.1,202.7 232.3,202.0 231.8,200.8 231.1,200.0 230.1,199.8 228.5,199.3 226.9,198.6 225.6,198.1 224.6,198.2 223.7,198.6 223.0,198.6 221.9,198.0 220.7,197.4 220.1,196.7 219.9,195.3 219.8,193.5 219.5,192.3 219.1,190.8 218.4,189.8 217.3,189.1 216.5,188.7 215.1,188.4 214.2,188.6 213.7,189.3 212.6,189.7 211.2,189.6 210.3,189.4 208.6,188.8 207.6,188.3 206.6,187.6 205.4,186.5 204.2,185.6 203.0,184.8 202.1,183.8 201.0,183.3 200.3,182.9 199.6,182.1 198.8,181.3 197.5,180.3 196.8,179.4 195.5,178.2 194.7,176.9 193.1,175.4 192.6,174.6 191.8,173.7 190.4,173.0 189.6,172.7 179.4,182.8 168.0,193.8 156.4,205.3 150.1,211.7 156.5,220.7 165.6,232.7 173.9,244.2 183.2,256.6 193.9,271.3Z","labelX":198.3,"labelY":219.6},{"name":"Saint Joseph","d":"M150.1,211.7 156.4,205.3 168.0,193.8 179.4,182.8 189.6,172.7 188.9,172.5 187.8,172.2 186.7,172.2 185.1,171.5 183.3,170.4 181.8,169.1 180.8,169.0 180.2,169.1 179.6,169.5 178.4,169.5 177.2,169.2 176.3,168.8 175.3,168.0 174.3,167.4 172.8,167.1 171.6,166.6 169.1,164.9 167.9,164.1 167.2,163.2 166.2,162.2 165.2,161.7 163.8,160.7 163.0,159.7 161.6,157.8 161.0,156.9 160.2,156.3 159.5,155.6 159.0,154.8 158.6,153.8 158.1,152.6 157.4,151.9 156.3,151.1 155.2,150.5 154.4,149.8 153.2,148.5 152.5,147.3 151.8,146.3 151.1,145.6 150.1,144.3 149.4,142.8 148.7,142.1 148.1,141.1 147.5,140.1 147.5,140.0 137.3,146.9 128.2,153.2 120.1,158.8 115.5,165.2 110.9,171.6 105.2,179.8 109.2,182.0 116.5,189.7 124.9,198.8 127.6,201.5 129.3,209.8 133.3,228.2 133.4,228.2 136.3,225.5 145.3,216.5 150.1,211.7Z","labelX":144.1,"labelY":180.2},{"name":"Saint Lucy","d":"M101.3,54.8 101.3,54.6 101.7,54.0 102.3,53.7 103.7,53.6 104.8,53.4 105.1,52.8 105.5,52.2 106.1,51.7 105.9,51.1 105.5,50.7 104.9,50.3 104.4,50.0 104.2,49.6 104.4,49.0 104.4,48.3 103.9,47.6 102.9,47.2 102.2,47.0 101.7,47.1 101.2,47.5 100.8,47.3 100.6,46.9 100.7,46.3 101.0,45.2 101.6,44.6 102.2,44.2 102.7,43.6 102.5,42.7 101.9,41.8 101.1,40.9 100.0,39.9 99.6,39.5 99.1,39.0 98.0,38.4 96.8,38.1 95.1,37.4 94.2,37.1 93.6,37.0 92.4,36.8 92.1,36.4 91.8,35.6 91.0,35.6 90.4,34.9 89.7,34.0 88.7,32.8 87.9,32.3 87.0,31.5 86.5,30.9 86.0,30.2 85.1,29.7 84.7,29.2 84.5,28.6 84.2,28.3 83.5,28.2 83.1,27.8 82.4,27.2 81.9,26.5 81.3,25.7 80.3,25.0 79.5,24.6 78.9,24.3 78.3,24.0 77.9,23.1 78.0,22.5 78.5,22.5 78.6,22.0 78.2,21.5 77.5,21.0 76.9,20.5 76.2,19.7 74.6,18.6 73.8,18.1 73.1,17.6 72.7,16.7 72.2,15.7 71.3,15.5 70.3,15.6 68.9,15.0 68.5,14.5 67.9,13.9 66.8,13.1 65.9,12.7 65.2,12.3 64.3,12.1 64.1,11.5 64.0,11.0 63.5,10.6 63.2,10.3 63.0,9.6 62.4,9.1 61.5,8.9 60.5,8.7 59.6,8.4 58.7,8.1 58.4,7.8 57.7,7.4 56.9,7.2 56.4,6.7 55.7,6.1 55.1,6.0 54.5,6.2 53.9,6.0 53.4,6.1 52.9,6.4 52.4,6.8 51.9,7.1 51.3,7.2 50.1,7.2 49.5,7.3 49.0,7.5 48.5,7.8 47.9,7.9 47.4,7.6 46.7,6.8 45.9,6.5 44.9,7.0 44.5,7.3 44.2,8.1 43.4,8.5 42.9,8.5 42.3,9.4 40.3,10.1 38.7,10.2 37.8,10.5 37.2,11.4 36.4,11.8 35.0,11.3 34.3,11.4 33.2,12.2 32.1,13.6 31.5,14.4 30.5,14.1 29.5,13.8 28.1,14.3 27.2,15.4 25.9,16.1 24.5,16.8 23.5,18.1 22.9,19.2 22.7,20.0 22.6,20.9 22.0,22.0 21.1,23.5 20.0,24.5 19.8,25.6 19.2,26.6 17.5,28.2 16.0,29.6 15.1,30.4 14.7,31.7 14.0,32.5 13.3,33.6 10.8,37.2 8.9,39.6 7.3,40.6 7.0,41.3 6.2,43.6 6.0,44.6 6.5,46.1 6.4,48.7 6.5,49.9 7.0,52.0 7.1,54.5 7.6,57.5 7.7,60.1 7.9,61.4 8.0,63.0 7.9,65.7 7.4,66.9 6.9,68.6 6.9,71.2 7.0,73.9 7.2,76.1 8.1,77.4 9.5,80.2 10.1,82.4 10.4,83.7 11.1,86.0 11.1,87.4 101.3,54.8Z","labelX":48.2,"labelY":45.5},{"name":"Saint Michael","d":"M95.5,242.8 76.4,250.4 65.2,254.9 54.5,259.3 47.3,262.2 25.1,271.5 25.1,272.0 24.8,273.3 24.8,275.7 26.2,278.0 26.7,280.7 27.1,283.1 27.8,284.4 28.8,287.9 31.0,289.9 32.3,291.6 34.2,293.8 35.7,296.8 36.3,299.7 36.4,302.6 36.7,305.1 37.3,307.0 38.4,309.5 37.7,311.4 33.4,313.9 34.1,315.9 34.2,319.4 35.8,320.3 38.2,321.3 41.0,322.5 42.5,323.9 43.0,325.0 43.9,325.5 45.5,326.1 46.8,326.2 47.7,326.0 49.2,326.2 50.8,326.8 52.9,327.8 54.1,328.9 56.0,330.2 57.6,331.5 58.7,332.9 59.0,333.8 59.5,335.8 59.3,337.5 59.3,340.3 59.5,342.1 59.3,343.6 58.8,344.7 57.7,346.2 56.8,346.6 56.3,346.5 55.7,347.0 55.6,348.1 55.8,349.0 56.5,349.5 57.6,349.6 58.9,349.5 60.6,349.9 62.8,351.0 75.0,344.4 82.6,340.4 88.9,337.0 95.9,333.3 105.4,328.3 114.5,323.6 111.8,311.9 109.8,303.2 107.5,293.7 105.4,284.3 103.2,275.1 101.2,266.5 99.1,257.5 97.3,249.5 95.5,242.8Z","labelX":71.9,"labelY":296},{"name":"Saint Peter","d":"M11.1,87.4 11.2,88.0 11.9,90.3 12.9,93.0 13.4,94.9 14.1,97.0 14.9,98.3 15.5,99.3 15.5,101.3 15.6,103.8 15.4,105.2 15.0,106.8 14.5,108.1 14.2,110.1 13.9,112.2 13.6,115.4 13.8,116.5 14.3,118.5 14.8,119.7 14.5,121.4 13.9,123.3 13.7,124.1 14.2,125.7 14.7,127.5 14.2,129.6 13.6,130.9 13.4,132.0 13.9,133.4 14.1,135.1 14.9,136.8 16.0,138.6 16.5,139.9 16.4,142.0 16.1,143.6 16.0,145.5 16.3,146.9 16.4,148.3 16.2,149.4 15.5,151.2 16.0,152.3 16.0,152.3 27.5,148.9 46.6,143.2 66.0,137.7 71.9,136.1 71.9,136.0 77.0,113.2 80.1,99.3 88.1,87.5 98.1,73.2 106.8,60.8 106.7,60.7 106.4,59.7 105.9,58.5 105.4,58.0 104.7,57.7 103.8,57.4 103.1,57.2 102.3,56.9 101.6,56.2 101.2,55.5 101.3,54.8 11.1,87.4Z","labelX":51.7,"labelY":103.7},{"name":"Saint Philip","d":"M187.5,287.1 195.2,297.4 201.4,305.2 207.1,312.7 212.8,320.1 218.3,327.1 223.2,333.6 228.0,339.7 233.1,346.6 236.1,350.2 236.1,350.2 239.3,347.6 242.5,345.5 244.0,344.5 245.8,343.1 248.0,342.2 248.7,341.9 250.2,341.6 250.9,340.6 252.6,338.9 253.6,338.5 254.3,337.9 255.6,337.0 257.6,334.8 258.2,333.5 259.2,332.7 260.8,331.4 262.1,330.7 263.0,328.9 263.7,327.1 264.5,325.6 264.8,324.2 265.6,322.5 266.8,320.0 268.2,318.3 269.0,317.7 269.6,317.7 270.4,318.1 271.0,318.4 271.6,317.6 271.9,316.4 273.1,315.1 274.0,314.7 274.5,313.4 274.9,312.4 275.1,311.7 276.2,310.4 277.6,308.7 278.6,306.4 279.9,303.6 280.9,301.8 281.5,301.2 282.3,300.4 282.8,299.7 283.6,298.9 284.6,298.4 285.3,298.1 285.9,297.6 286.4,296.6 287.0,295.6 287.5,295.0 287.9,294.3 288.4,293.3 289.2,292.7 290.1,292.4 290.3,291.7 290.9,290.8 291.6,290.0 292.1,288.9 292.9,288.6 293.4,288.0 293.6,286.9 294.0,285.7 294.2,283.9 294.3,281.9 294.6,280.7 296.4,279.0 297.2,278.4 298.0,276.8 297.9,276.0 297.6,275.5 297.7,274.3 298.0,273.8 299.3,273.3 300.1,273.0 300.0,271.7 300.1,270.6 300.9,269.6 301.6,269.2 301.2,268.5 301.9,268.2 302.8,267.9 303.0,266.8 303.6,265.5 303.7,264.2 304.1,262.8 304.4,260.8 304.2,259.9 304.7,258.9 304.8,257.7 305.3,256.5 306.0,255.1 305.9,252.9 305.1,252.3 304.1,251.5 303.6,250.0 303.7,248.5 304.3,247.3 304.2,246.2 303.2,245.1 302.2,245.1 301.2,245.2 299.7,244.8 299.0,243.4 298.2,241.7 297.8,240.4 297.5,238.8 296.0,237.1 295.1,236.6 294.1,236.6 292.2,236.7 291.5,236.0 291.8,235.0 291.0,233.8 289.1,233.4 287.9,233.8 285.8,234.2 283.5,234.6 282.4,234.8 281.6,234.8 280.8,234.3 280.2,233.7 279.3,233.6 278.8,232.8 277.9,232.7 277.5,233.2 276.5,233.3 275.6,232.6 275.0,231.8 274.7,230.6 274.0,229.7 272.5,228.5 271.9,228.2 270.6,228.2 270.0,227.8 269.6,226.2 269.3,224.8 268.9,223.7 268.3,223.1 267.5,223.5 267.1,223.1 267.0,222.5 267.3,221.6 268.0,221.0 268.3,220.6 268.5,219.8 268.0,219.4 267.2,219.7 266.5,220.0 265.7,219.8 265.0,218.8 264.2,217.7 263.6,216.7 262.3,215.7 260.7,213.9 260.2,213.3 259.1,212.5 258.6,211.6 258.2,210.6 254.3,214.1 245.5,222.3 237.6,229.7 228.2,238.6 217.3,248.8 209.1,256.8 194.0,271.3 193.9,271.3 187.5,287.1Z","labelX":247.9,"labelY":279},{"name":"Saint Thomas","d":"M133.3,228.2 129.3,209.8 127.6,201.5 124.9,198.8 116.5,189.7 109.2,182.0 105.2,179.8 105.1,179.7 92.8,173.1 82.9,167.6 75.2,163.6 70.1,181.0 65.6,185.5 50.5,201.4 51.4,215.2 52.7,235.5 54.5,259.3 65.2,254.9 76.4,250.4 95.5,242.8 96.7,242.3 120.0,233.2 133.3,228.2Z","labelX":87.1,"labelY":212.8}];
+const ink="#0A0A0A", grey="#A3A3A3", line="#EEEEEE";
+const months=["Sep","Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug"];
+const fmt=n=>n.toLocaleString("en-US");
+function el(tag,attrs,parent){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e;}
+// trend
+(function(){const s=document.getElementById("trend"),W=760,H=430,L=52,R=16,T=14,B=34;
+ const now=[131,132,135,140,146,151,154,155,152,148,143,140].map(x=>x*1000), prev=[127,128,130,134,140,145,148,149,147,143,139,135].map(x=>x*1000);
+ const max=180000,x=i=>L+i*(W-L-R)/11,y=v=>T+(H-T-B)*(1-v/max);
+ for(let v=0;v<=max;v+=45000){el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:line},s);const t=el("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},s);t.textContent=v?v/1000+"k":"0";}
+ months.forEach((m,i)=>{const t=el("text",{x:x(i),y:H-10,"text-anchor":"middle"},s);t.textContent=m+(i<4?" 25":" 26");});
+ const p=a=>a.map((v,i)=>(i?"L":"M")+x(i)+","+y(v)).join(" ");
+ el("path",{d:p(now)+` L${x(11)},${y(0)} L${x(0)},${y(0)} Z`,fill:"rgba(10,10,10,.045)"},s);
+ el("path",{d:p(prev),fill:"none",stroke:grey,"stroke-width":1.6,"stroke-dasharray":"5 4"},s);
+ el("path",{d:p(now),fill:"none",stroke:ink,"stroke-width":2},s);
+ now.forEach((v,i)=>el("circle",{cx:x(i),cy:y(v),r:i===11?4.5:2.6,fill:i===11?ink:"#fff",stroke:ink,"stroke-width":1.6},s));
+ const tip=el("g",{},s);el("rect",{x:x(11)-150,y:y(now[11])-58,width:138,height:44,rx:8,fill:ink},tip);
+ const a=el("text",{x:x(11)-140,y:y(now[11])-38,style:"fill:#fff;font-weight:600;font-size:12px"},tip);a.textContent="Aug 2026 · 140,000";
+ const b=el("text",{x:x(11)-140,y:y(now[11])-22,style:"fill:#CFCFCF"},tip);b.textContent="Aug 2025 · 135,000 (+3.7%)";})();
+// feed
+(function(){const s=document.getElementById("feed"),W=640,H=250,L=44,R=10,T=12,B=30;
+ const vals=[402,410,421,446,462,478,481,470,455,441,452,468],fc=[{v:476,lo:440,hi:512},{v:489,lo:446,hi:531},{v:503,lo:452,hi:556}];
+ const all=vals.concat(fc.map(f=>f.v)),n=all.length,max=600,bw=(W-L-R)/n,y=v=>T+(H-T-B)*(1-v/max);
+ for(let v=0;v<=max;v+=150){el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:line},s);const t=el("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},s);t.textContent=v;}
+ const lab=["S","O","N","D","J","F","M","A","M","J","J","A","S","O","N"];
+ all.forEach((v,i)=>{const f=i>=vals.length,x=L+i*bw+bw*.2,w=bw*.6;el("rect",{x,y:y(v),width:w,height:y(0)-y(v),rx:3,fill:f?"#CFCFCF":ink},s);
+  if(f){const r=fc[i-vals.length];el("line",{x1:x+w/2,x2:x+w/2,y1:y(r.hi),y2:y(r.lo),stroke:ink,"stroke-width":1.5},s);[r.hi,r.lo].forEach(q=>el("line",{x1:x+w/2-5,x2:x+w/2+5,y1:y(q),y2:y(q),stroke:ink,"stroke-width":1.5},s));}
+  const t=el("text",{x:x+w/2,y:H-10,"text-anchor":"middle"},s);t.textContent=lab[i];});
+ const sx=L+vals.length*bw;el("line",{x1:sx,x2:sx,y1:T,y2:y(0),stroke:grey,"stroke-dasharray":"3 3"},s);const t=el("text",{x:sx+6,y:T+10},s);t.textContent="Forecast";})();
+// sparks
+[["sp1",[58,59,60,60,61,62,62,63,64,64,65,66]],["sp2",[131,132,135,140,146,151,154,155,152,148,143,140]],["sp3",[300,320,355,390,402,380,371,395,410,405,409,412]]].forEach(([id,a])=>{const s=document.getElementById(id),mn=Math.min(...a),mx=Math.max(...a);
+ el("path",{d:a.map((v,i)=>(i?"L":"M")+(2+i*92/11)+","+(27-23*(v-mn)/(mx-mn||1))).join(" "),fill:"none",stroke:ink,"stroke-width":1.6,"stroke-linecap":"round"},s);});
+// data per parish (invented)
+const D={"Christ Church":[11,18200,1010,640,0.87],"Saint Andrew":null,"Saint George":[9,17100,890,601,0.84],"Saint James":[6,9800,560,338,0.83],"Saint John":[7,8000,470,276,0.82],"Saint Joseph":[5,6900,450,240,0.74],"Saint Lucy":[6,13100,780,452,0.76],"Saint Michael":[8,19400,1050,676,0.88],"Saint Peter":null,"Saint Philip":[10,24300,1290,842,0.86],"Saint Thomas":[8,15200,830,527,0.81]};
+const vals=Object.values(D).filter(Boolean).map(r=>r[1]),mn=Math.min(...vals),mx=Math.max(...vals);
+const shade=v=>{const t=(v-mn)/(mx-mn),c=Math.round(232-t*(232-24));return `rgb(${c},${c},${c})`;};
+const map=document.getElementById("map");
+const defs=el("defs",{},map),pat=el("pattern",{id:"hatch",width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);el("rect",{width:6,height:6,fill:"#fff"},pat);el("line",{x1:0,y1:0,x2:0,y2:6,stroke:"#BDBDBD","stroke-width":2},pat);
+PARISHES.forEach(p=>{const r=D[p.name];const path=el("path",{d:p.d,fill:r?shade(r[1]):"url(#hatch)",tabindex:0,role:"button","aria-label":p.name+(r?": "+fmt(r[1])+" birds":": hidden, fewer than 5 farms")},map);
+ if(p.name==="Christ Church")path.classList.add("sel");
+ const t=el("title",{},path);t.textContent=p.name+(r?" · "+fmt(r[1])+" birds · "+r[0]+" farms":" · hidden: fewer than 5 farms");
+ const dark=r&&(r[1]-mn)/(mx-mn)>.45;const l=el("text",{x:p.labelX,y:p.labelY,"text-anchor":"middle",style:`font-size:9.5px;font-weight:600;fill:${dark?"#fff":"#3F3F3F"};pointer-events:none`},map);l.textContent=p.name.replace("Saint ","St ");});
+// table
+const tb=document.querySelector("#tbl tbody");let tf=[0,0,0,0];
+Object.entries(D).sort((a,b)=>(b[1]?.[1]??-1)-(a[1]?.[1]??-1)).forEach(([name,r])=>{const tr=document.createElement("tr");
+ if(!r){tr.innerHTML=`<td>${name}</td><td class="num hidden-cell" colspan="6">Hidden · fewer than 5 farms reported</td><td><span class="st"><i style="background:${grey}"></i>Suppressed</span></td>`;}
+ else{const [f,b,l,feed,c]=r,rate=(l/b*100).toFixed(1),low=c<0.8;tf=[tf[0]+f,tf[1]+b,tf[2]+l,tf[3]+feed];
+  tr.innerHTML=`<td>${name}</td><td class="num">${f}</td><td class="num">${fmt(b)}</td><td class="num">${fmt(l)}</td><td class="num">${rate}%</td><td class="num">${fmt(feed)}</td><td class="num">${Math.round(c*100)}%</td><td><span class="st"><i style="background:${low?"var(--warn)":"var(--good)"}"></i>${low?"Low coverage":"Published"}</span></td>`;}
+ tb.appendChild(tr);});
+document.querySelector("#tbl tfoot").innerHTML=`<tr><td>Barbados (all parishes)</td><td class="num">76</td><td class="num">148,300</td><td class="num">8,230</td><td class="num">5.5%</td><td class="num">5,412</td><td class="num">81%</td><td></td></tr>`;
+</script>
+</body>
+</html>
