@@ -1793,6 +1793,25 @@ model SharingProgramme {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   partner PartnerOrganisation @relation(fields: [partnerOrganisationId], references: [id], onDelete: Restrict)
+  frozenMonths StudioFrozenMonth[]
+}
+
+/// AgriData Studio: one programme's month, frozen the first time it is needed after the publication delay
+/// (lib/studio-protect.mjs). Partner figures are built only from these, so hidden figures can't be recovered by
+/// subtracting answers. Never changed once written. Server-only: body holds farm-month sums and hidden values.
+model StudioFrozenMonth {
+  id String @id @default(cuid())
+  programmeId String
+  /// YYYY-MM
+  month String
+  rules Json
+  methodologyVersion String
+  protection String
+  /// { rows: farm-month sums under a keyed pseudonym (never a farm id), cells: per sum, per cell { v, f, r }, salt }
+  body Json
+  frozenAt DateTime @default(now())
+  programme SharingProgramme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  @@unique([programmeId, month])
 }
 
 /// One farm's permission for one programme (AgriData 1c). Never edited: a change is a new row, a withdrawal fills
@@ -1824,6 +1843,8 @@ model PartnerAccessLog {
   figures Int @default(0)
   suppressed Int @default(0)
   actor String
+  /// The checked question that was asked (measure, period, breakdown, filters), never the figures.
+  query Json?
   at DateTime @default(now())
   @@index([programmeId, at])
 }
