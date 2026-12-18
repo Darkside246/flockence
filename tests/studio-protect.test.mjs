@@ -3,7 +3,7 @@
 // figure. Synthetic farms only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { answerQuery, farmMonthRows, freezeMonth, lastFreezableMonth, monthEndDay, monthRange, wholeMonths } from "../lib/studio-protect.mjs";
+import { answerQuery, comparisonMonths, farmMonthRows, freezeMonth, lastFreezableMonth, monthEndDay, monthRange, wholeMonths } from "../lib/studio-protect.mjs";
 import { checkQuery, runQuery, DIMENSIONS } from "../lib/studio-rules.mjs";
 import { DEFAULT_RULES } from "../lib/publishing-rules.mjs";
 
@@ -207,3 +207,32 @@ test("hidden values never leave an answer", () => {
   assert.equal(text.includes(String(777 * 31)), false);
   for (const f of farms) assert.equal(text.includes(`"${f.id}"`), false, "no farm id");
 });
+
+test("a parish or type outside the lists counts as Not recorded, so every farm is inside exactly one part", () => {
+  const rows = farmMonthRows([{ farmId: "t", day: "2023-01-05", parish: "Port of Spain", production: "Duck", deaths: 3 }]);
+  assert.equal(rows[0].parish, "Not recorded");
+  assert.equal(rows[0].production, "Not recorded");
+  const farms = [{ id: "away", parish: "Port of Spain", deaths: () => 9 }, ...Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, parish: "Saint Philip", deaths: () => 1 }))];
+  const months = ["2023-01"];
+  const frozen = freezeAll(dayRows(farms, months), months);
+  const a = attacker(frozen, months, allQueries(months, [["Saint Philip"]]));
+  assert.equal(a.solves(cellsOf(months, ["Not recorded"], TYPES)), false, "the farm outside the lists can't be singled out");
+});
+
+test("the loss rate is hidden where some farms share live birds but not losses", () => {
+  const farms = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, parish: "Saint Philip", deaths: () => 1 }));
+  const months = ["2023-01"];
+  const rows = dayRows(farms, months).map((r) => (r.farmId === "m0" ? { ...r, deaths: null } : r));
+  const frozen = freezeAll(rows, months);
+  const q = checkQuery({ measure: "mortality_rate", period: { from: "2023-01-01", to: "2023-01-31" }, grain: "month", groupBy: null, filters: {} }).query;
+  assert.equal(answerQuery(frozen, q, { rules: RULES }).series[0].points[0].reason, "INCOMPLETE");
+  const all = freezeAll(dayRows(farms, months), months);
+  assert.equal(answerQuery(all, q, { rules: RULES }).series[0].points[0].published, true);
+});
+
+test("comparisons cover the same number of whole months", () => {
+  assert.deepEqual(comparisonMonths({ from: "2023-03-01", to: "2023-03-30" }, "previous_period"), { from: "2023-02-01", to: "2023-02-28" });
+  assert.deepEqual(comparisonMonths({ from: "2023-01-10", to: "2023-03-02" }, "previous_period"), { from: "2022-10-01", to: "2022-12-31" });
+  assert.deepEqual(comparisonMonths({ from: "2024-02-01", to: "2024-02-29" }, "previous_year"), { from: "2023-02-01", to: "2023-02-28" });
+});
+

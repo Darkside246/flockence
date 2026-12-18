@@ -16,6 +16,7 @@ export function monthRange(a: string, b: string): string[];
 export function lastFreezableMonth(now: Date, delayDays: number): string;
 export function farmMonthRows(dayRows: Row[], allowed?: (farmId: string, field: Field) => boolean): FarmMonthRow[];
 export function freezeMonth(p: { month: string; rows: FarmMonthRow[]; earlier?: FrozenMonth[]; rules: Rules; now?: Date }): FrozenMonth;
+export function comparisonMonths(period: { from: string; to: string }, mode: string): { from: string; to: string };
 export function wholeMonths(period: { from: string; to: string }): { from: string; to: string };
 export function answerQuery(frozen: Map<string, FrozenMonth>, query: Query, opts: { rules: Rules; available?: boolean }): Result & { protection: string };
 export function audit(...args: unknown[]): string[][];

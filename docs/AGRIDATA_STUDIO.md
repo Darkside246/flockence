@@ -135,6 +135,13 @@ The Studio is the partner and Government analytics workspace for the AgriData Ex
     it shares mortality, for feed if it shares feed, for slaughter if it shares slaughter.
   - Tested by `tests/studio-protect.test.mjs`: the audit's attacks, and a brute-force attacker that solves every answer
     a partner can ask for (it breaks the live engine on the same farms, and fails on protected months).
+  - only ACTIVE programmes keep frozen months; a draft is previewed from months frozen in memory, so a preview made
+    while consents are still coming in fixes nothing;
+  - frozen months keep monthly sums under a keyed pseudonym, never a farm id. A deleted farm's sums stay inside the
+    totals already published, unlinked to it;
+  - the loss rate is hidden (`INCOMPLETE`) where some farms share live birds but not losses;
+  - parish or type values outside the lists count as "Not recorded", so every farm is in exactly one part;
+  - freezing yields between months, so other requests keep being served.
   - Known limits: two programmes with overlapping farms can still be compared with each other (keep a partner to one
     programme per dataset, or check overlap when setting one up); late corrections to a frozen month don't reach
     partners; stewards' INTERNAL dry runs use the live engine.

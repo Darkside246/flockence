@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { runUnscoped } from "@/lib/farm-scope";
@@ -15,7 +16,7 @@ import {
   type Dashboard, type Period, type Query, type Row,
 } from "@/lib/studio-rules.mjs";
 import {
-  answerQuery, FIELD_DATASETS, FIELDS, farmMonthRows, freezeMonth, lastFreezableMonth, monthEndDay, monthOf, monthRange, monthStartDay,
+  answerQuery, comparisonMonths, FIELD_DATASETS, FIELDS, farmMonthRows, freezeMonth, lastFreezableMonth, monthEndDay, monthOf, monthRange, monthStartDay,
   PROTECTION_VERSION, wholeMonths, type Field, type FrozenMonth,
 } from "@/lib/studio-protect.mjs";
 import type { Rules } from "@/lib/publishing-rules.mjs";
@@ -176,16 +177,20 @@ async function programmeQuery(query: Query, programmeId: string, now: Date) {
   const rules = programmeRules({ minFarms: p.minFarms, dominanceShare: Number(p.dominanceShare), publicationDelayDays: p.publicationDelayDays }) as Rules;
   const programme = { id: p.id, name: p.name };
   const available = p.status !== "CLOSED" && p.datasets.includes(measure.consent);
-  const periods = [wholeMonths(query.period), ...(query.compare ? [wholeMonths(comparisonPeriod(query.period, query.compare))] : [])];
-  const months = [...new Set(periods.flatMap((x) => monthRange(monthOf(x.from), monthOf(x.to))))];
-  const frozen = available ? await frozenMonths(p, rules, months, now) : new Map<string, FrozenMonth>();
-  const current = answerQuery(frozen, query, { rules, available });
-  const comparison = query.compare ? answerQuery(frozen, { ...query, period: comparisonPeriod(query.period, query.compare) }, { rules, available }) : null;
+  // Whole months first, so the comparison covers the same number of months as the question.
+  const asked: Query = { ...query, period: wholeMonths(query.period) };
+  const before = query.compare ? { ...asked, period: comparisonMonths(asked.period, query.compare) } : null;
+  const months = [...new Set([asked, ...(before ? [before] : [])].flatMap((x) => monthRange(monthOf(x.period.from), monthOf(x.period.to))))];
+  // Only an ACTIVE programme keeps its frozen months. A draft is previewed from months frozen in memory, so a preview
+  // made while consents are still coming in doesn't fix them for good.
+  const frozen = available ? await frozenMonths(p, rules, months, now, p.status === "ACTIVE") : new Map<string, FrozenMonth>();
+  const current = answerQuery(frozen, asked, { rules, available });
+  const comparison = before ? answerQuery(frozen, before, { rules, available }) : null;
   return { current, comparison, programme };
 }
 
 /** The frozen months a question needs, freezing any that are due (in order, from January of their year). */
-async function frozenMonths(p: { id: string; datasets: string[] }, rules: Rules, months: string[], now: Date): Promise<Map<string, FrozenMonth>> {
+async function frozenMonths(p: { id: string; datasets: string[] }, rules: Rules, months: string[], now: Date, persist: boolean): Promise<Map<string, FrozenMonth>> {
   const last = lastFreezableMonth(now, rules.publicationDelayDays);
   const wanted = months.filter((m) => m <= last);
   const out = new Map<string, FrozenMonth>();
@@ -195,30 +200,42 @@ async function frozenMonths(p: { id: string; datasets: string[] }, rules: Rules,
   for (const m of wanted) { const y = m.slice(0, 4); if (!spans.has(y) || spans.get(y)! < m) spans.set(y, m); }
   const needed = [...spans].flatMap(([y, end]) => monthRange(`${y}-01`, end));
   const read = (client: Pick<typeof prisma, "studioFrozenMonth">) => client.studioFrozenMonth.findMany({ where: { programmeId: p.id, month: { in: needed } }, select: { month: true, body: true } });
-  const toMap = (rows: Array<{ month: string; body: unknown }>) => new Map(rows.map((r) => [r.month, { month: r.month, ...(r.body as Omit<FrozenMonth, "month">) }]));
-  let stored = toMap(await runUnscoped(() => read(prisma)));
-  if (needed.some((m) => !stored.has(m))) {
+  type Stored = FrozenMonth & { salt?: string };
+  const toMap = (rows: Array<{ month: string; body: unknown }>) => new Map<string, Stored>(rows.map((r) => [r.month, { month: r.month, ...(r.body as Omit<Stored, "month">) }]));
+  // Freezes what is missing from `have`, in order. Farm ids are replaced by a keyed pseudonym before anything is kept,
+  // so a frozen month never holds a farm id (a deleted farm's sums stay in published totals, unlinked to it).
+  const freezeMissing = async (client: Prisma.TransactionClient, have: Map<string, Stored>) => {
+    const missing = needed.filter((m) => !have.has(m));
+    if (!missing.length) return [] as Stored[];
+    const salt = [...have.values()].find((f) => f.salt)?.salt ?? randomBytes(16).toString("hex");
+    const alias = (farmId: string) => createHash("sha256").update(salt + ":" + farmId).digest("hex").slice(0, 24);
+    const dayRows = await programmeDayRows(client, p, monthStartDay(missing[0]), monthEndDay(missing.at(-1)!), now);
+    const fresh = farmMonthRows(dayRows.rows.map((r) => ({ ...r, farmId: alias(r.farmId) })), (id, f) => dayRows.allowedAlias(alias, id, f));
+    const created: Stored[] = [];
+    for (const [y, end] of spans) {
+      const chain: FrozenMonth[] = [];
+      for (const m of monthRange(`${y}-01`, end)) {
+        let f = have.get(m);
+        if (!f) {
+          f = { ...freezeMonth({ month: m, rows: fresh.filter((r) => r.m === m), earlier: chain, rules, now }), salt };
+          have.set(m, f); created.push(f);
+          // Let other requests run between months: freezing is CPU work and the server has few cores.
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        chain.push(f);
+      }
+    }
+    return created;
+  };
+  let stored = persist ? toMap(await runUnscoped(() => read(prisma))) : new Map<string, Stored>();
+  if (!persist) await runUnscoped(() => freezeMissing(prisma as unknown as Prisma.TransactionClient, stored));
+  else if (needed.some((m) => !stored.has(m))) {
     stored = await runUnscoped(() => prisma.$transaction(async (tx) => {
       // One freezer per programme at a time, so two requests can't freeze different versions of the same months.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"studio-freeze:" + p.id}, 0))::text`;
       const have = toMap(await read(tx));
-      const missing = needed.filter((m) => !have.has(m));
-      if (!missing.length) return have;
-      const dayRows = await programmeDayRows(tx, p, monthStartDay(missing[0]), monthEndDay(missing.at(-1)!), now);
-      const fresh = farmMonthRows(dayRows.rows, dayRows.allowed);
-      const created: FrozenMonth[] = [];
-      for (const [y, end] of spans) {
-        const chain: FrozenMonth[] = [];
-        for (const m of monthRange(`${y}-01`, end)) {
-          let f = have.get(m);
-          if (!f) {
-            f = freezeMonth({ month: m, rows: fresh.filter((r) => r.m === m), earlier: chain, rules, now });
-            have.set(m, f); created.push(f);
-          }
-          chain.push(f);
-        }
-      }
-      await tx.studioFrozenMonth.createMany({ data: created.map((f) => ({ programmeId: p.id, month: f.month, rules: rules as object, methodologyVersion: METHODOLOGY_VERSION, protection: PROTECTION_VERSION, body: { rows: f.rows, cells: f.cells } as object })) });
+      const created = await freezeMissing(tx, have);
+      if (created.length) await tx.studioFrozenMonth.createMany({ data: created.map((f) => ({ programmeId: p.id, month: f.month, rules: rules as object, methodologyVersion: METHODOLOGY_VERSION, protection: PROTECTION_VERSION, body: { rows: f.rows, cells: f.cells, salt: f.salt } as object })) });
       return have;
     }, { timeout: 120_000, maxWait: 30_000 }));
   }
@@ -238,8 +255,15 @@ async function programmeDayRows(tx: Prisma.TransactionClient, p: { id: string; d
     if (set.size) fieldsOf.set(farmId, set);
   }
   const allowed = (farmId: string, f: Field) => fieldsOf.get(farmId)?.has(f) ?? false;
+  // The same check for rows whose farm id has already been replaced by its pseudonym.
+  const byAlias = new Map<string, string>();
+  const allowedAlias = (alias: (id: string) => string, aliased: string, f: Field) => {
+    if (!byAlias.size) for (const id of fieldsOf.keys()) byAlias.set(alias(id), id);
+    const id = byAlias.get(aliased);
+    return id ? allowed(id, f) : false;
+  };
   const farmIds = [...fieldsOf.keys()];
-  if (!farmIds.length) return { rows: [] as Row[], allowed };
+  if (!farmIds.length) return { rows: [] as Row[], allowed, allowedAlias };
   const from = new Date(fromDay + "T00:00:00Z"), to = new Date(toDay + "T23:59:59Z");
   const [profiles, flocks, facts, kills] = await Promise.all([
     tx.setting.findMany({ where: { key: "FARM_PROFILE_V1", farmId: { in: farmIds } }, select: { farmId: true, value: true } }),
@@ -255,7 +279,7 @@ async function programmeDayRows(tx: Prisma.TransactionClient, p: { id: string; d
     birdDays: f.liveBirds, deaths: f.deaths, feedKg: f.feedIssuedKg == null ? null : Number(f.feedIssuedKg), feedBirdDays: f.feedIssuedKg == null ? null : f.liveBirds });
   for (const k of kills) rows.push({ farmId: k.batch.farmId, day: k.date.toISOString().slice(0, 10), parish: parishOf.get(k.batch.farmId) ?? null, production: productionOf.get(k.batchId) ?? null,
     slaughtered: k.slaughtered, dressedKg: k.dressedWeightKg == null ? null : Number(k.dressedWeightKg) });
-  return { rows, allowed };
+  return { rows, allowed, allowedAlias };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

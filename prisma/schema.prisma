@@ -1807,7 +1807,7 @@ model StudioFrozenMonth {
   rules Json
   methodologyVersion String
   protection String
-  /// { rows: farm-month sums, cells: per sum, per cell { v, f, r } }
+  /// { rows: farm-month sums under a keyed pseudonym (never a farm id), cells: per sum, per cell { v, f, r }, salt }
   body Json
   frozenAt DateTime @default(now())
   programme SharingProgramme @relation(fields: [programmeId], references: [id], onDelete: Cascade)

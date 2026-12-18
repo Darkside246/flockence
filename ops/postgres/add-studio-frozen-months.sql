@@ -3,7 +3,10 @@
 -- subtracting answers. Also logs the checked question with each Studio query (never the figures).
 -- Server-wide table: farm sessions get no grants on it; the Studio reads it as the owner role.
 -- Additive only. Apply after add-partner-onboarding.sql, with the approved database baseline and a verified backup.
--- Rollback (partners' figures are then rebuilt from scratch on their next query; the logged questions are lost):
+-- Frozen months hold monthly sums under a keyed pseudonym, never a farm id.
+-- Rollback: rolling back the application leaves this table unused, so keep it. Do NOT drop it once any partner has
+-- queried: months would be frozen again from today's consents and records, and the old and new answers could be
+-- subtracted (the attack this table prevents). Only before any partner query:
 --   DROP TABLE public."StudioFrozenMonth"; ALTER TABLE public."PartnerAccessLog" DROP COLUMN IF EXISTS "query";
 BEGIN;
 CREATE TABLE IF NOT EXISTS public."StudioFrozenMonth" (

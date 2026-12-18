@@ -102,6 +102,28 @@ test("a programme counts only farms whose consent covers the dataset, from prote
   assert.equal(feed.current.series[0].points[0].reason, "NO_DATA");
 });
 
+test("frozen months hold no farm id, and a draft programme's preview keeps nothing", async () => {
+  const rows = await runUnscoped(() => prisma.studioFrozenMonth.findMany({ where: { programmeId }, select: { body: true } }));
+  assert.ok(rows.length);
+  const text = JSON.stringify(rows);
+  for (const id of farms) assert.equal(text.includes(id), false, "no farm id in a frozen month");
+  const draft = await runUnscoped(() => prisma.sharingProgramme.create({ data: { code: "STUDIO-D-" + run, name: "Draft programme", partnerOrganisationId: partnerId, purpose: "Test", datasets: ["MORTALITY"], policyVersion: "1", policyText: "Test", status: "DRAFT" } }));
+  try {
+    for (const farmId of farms.slice(0, 5)) await runUnscoped(() => prisma.sharingConsent.create({ data: { farmId, programmeId: draft.id, datasets: ["MORTALITY"], policyVersion: "1", grantedByUserId: "test" } }));
+    const r = await studioQuery(query(), "PROGRAMME:" + draft.id, "studio-test-" + run);
+    assert.equal(r.current.series[0].points[0].value, 5 * 2 * 31);
+    assert.equal(await runUnscoped(() => prisma.studioFrozenMonth.count({ where: { programmeId: draft.id } })), 0);
+  } finally {
+    await runUnscoped(async () => { await prisma.partnerAccessLog.deleteMany({ where: { programmeId: draft.id } }); await prisma.sharingConsent.deleteMany({ where: { programmeId: draft.id } }); await prisma.sharingProgramme.delete({ where: { id: draft.id } }); });
+  }
+});
+
+test("a comparison covers the same whole months before", async () => {
+  const r = await studioQuery(query({ period: { from: "2023-03-01", to: "2023-03-30" }, compare: "previous_period" }), "PROGRAMME:" + programmeId, "studio-test-" + run);
+  assert.deepEqual(r.comparison.period, { from: "2023-02-01", to: "2023-02-28" });
+  assert.equal(r.comparison.buckets.length, r.current.buckets.length);
+});
+
 test("programme answers are by whole months: a day range is widened, so day edges can't be subtracted", async () => {
   const r = await studioQuery(query({ period: { from: "2023-03-01", to: "2023-03-30" } }), "PROGRAMME:" + programmeId, "studio-test-" + run);
   assert.deepEqual(r.current.period, { from: "2023-03-01", to: "2023-03-31" });
