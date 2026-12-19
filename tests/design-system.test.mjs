@@ -343,3 +343,21 @@ test("Settings: results show beside their form, units sit by the box, sensors st
   }
   assert.equal(read("app/settings/plan/page.tsx").includes("Back to settings"), false, "one way back, in the breadcrumb");
 });
+
+test("Guide & help: buttons name their page, and the words match the screens they describe", async () => {
+  const { HELP_TOPICS, pageName } = await import("../lib/help-topics.mjs");
+  const { SETUP_STEPS } = await import("../lib/setup-guide-rules.mjs");
+  const { SETTINGS_SECTIONS } = await import("../lib/settings-workspace.mjs");
+  const page = read("app/guide/page.tsx");
+  assert.doesNotMatch(page, />Open<\/Link>/);
+  const places = [...HELP_TOPICS, ...SETUP_STEPS].map((x) => x.where);
+  for (const where of places) assert.notEqual(pageName(where), "page", `${where} is not in the menu`);
+  for (const where of places.filter((w) => w.startsWith("/settings"))) assert.ok(SETTINGS_SECTIONS.some(([key]) => where === "/settings#" + key), where);
+  const words = JSON.stringify([HELP_TOPICS, SETUP_STEPS]);
+  // Names the app no longer uses (or never had).
+  assert.doesNotMatch(words, /Worker role|Open Housing|Settings, Feed\b|Settings, Oriya/);
+  // Labels the answers quote must still be on the screen.
+  assert.ok(read("components/daily-flock-check-form.tsx").includes("Left in the feeders"));
+  assert.ok(read("app/operations/page.tsx").includes('["records","Flock records"]') && read("components/recent-records.tsx").includes("Cancel record"));
+  assert.ok(read("components/feed-settings.tsx").includes("Feed catalogue") && read("components/feed-settings.tsx").includes("Your feed measures"));
+});
