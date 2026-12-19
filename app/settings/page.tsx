@@ -1,7 +1,7 @@
 "use client";
 import { Unit } from "@/components/ds";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { OriyaConnection } from "@/components/oriya-connection";
 import { FeedSettings } from "@/components/feed-settings";
 import { DashboardSettings } from "@/components/dashboard-settings";
@@ -31,12 +31,13 @@ const defaults = {
 };
 type Preferences = typeof defaults;
 type PreferenceKey = keyof Preferences;
-type Notice = { message: string; error?: boolean };
+/** `at` is the form a result belongs to, so it shows beside that form's button. */
+type Notice = { message: string; error?: boolean; at?: PreferenceKey };
 
 const costFields: { key: PreferenceKey; label: string }[] = [
-  { key: "default_feed_bag_price", label: "Default feed bag price" },
-  { key: "default_chick_cost", label: "Default chick cost" },
-  { key: "default_slaughter_cost", label: "Default slaughter cost" },
+  { key: "default_feed_bag_price", label: "Feed bag price" },
+  { key: "default_chick_cost", label: "Chick cost" },
+  { key: "default_slaughter_cost", label: "Slaughter cost" },
 ];
 
 function selectedSection(): Section {
@@ -66,6 +67,15 @@ export default function SettingsPage() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
 
+  // On a phone the menu is one sideways row: bring the open section's link into view, without moving the page.
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = menu.current, link = nav?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!nav || !link || nav.scrollWidth <= nav.clientWidth) return;
+    const row = nav.getBoundingClientRect(), item = link.getBoundingClientRect();
+    nav.scrollLeft += item.left - row.left - (row.width - item.width) / 2;
+  }, [section]);
+
   async function loadSettings() {
     const response = await fetch("/api/settings", { cache: "no-store" });
     if (!response.ok) throw new Error("Settings could not be loaded.");
@@ -86,9 +96,10 @@ export default function SettingsPage() {
   async function save(event: FormEvent<HTMLFormElement>, keys: PreferenceKey[]) {
     event.preventDefault();
     if (!editable || !loaded || saving) return;
+    const at = keys[0];
     const changed = keys.filter((key) => preferences[key] !== (loaded[key] ?? defaults[key]));
     if (!changed.length) {
-      setNotice({ message: "Your settings are already up to date." });
+      setNotice({ message: "Your settings are already up to date.", at });
       return;
     }
     setSaving(true);
@@ -102,25 +113,33 @@ export default function SettingsPage() {
         }),
       });
       if (response.status === 409) {
-        setNotice({ message: "These settings changed elsewhere. Reload them before saving again.", error: true });
+        setNotice({ message: "These settings changed elsewhere. Reload them before saving again.", error: true, at });
         return;
       }
       if (!response.ok) throw new Error("Could not save settings.");
       setLoaded({ ...loaded, ...Object.fromEntries(changed.map((key) => [key, preferences[key]])) });
-      setNotice({ message: "Settings saved." });
+      setNotice({ message: "Settings saved.", at });
     } catch {
-      setNotice({ message: "Could not save settings. Check the values and try again.", error: true });
+      setNotice({ message: "Could not save settings. Check the values and try again.", error: true, at });
     } finally {
       setSaving(false);
     }
   }
+
+  const result = (at?: PreferenceKey) => notice && notice.at === at && <div className={notice.error ? "notice-danger settings-result" : "notice-card settings-result"} role={notice.error ? "alert" : "status"}>
+    <span>{notice.message}</span>
+    {notice.error && <button type="button" className="button" onClick={() => {
+      setNotice(null);
+      loadSettings().catch(() => setNotice({ message: "Settings could not be loaded.", error: true }));
+    }}>Reload settings</button>}
+  </div>;
 
   return <div className="shell">
     <header className="topbar"><div className="brand"><div><h1>Settings</h1><p>Manage your account and farm preferences.</p></div></div></header>
     <Nav />
     <main id="main" tabIndex={-1} className="main">
       <div className="settings-layout">
-      <nav aria-label="Settings categories" className="settings-nav">
+      <nav ref={menu} aria-label="Settings categories" className="settings-nav">
         {groups.map((group) => <div key={group.key} className="settings-nav-group" role="group" aria-labelledby={"settings-group-" + group.key}>
           <span className="settings-nav-heading" id={"settings-group-" + group.key}>{group.label}</span>
           {group.sections.map(([key, label]) => <a key={key} href={"#" + key}
@@ -128,20 +147,23 @@ export default function SettingsPage() {
         </div>)}
       </nav>
       <div className="settings-content">
+      {result()}
 
       {(section === "account" || section === "farm") && <OriyaConnection />}
       {section === "account" && <section className="section card">
         <h2>Account &amp; security</h2>
-        {user && <p>{user.name} · {user.role.toLowerCase().replaceAll("_", " ")}</p>}
-        <Link href="/account" className="button">Account and active sessions</Link>
-        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Farm data exports</Link></div>}
+        {user && <p>{user.name} · {farmRoleLabels[user.role as FarmRole] ?? user.role}</p>}
+        <div className="ds-actions">
+          <Link href="/account" className="button">Account and active sessions</Link>
+          {user?.role === "OWNER" && <Link href="/reports" className="button">Farm data exports</Link>}
+        </div>
       </section>}
 
       {section === "farm" && <>
         <section className="section card">
           <h2>Farm profile</h2>
           {farm && <p>{farm.name} · {farm.currency}</p>}
-          {editable && <Link href="/farm-setup" className="button button-primary">Edit farm profile</Link>}
+          {editable && <div className="ds-actions"><Link href="/farm-setup" className="button button-primary">Edit farm profile</Link><Link href="/housing" className="button">Houses and pens</Link></div>}
         </section>
         <form className="section card form" onSubmit={(event) => save(event, ["weather_location_name", "weather_latitude", "weather_longitude"])}>
           <h2>Farm location</h2>
@@ -154,29 +176,29 @@ export default function SettingsPage() {
             <label>Longitude<Unit unit="°"><input type="number" min="-180" max="180" step="any" value={preferences.weather_longitude} onChange={(e) => update("weather_longitude", e.target.value)} /></Unit></label>
           </fieldset>
           {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save location"}</button>}
+          {result("weather_location_name")}
         </form>
         {editable && <FarmDeletionCard />}
       </>}
 
       {section === "operations" && <><form className="section card form" onSubmit={(event) => save(event, costFields.map(({ key }) => key))}>
         <h2>Default operating costs</h2>
-        <fieldset className="grid2" disabled={!editable || saving || !loaded}>
-          {costFields.map(({ key, label }) => <label key={key}>{label} {farm?.currency ?? "BBD"}
-            <input type="number" min="0" max="9999999" step="0.01" value={preferences[key]} onChange={(e) => update(key, e.target.value)} required />
-          </label>)}
+        <fieldset className="settings-costs" disabled={!editable || saving || !loaded}>
+          {costFields.map(({ key, label }) => <label key={key}>{label}<Unit unit={farm?.currency ?? "BBD"}><input type="number" min="0" max="9999999" step="0.01" value={preferences[key]} onChange={(e) => update(key, e.target.value)} required /></Unit></label>)}
         </fieldset>
         {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save operating costs"}</button>}
-        <div className="ds-actions"><Link href="/housing" className="button">Houses and pens</Link></div>
+        {result("default_feed_bag_price")}
       </form>
       <form className="section card form" onSubmit={(event) => save(event, ["default_bag_kg", "feed_record_method", "feed_low_days", "default_breed"])}>
         <h2>Feed defaults</h2>
         <fieldset className="grid2" disabled={!editable || saving || !loaded}>
-          <label>Usual feed bag size kg<input type="number" min="0" max="1000" step="0.1" value={preferences.default_bag_kg} onChange={(e) => update("default_bag_kg", e.target.value)} placeholder="e.g. 30" /></label>
+          <label>Usual feed bag size<Unit unit="kg"><input type="number" min="0" max="1000" step="0.1" value={preferences.default_bag_kg} onChange={(e) => update("default_bag_kg", e.target.value)} placeholder="e.g. 30" /></Unit></label>
           <label>How you usually count feed out<select value={preferences.feed_record_method} onChange={(e) => update("feed_record_method", e.target.value)}><option value="BAG">By the bag</option><option value="KG">Kilograms</option><option value="LB">Pounds</option><option value="MEASURE">Scoop, pan or feeder fill</option></select></label>
-          <label>Warn when feed in store is below (days)<input type="number" min="1" max="60" step="1" value={preferences.feed_low_days} onChange={(e) => update("feed_low_days", e.target.value)} /></label>
+          <label>Warn when feed in store is below<Unit unit="days"><input type="number" min="1" max="60" step="1" value={preferences.feed_low_days} onChange={(e) => update("feed_low_days", e.target.value)} /></Unit></label>
           <label>Usual breed<input value={preferences.default_breed} maxLength={80} onChange={(e) => update("default_breed", e.target.value)} placeholder="e.g. Cobb 500" /></label>
         </fieldset>
         {editable && <button className="button button-primary" type="submit" disabled={saving || !loaded}>{saving ? "Saving…" : "Save feed defaults"}</button>}
+        {result("default_bag_kg")}
       </form>
       <FeedSettings />
       <DashboardSettings /></>}
@@ -197,7 +219,7 @@ export default function SettingsPage() {
       {section === "devices" && <section className="section card">
         <h2>Devices &amp; plan</h2>
         <p>Farm records, basic reports and offline mortality capture are included.</p>
-        <div className="quick"><Link href="/settings/plan" className="button">View plan and devices</Link><a href="#cameras" className="button">Set up cameras</a></div>
+        <div className="ds-actions"><Link href="/settings/plan" className="button">View plan and devices</Link><a href="#cameras" className="button">Set up cameras</a></div>
       </section>}
       {section === "devices" && editable && <SensorAccounts />}
       {section === "devices" && editable && <SensorLayout />}
@@ -222,10 +244,10 @@ export default function SettingsPage() {
           <h2>Display preferences</h2>
           <div className="grid2">
             <fieldset><legend>Information density</legend><div className="segmented">
-              {(["comfortable", "compact"] as const).map((choice) => <button type="button" key={choice} aria-pressed={density === choice} className={density === choice ? "selected" : ""} onClick={() => setDensity(choice)}>{choice}</button>)}
+              {(["comfortable", "compact"] as const).map((choice) => <button type="button" key={choice} aria-pressed={density === choice} className={density === choice ? "selected" : ""} onClick={() => setDensity(choice)}>{choice === "comfortable" ? "Comfortable" : "Compact"}</button>)}
             </div></fieldset>
             <fieldset><legend>Card shape</legend><div className="segmented">
-              {(["soft", "sharp"] as const).map((choice) => <button type="button" key={choice} aria-pressed={radius === choice} className={radius === choice ? "selected" : ""} onClick={() => setRadius(choice)}>{choice}</button>)}
+              {(["soft", "sharp"] as const).map((choice) => <button type="button" key={choice} aria-pressed={radius === choice} className={radius === choice ? "selected" : ""} onClick={() => setRadius(choice)}>{choice === "soft" ? "Soft" : "Sharp"}</button>)}
             </div></fieldset>
           </div>
         </section>
@@ -234,16 +256,12 @@ export default function SettingsPage() {
       {section === "storage" && <section className="section card">
         <h2>Storage &amp; sync</h2>
         <p>Prepare this device while signed in to record mortality later without a connection.</p>
-        <a href="/offline.html" className="button">Open offline mortality workspace</a>
-        {user?.role === "OWNER" && <div className="ds-actions"><Link href="/reports" className="button">Export farm records</Link></div>}
+        <div className="ds-actions">
+          <a href="/offline.html" className="button">Open offline mortality workspace</a>
+          {user?.role === "OWNER" && <Link href="/reports" className="button">Export farm records</Link>}
+        </div>
       </section>}
 
-      {notice && <div className="notice" role={notice.error ? "alert" : "status"}>
-        {notice.message} {notice.error && <button type="button" className="button" onClick={() => {
-          setNotice(null);
-          loadSettings().catch(() => setNotice({ message: "Settings could not be loaded.", error: true }));
-        }}>Reload settings</button>}
-      </div>}
       </div>
       </div>
     </main>

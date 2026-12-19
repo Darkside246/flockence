@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { niceTicks } from "@/lib/chart-ticks.mjs";
 
 // Flockence's own chart parts (directive §54; owner, 4 Dec 2026). Hand-drawn SVG, no chart library (D-06), no vendor code
 // (D-04). Rules from the data-visualisation method: 2px lines, columns at most 24px with a 4px rounded top on one
@@ -24,18 +25,6 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
-/** Clean y ticks: 0 (or a floor) to a round top, 4 steps. */
-function niceTicks(min: number, max: number, count = 4) {
-  if (!(max > min)) max = min + 1;
-  const raw = (max - min) / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
-  const lo = Math.floor(min / step) * step;
-  const ticks: number[] = [];
-  for (let v = lo; v <= max + step * 0.999; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
-  return ticks;
-}
-
 export type Series = { key: string; name: string; color?: ChartColor; dashed?: boolean; points: { x: number; y: number | null }[] };
 
 /** Legend: a short line (lines) or a swatch (columns) beside the name, in text colour. Shown for two or more series. */
@@ -54,7 +43,7 @@ export function ChartCard({ title, subtitle, legend, table, children, empty, wid
   return <section className={"ds-card chart-card" + (wide ? " chart-card-wide" : "")} aria-label={title}>
     <div className="ds-card-head"><div><h3>{title}</h3><p>{subtitle}</p></div></div>
     <div className="ds-card-body chart-body">
-      {legend}
+      {!empty && legend}
       {empty ? <div className="ds-empty chart-empty"><strong>{empty}</strong></div> : children}
       <details className="chart-table"><summary>Show as a table</summary>
         <div className="ds-table-wrap"><table className="ds-table"><thead><tr>{table.head.map((h, i) => <th key={h} scope="col" className={i ? "num" : undefined}>{h}</th>)}</tr></thead>
@@ -70,8 +59,8 @@ const PAD = { l: 48, r: 16, t: 14, b: 26 };
  * Line chart on one y-axis. Gaps (null) break the line. `markers` label one point each (a best week, a target).
  * Crosshair readout on hover and with the arrow keys when focused.
  */
-export function LineChart({ series, xLabel, yFormat, height = 220, zeroBased = true, yMaxFixed, markers = [], label }: {
-  series: Series[]; xLabel: (x: number) => string; yFormat: (y: number) => string; height?: number; zeroBased?: boolean; yMaxFixed?: number;
+export function LineChart({ series, xLabel, yFormat, height = 220, zeroBased = true, yMaxFixed, yUnit, markers = [], label }: {
+  series: Series[]; xLabel: (x: number) => string; yFormat: (y: number) => string; height?: number; zeroBased?: boolean; yMaxFixed?: number; yUnit?: number;
   markers?: { x: number; y: number; text: string; color?: ChartColor }[]; label: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -80,7 +69,7 @@ export function LineChart({ series, xLabel, yFormat, height = 220, zeroBased = t
   const [active, setActive] = useState<number | null>(null);
   if (!xs.length || !ys.length) return <div ref={ref} />;
   // A rate keeps its whole scale (0–100%), so a small change is not blown up into a cliff.
-  const ticks = niceTicks(zeroBased ? 0 : Math.min(...ys), yMaxFixed ?? Math.max(...ys));
+  const ticks = niceTicks(zeroBased ? 0 : Math.min(...ys), yMaxFixed ?? Math.max(...ys), yUnit);
   const yMin = ticks[0], yMax = ticks[ticks.length - 1];
   const xMin = xs[0], xMax = xs[xs.length - 1] === xs[0] ? xs[0] + 1 : xs[xs.length - 1];
   const w = Math.max(width, 240), plotW = w - PAD.l - PAD.r, plotH = height - PAD.t - PAD.b;
@@ -96,7 +85,7 @@ export function LineChart({ series, xLabel, yFormat, height = 220, zeroBased = t
     return d;
   };
   const narrow = w < 420;
-  const xTicks = (narrow ? [xs[0], xs[xs.length - 1]] : xs.filter((_, i) => i % Math.ceil(xs.length / 6) === 0 || i === xs.length - 1))
+  const xTicks = (narrow ? [xs[0], xs[xs.length - 1]] : xs.filter((_, i) => (xs.length - 1 - i) % Math.ceil(xs.length / 6) === 0))
     .filter((x, i, arr) => i === arr.length - 1 || sx(arr[arr.length - 1]) - sx(x) >= 56); // labels never run together
   const at = active == null ? null : xs[active];
   const valueAt = (s: Series, x: number) => s.points.find((p) => p.x === x)?.y;
@@ -119,7 +108,7 @@ export function LineChart({ series, xLabel, yFormat, height = 220, zeroBased = t
       {series.map((s) => <path key={s.key} d={path(s.points)} fill="none" stroke={color(s.color)} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? "5 4" : undefined} />)}
       {series.filter((s) => !s.dashed).map((s) => { const p = lastPoint(s); return p && <g key={s.key + "end"}>
         <circle cx={sx(p.x)} cy={sy(p.y!)} r="4" fill={color(s.color)} className="chart-ring" />
-        {!narrow && series.filter((x) => !x.dashed).length === 1 && <text x={sx(p.x) - 8} y={sy(p.y!) - 10} className="chart-value" textAnchor="end">{yFormat(p.y!)}</text>}
+        {!narrow && series.filter((x) => !x.dashed).length === 1 && !markers.some((m) => m.x === p.x) && <text x={sx(p.x) - 8} y={sy(p.y!) - 10} className="chart-value" textAnchor="end">{yFormat(p.y!)}</text>}
       </g>; })}
       {markers.map((m) => <g key={m.text}><circle cx={sx(m.x)} cy={sy(m.y)} r="5" fill="var(--ds-surface)" stroke={color(m.color)} strokeWidth="2" />
         <text x={sx(m.x) < PAD.l + 70 ? sx(m.x) - 4 : Math.min(sx(m.x), w - PAD.r - 4)} y={sy(m.y) - 12} className="chart-value" textAnchor={sx(m.x) < PAD.l + 70 ? "start" : sx(m.x) > w - 120 ? "end" : "middle"}>{m.text}</text></g>)}
@@ -133,14 +122,14 @@ export function LineChart({ series, xLabel, yFormat, height = 220, zeroBased = t
 }
 
 /** Column chart: one or two series side by side per category, 2px apart, on one baseline. Null draws nothing. */
-export function ColumnChart({ categories, series, yFormat, height = 220, label }: {
-  categories: string[]; series: { key: string; name: string; color?: ChartColor; values: (number | null)[] }[]; yFormat: (y: number) => string; height?: number; label: string;
+export function ColumnChart({ categories, series, yFormat, yUnit = 1, height = 220, label }: {
+  categories: string[]; series: { key: string; name: string; color?: ChartColor; values: (number | null)[] }[]; yFormat: (y: number) => string; yUnit?: number; height?: number; label: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const all = series.flatMap((s) => s.values.filter((v): v is number => v != null));
   if (!categories.length) return <div ref={ref} />;
-  const ticks = niceTicks(0, Math.max(1, ...all));
+  const ticks = niceTicks(0, Math.max(0, ...all), yUnit);
   const yMax = ticks[ticks.length - 1];
   const w = Math.max(width, 240), plotW = w - PAD.l - PAD.r, plotH = height - PAD.t - PAD.b;
   const band = plotW / categories.length;
@@ -164,7 +153,7 @@ export function ColumnChart({ categories, series, yFormat, height = 220, label }
       {categories.map((c, i) => { const x0 = PAD.l + i * band + (band - group) / 2; return <g key={c} className={active === i ? "chart-col is-active" : "chart-col"} onPointerEnter={() => setActive(i)}>
         <rect x={PAD.l + i * band} y={PAD.t} width={band} height={plotH} fill="transparent" />
         {series.map((s, k) => { const v = s.values[i]; return v != null && v > 0 ? <path key={s.key} d={bar(x0 + k * (barW + 2), v)} fill={color(s.color)} /> : null; })}
-        {(i % every === 0 || i === last) && <text x={PAD.l + i * band + band / 2} y={height - 6} className="chart-tick" textAnchor="middle">{c}</text>}
+        {(last - i) % every === 0 && <text x={PAD.l + i * band + band / 2} y={height - 6} className="chart-tick" textAnchor="middle">{c}</text>}
       </g>; })}
       {series.length === 1 && series[0].values[last] != null && !narrow && <text x={PAD.l + last * band + band / 2} y={sy(series[0].values[last]!) - 6} className="chart-value" textAnchor="middle">{yFormat(series[0].values[last]!)}</text>}
     </svg>}

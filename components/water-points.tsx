@@ -1,5 +1,8 @@
 "use client";
 
+import { useSaveNote } from "@/components/save-note";
+import { Unit } from "@/components/ds";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/auth-gate";
 
@@ -61,7 +64,8 @@ export function WaterReading({ batches }: { batches: Batch[] }) {
   // Plain litres form (no water point, or "other").
   const [source, setSource] = useState(""), [kind, setKind] = useState<"METER" | "TANK">("METER");
   const [reading, setReading] = useState(""), [added, setAdded] = useState(""), [other, setOther] = useState("");
-  const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [rev, setRev] = useState(0);
+  const { note, say, fail, clear } = useSaveNote();
+  const [busy, setBusy] = useState(false), [rev, setRev] = useState(0);
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
@@ -92,19 +96,19 @@ export function WaterReading({ batches }: { batches: Batch[] }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy || missing) return;
-    setBusy(true); setMsg("");
+    setBusy(true); clear();
     try {
       const body = plain
         ? { batchId: batchId || null, source, kind, readingL: Number(reading), addedL: added === "" ? null : Number(added), otherUseL: other === "" ? null : Number(other), submissionId }
         : { batchId: batchId || null, waterPoint: point.name, submissionId, entry: { ...entry, depthAfterCm: entry.filled === true ? entry.depthAfterCm : undefined } };
       const d = await postJson("/api/water-readings", body);
       const used = d.usedSinceLast;
-      setMsg(used?.litres != null ? `Saved. ${Number(used.litres).toLocaleString()} L used since the last reading.` : used?.note ?? d.note ?? "Saved.");
+      say(used?.litres != null ? `Saved. ${Number(used.litres).toLocaleString()} L used since the last reading.` : used?.note ?? d.note ?? "Saved.");
       setReading(""); setAdded(""); setOther("");
       setEntry(point?.method === "DRINKERS" ? { emptied: false } : {});
       setSubmissionId(crypto.randomUUID());
       setRev(v => v + 1);
-    } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
+    } catch (err) { fail(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
   }
 
   return <form className="form water-reading" onSubmit={submit}>
@@ -119,16 +123,16 @@ export function WaterReading({ batches }: { batches: Batch[] }) {
       <label>Meter or tank<input value={source} onChange={e => setSource(e.target.value)} list="water-sources" placeholder="For example: House 1 meter" maxLength={80} required /></label>
       <datalist id="water-sources">{[...new Set(sources.map(x => x.source))].map(x => <option key={x} value={x} />)}</datalist>
       <label>Type<select value={kind} onChange={e => setKind(e.target.value as "METER" | "TANK")}><option value="METER">Meter dial (total litres)</option><option value="TANK">Tank level (litres in the tank)</option></select></label>
-      <label>Reading litres<input type="number" min="0" step="0.1" value={reading} onChange={e => setReading(e.target.value)} required />{last && <span className="muted">Last reading {last.readingL} L on {String(last.readAt).slice(0, 10)}.</span>}</label>
+      <label>Reading<Unit unit="litres"><input type="number" min="0" step="0.1" value={reading} onChange={e => setReading(e.target.value)} required /></Unit>{last && <span className="muted">Last reading {last.readingL} L on {formatDateTime(String(last.readAt))}.</span>}</label>
       {kind === "TANK" && <>
-        <label>Refilled since the last reading litres<input type="number" min="0" step="0.1" value={added} onChange={e => setAdded(e.target.value)} placeholder="0" /></label>
-        <label>Used for other things litres (cleaning, people)<input type="number" min="0" step="0.1" value={other} onChange={e => setOther(e.target.value)} placeholder="0" /></label>
+        <label>Refilled since the last reading<Unit unit="litres"><input type="number" min="0" step="0.1" value={added} onChange={e => setAdded(e.target.value)} placeholder="0" /></Unit></label>
+        <label>Used for other things (cleaning, people)<Unit unit="litres"><input type="number" min="0" step="0.1" value={other} onChange={e => setOther(e.target.value)} placeholder="0" /></Unit></label>
       </>}
     </>}
 
     {point && (point.method === "METER" || point.method === "AUTO_FILL_TANK") && <>
       {point.method === "AUTO_FILL_TANK" && <p className="muted">This tank refills itself, so its level does not show what the birds drank. Read the meter on the pipe into the tank.</p>}
-      <label>{point.method === "AUTO_FILL_TANK" ? "Inlet meter" : "Number on the meter"} ({unit})<input type="number" inputMode="decimal" min="0" step="any" value={String(entry.meter ?? "")} onChange={e => set("meter")(e.target.value)} required />{last && <span className="muted">Last reading {Number(last.readingL).toLocaleString()} L on {String(last.readAt).slice(0, 10)}.</span>}</label>
+      <label>{point.method === "AUTO_FILL_TANK" ? "Inlet meter" : "Number on the meter"} ({unit})<input type="number" inputMode="decimal" min="0" step="any" value={String(entry.meter ?? "")} onChange={e => set("meter")(e.target.value)} required />{last && <span className="muted">Last reading {Number(last.readingL).toLocaleString()} L on {formatDateTime(String(last.readAt))}.</span>}</label>
     </>}
 
     {point?.method === "TANK" && <>
@@ -146,7 +150,7 @@ export function WaterReading({ batches }: { batches: Batch[] }) {
 
     {point?.method === "BUCKETS" && <label>Buckets poured ({point.bucketL} L each)<input type="number" inputMode="numeric" min="0" step="1" value={String(entry.buckets ?? "")} onChange={e => set("buckets")(e.target.value)} required /></label>}
 
-    {msg && <p className="notice" role="status">{msg}</p>}
+    {note}
     <button type="submit" className="button button-primary" disabled={busy || missing}>{busy ? "Saving…" : "Save reading"}</button>
   </form>;
 }
@@ -161,7 +165,8 @@ export function WaterPointsSetup({ batches }: { batches: Batch[] }) {
   const [form, setForm] = useState(blankPoint);
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  const { note, say, fail, clear } = useSaveNote();
+  const [busy, setBusy] = useState(false);
   const [drawdown, setDrawdown] = useState({ name: "", startDepthCm: "", endDepthCm: "", minutes: "60" });
   const [drawdownMsg, setDrawdownMsg] = useState("");
 
@@ -171,7 +176,7 @@ export function WaterPointsSetup({ batches }: { batches: Batch[] }) {
   const tank = form.method === "TANK" || form.method === "AUTO_FILL_TANK";
 
   function edit(p: WaterPoint) {
-    setEditing(p.name); setOpen(true); setMsg("");
+    setEditing(p.name); setOpen(true); clear();
     const shape = p.shape ?? { type: "UPRIGHT_ROUND" };
     setForm({
       ...blankPoint, name: p.name, method: p.method, unit: p.unit ?? "L", shapeType: shape.type,
@@ -185,7 +190,7 @@ export function WaterPointsSetup({ batches }: { batches: Batch[] }) {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setBusy(true); setMsg("");
+    setBusy(true); clear();
     try {
       let shape: Shape | undefined;
       if (tank && (form.method === "TANK" || form.shapeType === "CALIBRATED" || Object.values(form.dims).some(Boolean))) {
@@ -200,13 +205,13 @@ export function WaterPointsSetup({ batches }: { batches: Batch[] }) {
         bucket: form.bucket, bucketUnit: form.bucketUnit, batchIds: form.batchIds,
       });
       setPoints(d.points); setForm(blankPoint); setEditing(null); setOpen(false);
-      setMsg("Water point saved. Workers can now pick it when they record water.");
-    } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
+      say("Water point saved. Workers can now pick it when they record water.");
+    } catch (err) { fail(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
   }
 
   async function remove(name: string) {
     if (!window.confirm(`Remove the water point "${name}"? Its readings are kept.`)) return;
-    try { const d = await postJson("/api/water-points", { name, remove: true }); setPoints(d.points); } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); }
+    try { const d = await postJson("/api/water-points", { name, remove: true }); setPoints(d.points); } catch (err) { fail(err instanceof Error ? err.message : "That did not save."); }
   }
 
   async function runDrawdown(e: FormEvent) {
@@ -228,7 +233,7 @@ export function WaterPointsSetup({ batches }: { batches: Batch[] }) {
       <span><strong>{p.name}</strong> · {METHOD_WORDS[p.method]}{describe(p) ? ` · ${describe(p)}` : ""}</span>
       <span className="ds-actions"><button type="button" className="button" onClick={() => edit(p)}>Edit</button><button type="button" className="button" onClick={() => remove(p.name)}>Remove</button></span>
     </li>)}</ul>}
-    {!open && <button type="button" className="button" onClick={() => { setForm(blankPoint); setEditing(null); setOpen(true); setMsg(""); }}>Add a water point</button>}
+    {!open && <button type="button" className="button" onClick={() => { setForm(blankPoint); setEditing(null); setOpen(true); clear(); }}>Add a water point</button>}
     {open && <form className="form" onSubmit={save}>
       <label>Name<input value={form.name} onChange={e => f("name")(e.target.value)} maxLength={80} placeholder="For example: House 1 meter" required /></label>
       <label>What is it?<select value={form.method} onChange={e => f("method")(e.target.value)}>{Object.entries(METHOD_WORDS).map(([v, w]) => <option key={v} value={v}>{w}</option>)}</select></label>
@@ -258,7 +263,7 @@ export function WaterPointsSetup({ batches }: { batches: Batch[] }) {
         <button type="button" className="button" onClick={() => { setOpen(false); setEditing(null); }}>Cancel</button>
       </div>
     </form>}
-    {msg && <p className="notice" role="status">{msg}</p>}
+    {note}
     {shapedAutoTanks.length > 0 && <form className="form" onSubmit={runDrawdown}>
       <h4>Timed test, inlet closed</h4>
       <p className="muted">Close the valve into the tank, note the depth, wait 15 minutes to a few hours, note it again, then open the valve.</p>

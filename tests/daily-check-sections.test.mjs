@@ -13,11 +13,11 @@ test("the daily check is grouped in the directive §41 sections, in order", () =
 
 test("every field of the check is still there", () => {
   for (const label of [
-    "<label>Batch<select", "<label>Date<input value={date}", "Birds that died (count these first)", "How the dead birds were disposed of",
+    "<label>Flock<select", "<label>Date<input value={date}", "Birds that died (count these first)", "How the dead birds were disposed of",
     "Cause, if known", "Birds culled (optional)", "Live birds (only if you counted them)", "Feed put in the feeders", "Which measure",
-    "Left in the feeders kg (if weighed)", "Spilt or spoiled kg", "Taken back to the store kg", "Water meter or tank", "Reading litres",
-    "Refilled since the last reading litres", "Water used litres", "Average weight kg", "Birds weighed", "House temperature °C",
-    "House humidity %", "Ammonia ppm", "Litter condition", "Panting observed", "Wing spreading observed", "Notes for today",
+    "Left in the feeders (if weighed)", "Spilt or spoiled", "Taken back to the store", "Water meter or tank", "<label>Reading<",
+    "Refilled since the last reading", "Water used", "Average weight", "Birds weighed", "House temperature",
+    "House humidity", "Ammonia", "Litter condition", "Panting observed", "Wing spreading observed", "Notes for today",
   ]) assert.ok(form.includes(label), label);
 });
 

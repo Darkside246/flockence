@@ -4,7 +4,7 @@
 .auth-shell{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr);background:var(--auth-panel-bg,var(--bg))}
 /* Sign-in pages have no bottom navigation bar, so they do not keep room for one. */
 body:has(> .auth-shell),body:has(> main.auth-shell){padding-bottom:0}
-html:not([data-theme]) .auth-shell,html[data-theme="poultry"] .auth-shell{--auth-panel-bg:#fbfaf5}
+html:not([data-theme]) .auth-shell,html[data-theme="poultry"] .auth-shell{--auth-panel-bg:#f8f9fb}
 .auth-photo{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:clamp(28px,4vw,56px);color:#fff;background:#1f3d1a;overflow:hidden}
 .auth-photo::before{content:"";position:absolute;inset:0;z-index:-2;background-image:var(--auth-photo-image);background-size:cover;background-position:50% 42%;filter:saturate(.92)}
 .auth-photo::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,40,16,.62) 0%,rgba(18,40,16,.30) 38%,rgba(14,32,12,.78) 100%)}
@@ -26,7 +26,7 @@ html:not([data-theme]) .auth-shell,html[data-theme="poultry"] .auth-shell{--auth
 .auth-brand{display:flex;align-items:center;gap:11px;margin-bottom:34px}.auth-brand strong{display:block;font-size:15px}.auth-brand span{display:block;color:var(--muted);font-size:10px;margin-top:3px}.auth-heading{margin-bottom:24px}.auth-heading h1{margin:0 0 7px;font-size:31px;letter-spacing:-.04em}.auth-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}.auth-message{padding:12px 13px;border-radius:13px;font-size:11px;line-height:1.45}.auth-error{background:var(--danger-soft);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 16%,var(--line))}.auth-success{background:var(--primary-soft);color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 16%,var(--line))}.auth-dev{background:var(--accent-soft);color:var(--warning);display:grid;gap:7px}.auth-dev a{word-break:break-all}.password-rule{color:var(--muted);font-size:10px;font-weight:500;line-height:1.45}.auth-links{display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:11px}.auth-links a{color:var(--primary);font-weight:800;text-decoration:none}.auth-links a:hover{text-decoration:underline}.form .button:disabled{opacity:.65;cursor:not-allowed;transform:none;box-shadow:none}
 /* The form sits flat on the warm-white panel on wide screens; the card look returns on phones. */
 .auth-panel .auth-card,html[data-theme]:not([data-theme="crystal"]) .auth-panel .auth-card{width:min(420px,100%);padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;border-radius:0}
-.auth-panel .form>.button-primary,.auth-choices>.button{width:100%;min-height:48px;justify-content:center;text-align:center}
+.auth-panel .form>.button-primary,.auth-choices>.button{width:100%;min-height:var(--control-h-lg);justify-content:center;text-align:center}
 .auth-panel .auth-brand{margin-bottom:28px}
 .auth-password{position:relative;display:block}
 .auth-password input{width:100%;padding-right:72px}

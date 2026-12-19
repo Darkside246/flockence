@@ -43,8 +43,8 @@ export function SensorAccounts() {
   const connected = accounts?.filter(a => a.connected).map(a => BRANDS[a.provider].name) ?? [];
 
   return <section className="section card">
-    <div className="section-head"><div><div className="hero-kicker">Smart devices</div><h3>Thermometers and humidity sensors</h3><p>Choose your sensor brand to connect it, or to see and choose its sensors. Flockence reads them about every 10 minutes and uses them in flock checks, Farm Vision and alerts.</p></div></div>
-    {error && <p className="notice" role="alert">{error}</p>}
+    <div className="section-head"><div><h2>Thermometers and humidity sensors</h2><p>Choose your sensor brand to connect it, or to see and choose its sensors. Flockence reads them about every 10 minutes and uses them in flock checks, Farm Vision and alerts.</p></div></div>
+    {error && <p className="notice-danger" role="alert">{error}</p>}
     {!accounts && !error && <p className="muted" role="status">Loading your sensor accounts…</p>}
     {accounts && <>
       <label className="sensor-brand-pick">Sensor brand
@@ -82,8 +82,8 @@ function AccountCard({ account, onChange }: { account: Account; onChange: (a: Ac
   return <article className={"sensor-account" + (account.connected ? " is-connected" : "")}>
     <header className="sensor-account-head">
       <span className="sensor-brand" aria-hidden="true">{brand.name.slice(0, 1)}</span>
-      <div><h4>{brand.name}</h4><p className="muted">{brand.how}</p></div>
-      <span className={"sensor-status" + (account.connected ? " on" : "")}>{account.connected ? "Connected" : "Not connected"}</span>
+      <div><h3>{brand.name}</h3><p className="muted">{brand.how}</p></div>
+      <span className={"ds-chip " + (account.connected ? "ok" : "plain")}>{account.connected ? "Connected" : "Not connected"}</span>
     </header>
 
     {!account.connected && <form className="sensor-connect" onSubmit={connect}>
@@ -104,7 +104,7 @@ function AccountCard({ account, onChange }: { account: Account; onChange: (a: Ac
 
     {account.connected && <>
       <p className="sensor-meta">{account.account} · {account.lastPollAt ? `Last read ${ago(account.lastPollAt)}` : "Not read yet"}</p>
-      {account.lastError && <p className="notice" role="status">{account.lastError}</p>}
+      {account.lastError && <p className="notice-danger" role="status">{account.lastError}</p>}
       {account.provider === "SENSORPUSH" && account.sensors.some(s => s.on) && <p className="muted sensor-meta">{historyText(account.sensors.filter(s => s.on))}</p>}
       {account.sensors.length === 0 ? <p className="muted">No thermometers were found in this account. Add them in the {brand.name} app, then reconnect.</p>
         : <ul className="sensor-list">{account.sensors.map(s => <li key={s.id}>
@@ -114,12 +114,12 @@ function AccountCard({ account, onChange }: { account: Account; onChange: (a: Ac
             <span className="sensor-value">{s.reading ? `${s.reading.temperatureC.toFixed(1)}°C${s.reading.humidityPercent != null ? ` · ${Math.round(s.reading.humidityPercent)}%` : ""}` : "—"}</span>
           </label>
         </li>)}</ul>}
-      <div className="sensor-actions">
+      <div className="ds-actions">
         <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={() => void run("save", () => send("PATCH", { provider: account.provider, on: ticked, readNow: true }), "Saved and read.")}>{busy === "save" ? "Reading…" : "Save and read now"}</button>
         <button type="button" className="button" disabled={Boolean(busy)} onClick={() => void run("off", () => send("DELETE", { provider: account.provider }), `${brand.name} disconnected. Past readings are kept.`)}>{busy === "off" ? "Disconnecting…" : "Disconnect"}</button>
       </div>
     </>}
-    {err && <p className="dialog-error" role="alert">{err}</p>}
+    {err && <p className="notice-danger" role="alert">{err}</p>}
     {msg && <p className="sensor-ok" role="status">{msg}</p>}
   </article>;
 }

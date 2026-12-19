@@ -587,7 +587,7 @@ try {
       } }));
       await page.goto(origin + "/settings#cameras");
       await page.setViewportSize({ width: 1280, height: 900 });
-      const search = page.getByRole("navigation", { name: "Main navigation" })
+      const search = page.locator(".app-header")
         .getByRole("button", { name: "Search Flockence", exact: true });
       await search.waitFor({ state: "visible" });
       const before = await search.boundingBox();

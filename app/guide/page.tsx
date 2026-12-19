@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Nav } from "@/components/nav";
 import type { SetupGuide, SetupStep } from "@/lib/setup-guide-rules.mjs";
 import { LEARNING_NOTE } from "@/lib/setup-guide-rules.mjs";
-import { HELP_GROUPS, HELP_TOPICS } from "@/lib/help-topics.mjs";
+import { HELP_GROUPS, HELP_TOPICS, pageName } from "@/lib/help-topics.mjs";
 import "./guide.css";
 
 /**
@@ -43,8 +43,10 @@ export default function GuidePage() {
 
   const topics = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return HELP_TOPICS.filter((t) => words.every((w) => (t.q + " " + t.steps.join(" ")).toLowerCase().includes(w)));
-  }, [query]);
+    // Feed counts can be switched off on this server; then its step is not in the guide and its page has nothing to open.
+    const counts = !guide || guide.steps.some((s) => s.id === "STOCK_COUNT");
+    return HELP_TOPICS.filter((t) => (counts || t.id !== "stock-count") && words.every((w) => (t.q + " " + t.steps.join(" ")).toLowerCase().includes(w)));
+  }, [query, guide]);
   const next = guide ? guide.next.map((id) => guide.steps.find((s) => s.id === id)).filter((s): s is SetupStep => Boolean(s)) : [];
   const percent = guide && guide.total ? Math.round((guide.doneCount / guide.total) * 100) : 0;
 
@@ -53,8 +55,10 @@ export default function GuidePage() {
     <Nav />
     <main id="main" tabIndex={-1} className="main guide-page">
       <section className="ds-card" aria-labelledby="guide-progress">
-        <div className="ds-card-head"><h2 id="guide-progress">Your set-up</h2></div>
+        <div className="ds-card-head"><h2 id="guide-progress">Your set-up</h2>
+          <button type="button" className="button" disabled={mail.busy} onClick={() => void emailMe()}>{mail.busy ? "Sending…" : "Email me this guide"}</button></div>
         <div className="ds-card-body ds-stack">
+          {mail.text && <p role={mail.error ? "alert" : "status"} className={mail.error ? "notice-danger" : "ops-message"}>{mail.text}</p>}
           {failed ? <div className="ds-error"><strong role="alert">The guide could not be loaded.</strong><div className="ds-actions"><button type="button" className="button" onClick={() => setRetry(retry + 1)}>Try again</button></div></div>
             : !guide ? <div aria-busy="true"><p role="status">Loading your guide…</p><span className="ds-skeleton" /></div>
             : <>
@@ -63,21 +67,17 @@ export default function GuidePage() {
               <p className="ds-field-hint">Steps are ticked from your own records. Daily steps are ticked when they were done in the last few days.</p>
             </>}
         </div>
-        <div className="ds-card-foot guide-foot">
-          {mail.text && <p role={mail.error ? "alert" : "status"} className={mail.error ? "guide-msg guide-msg-error" : "guide-msg"}>{mail.text}</p>}
-          <button type="button" className="button" disabled={mail.busy} onClick={() => void emailMe()}>{mail.busy ? "Sending…" : "Email me this guide"}</button>
-        </div>
       </section>
 
       {next.length > 0 && <section aria-labelledby="guide-next">
         <h2 id="guide-next" className="ds-section-title">Do these next</h2>
         <div className="guide-next">{next.map((s, i) => <article key={s.id} className="ds-card guide-next-card">
           <div className="ds-card-body ds-stack">
-            <h3><span className="guide-num" aria-hidden="true">{i + 1}</span>{s.title}{s.optional && <span className="ds-chip plain">Optional</span>}</h3>
+            <h3><span className="guide-num" aria-hidden="true">{i + 1}</span><span>{s.title}{s.optional && " (optional)"}</span></h3>
             <p>{s.why}</p>
             <ul>{s.how.map((h) => <li key={h}>{h}</li>)}</ul>
           </div>
-          <div className="ds-card-foot"><Link className="button button-primary" href={s.where}>Open</Link></div>
+          <div className="ds-card-foot"><Link className="button button-primary" href={s.where}>Open {pageName(s.where)}</Link></div>
         </article>)}</div>
       </section>}
 
@@ -87,7 +87,7 @@ export default function GuidePage() {
           const st = statusOf(s);
           return <li key={s.id}><details>
             <summary><span className="guide-step-title">{s.title}{s.optional && " (optional)"}</span><span className={"ds-chip " + st.tone}>{st.text}</span></summary>
-            <div className="guide-step-body"><p>{s.why}</p><ul>{s.how.map((h) => <li key={h}>{h}</li>)}</ul><div className="ds-actions"><Link className="button" href={s.where}>Open</Link></div></div>
+            <div className="guide-step-body"><p>{s.why}</p><ul>{s.how.map((h) => <li key={h}>{h}</li>)}</ul><div className="ds-actions"><Link className="button" href={s.where}>Open {pageName(s.where)}</Link></div></div>
           </details></li>;
         })}</ol>
         <div className="ds-card-body guide-learn"><p><strong>How Flockence learns your farm.</strong> {LEARNING_NOTE}</p></div>
@@ -104,7 +104,7 @@ export default function GuidePage() {
             return <div key={group} className="guide-help-group"><h3>{group}</h3>
               {items.map((t) => <details key={t.id} className="guide-topic"><summary>{t.q}</summary>
                 <div className="guide-step-body"><ol>{t.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-                  {t.where !== "/guide" && <div className="ds-actions"><Link className="button" href={t.where}>Open</Link></div>}</div>
+                  {t.where !== "/guide" && <div className="ds-actions"><Link className="button" href={t.where}>Open {pageName(t.where)}</Link></div>}</div>
               </details>)}
             </div>;
           })}

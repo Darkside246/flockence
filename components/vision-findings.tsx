@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { askBox } from "@/components/ask-dialog";
+import { penLabel } from "@/lib/pen-label.mjs";
 
 type Finding = {
   id: string; kind: string; title: string; detail: string | null; severity: string; state: string; confidence: string | null;
@@ -57,7 +58,7 @@ export function VisionFindings({ pens, canReview }: { pens: { id: string; name: 
           <strong>{f.title}</strong>
           <span className="finding-state">{stateLabel[f.state] ?? f.state}</span>
         </div>
-        <p className="finding-where">{[f.penName && `Pen ${f.penName}`, f.cameraName && `Camera ${f.cameraName}`, `seen ${when(f.lastSeenAt)}`, f.occurrences > 1 && `${f.occurrences} times since ${when(f.firstSeenAt)}`, f.confidence && `model confidence ${f.confidence.toLowerCase()}`].filter(Boolean).join(" · ")}</p>
+        <p className="finding-where">{[f.penName && penLabel(f.penName), f.cameraName && `Camera ${f.cameraName}`, `seen ${when(f.lastSeenAt)}`, f.occurrences > 1 && `${f.occurrences} times since ${when(f.firstSeenAt)}`, f.confidence && `model confidence ${f.confidence.toLowerCase()}`].filter(Boolean).join(" · ")}</p>
         {f.detail && <p className="finding-detail">{f.detail}</p>}
         <div className="finding-actions">
           {f.evidenceUrl && <a className="button" href={f.evidenceUrl} target="_blank" rel="noreferrer">See the picture</a>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 
 type Sensor = { name: string; show: boolean; penId: string | null; highC: number | null; lowC: number | null; record: boolean;
   latest: { readAt: string; temperatureC: number; humidityPercent: number | null; source: string } | null; status: "HIGH" | "LOW" | "OK" };
@@ -55,9 +56,9 @@ export function SensorLayout() {
   }
 
   return <section className="section card">
-    <div className="section-head"><div><div className="hero-kicker">Smart devices</div><h3>Sensors and pens</h3>
+    <div className="section-head"><div><h2>Sensors and pens</h2>
       <p>Tick what the dashboard shows, put each sensor in its pen, and set when it is too hot or too cold. Past a limit, Flockence checks that pen&apos;s camera straight away, alerts you (WhatsApp through Oriya too), and can have the camera record a clip.</p></div></div>
-    {error && <p className="notice" role="alert">{error}</p>}
+    {error && <p className="notice-danger" role="alert">{error}</p>}
     {!data && !error && <p className="muted" role="status">Loading sensors…</p>}
     {data && data.sensors.length === 0 && <p className="muted">No sensor readings yet. Connect an account above; readings appear within about 10 minutes.</p>}
     {data && data.sensors.length > 0 && <>
@@ -65,22 +66,22 @@ export function SensorLayout() {
         <label><input type="checkbox" checked={show.temperature} onChange={(e) => setShow((s) => ({ ...s, temperature: e.target.checked }))} /> Temperature</label>
         <label><input type="checkbox" checked={show.humidity} onChange={(e) => setShow((s) => ({ ...s, humidity: e.target.checked }))} /> Humidity</label>
       </fieldset>
-      <div className="table-wrap"><table className="sensor-layout-table">
-        <thead><tr><th scope="col">Show</th><th scope="col">Sensor and latest reading</th><th scope="col">Pen</th><th scope="col">Too hot °C</th><th scope="col">Too cold °C</th><th scope="col">Record a clip</th></tr></thead>
-        <tbody>{data.sensors.map((s) => {
+      <div className="ds-table-wrap"><table className="ds-table readings-table sensor-layout-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Sensor and latest reading</th><th role="columnheader" scope="col">Pen</th><th role="columnheader" scope="col">Too hot °C</th><th role="columnheader" scope="col">Too cold °C</th><th role="columnheader" scope="col">Show</th><th role="columnheader" scope="col">Record a clip</th></tr></thead>
+        <tbody role="rowgroup">{data.sensors.map((s) => {
           const r = rows[s.name]; if (!r) return null;
           const pen = data.pens.find((p) => p.id === r.penId);
-          return <tr key={s.name} className={s.status !== "OK" ? "is-alert" : undefined}>
-            <td><input type="checkbox" aria-label={`Show ${s.name} on the dashboard`} checked={r.show} onChange={(e) => set(s.name, { show: e.target.checked })} /></td>
-            <td><strong>{s.name}</strong>
-              <div className="muted">{s.latest ? <>{s.latest.temperatureC.toFixed(1)} °C{s.latest.humidityPercent != null ? ` · ${s.latest.humidityPercent.toFixed(0)}%` : ""} · {ago(s.latest.readAt)}</> : "No recent reading"}
-                {s.status === "HIGH" ? " · too hot" : s.status === "LOW" ? " · too cold" : ""}</div></td>
-            <td><select aria-label={`Pen for ${s.name}`} value={r.penId} onChange={(e) => set(s.name, { penId: e.target.value })}>
+          return <tr role="row" key={s.name} className={s.status !== "OK" ? "is-alert" : undefined}>
+            <th role="rowheader" scope="row"><strong>{s.name}</strong>
+              <div className="reading-note">{s.latest ? <>{s.latest.temperatureC.toFixed(1)} °C{s.latest.humidityPercent != null ? ` · ${s.latest.humidityPercent.toFixed(0)}%` : ""} · {ago(s.latest.readAt)}</> : "No recent reading"}
+                {s.status === "HIGH" ? " · too hot" : s.status === "LOW" ? " · too cold" : ""}</div></th>
+            <td role="cell" data-label="Pen" className="wide"><select aria-label={`Pen for ${s.name}`} value={r.penId} onChange={(e) => set(s.name, { penId: e.target.value })}>
                 <option value="">Not in a pen</option>{data.pens.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-              {pen && <div className="muted">{pen.cameras.length ? `Camera: ${pen.cameras.join(", ")}` : "No camera in this pen yet"}</div>}</td>
-            <td><input type="number" inputMode="decimal" step="0.5" min={-10} max={60} aria-label={`Too hot for ${s.name}`} value={r.highC} placeholder="none" disabled={!r.penId} onChange={(e) => set(s.name, { highC: e.target.value })} /></td>
-            <td><input type="number" inputMode="decimal" step="0.5" min={-10} max={60} aria-label={`Too cold for ${s.name}`} value={r.lowC} placeholder="none" disabled={!r.penId} onChange={(e) => set(s.name, { lowC: e.target.value })} /></td>
-            <td><input type="checkbox" aria-label={`Record a clip when ${s.name} is past a limit`} checked={r.record} disabled={!r.penId} onChange={(e) => set(s.name, { record: e.target.checked })} /></td>
+              {pen && <div className="reading-note">{pen.cameras.length ? `Camera: ${pen.cameras.join(", ")}` : "No camera in this pen yet"}</div>}</td>
+            <td role="cell" data-label="Too hot °C"><input type="number" inputMode="decimal" step="0.5" min={-10} max={60} aria-label={`Too hot for ${s.name}`} value={r.highC} placeholder="none" disabled={!r.penId} onChange={(e) => set(s.name, { highC: e.target.value })} /></td>
+            <td role="cell" data-label="Too cold °C"><input type="number" inputMode="decimal" step="0.5" min={-10} max={60} aria-label={`Too cold for ${s.name}`} value={r.lowC} placeholder="none" disabled={!r.penId} onChange={(e) => set(s.name, { lowC: e.target.value })} /></td>
+            <td role="cell" data-label="On the dashboard"><input type="checkbox" aria-label={`Show ${s.name} on the dashboard`} checked={r.show} onChange={(e) => set(s.name, { show: e.target.checked })} /></td>
+            <td role="cell" data-label="Record a clip"><input type="checkbox" aria-label={`Record a clip when ${s.name} is past a limit`} checked={r.record} disabled={!r.penId} onChange={(e) => set(s.name, { record: e.target.checked })} /></td>
           </tr>;
         })}</tbody></table></div>
       <div className="sensor-limits">
@@ -91,7 +92,7 @@ export function SensorLayout() {
       <p className="muted">When readings are taken: every 10 minutes with the camera round, again just before each camera picture (so the picture and the pen&apos;s readings belong together), and whenever you press <strong>Read now</strong> (at most once a minute). Opening this page does not read them. A sensor sends its values to its own cloud every few minutes, so &quot;now&quot; is that sensor&apos;s latest upload; the time shown is when Flockence received it.</p>
       <div className="actions"><button type="button" className="button button-primary" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save sensors and limits"}</button><button type="button" className="button" disabled={reading} onClick={() => void readNow()}>{reading ? "Reading…" : "Read now"}</button>{msg && <span className="sensor-ok" role="status">{msg}</span>}</div>
       {data.events.length > 0 && <details className="sensor-events"><summary>Recent temperature alerts ({data.events.length})</summary>
-        <ul>{data.events.map((e) => <li key={e.at + e.sensor}><strong>{new Date(e.at).toLocaleString()}</strong>: {e.penName ?? "A pen"} {e.status === "HIGH" ? "too hot" : "too cold"}, {e.temperatureC} °C (limit {e.limitC} °C, {e.sensor}). {e.checked ? `${e.checked} camera check${e.checked === 1 ? "" : "s"}` : "No camera check"}{e.recorded ? `, ${e.recorded} clip${e.recorded === 1 ? "" : "s"} recording` : ""}.{e.note ? ` ${e.note}` : ""}</li>)}</ul>
+        <ul>{data.events.map((e) => <li key={e.at + e.sensor}><strong>{formatDateTime(e.at)}</strong>: {e.penName ?? "A pen"} {e.status === "HIGH" ? "too hot" : "too cold"}, {e.temperatureC} °C (limit {e.limitC} °C, {e.sensor}). {e.checked ? `${e.checked} camera check${e.checked === 1 ? "" : "s"}` : "No camera check"}{e.recorded ? `, ${e.recorded} clip${e.recorded === 1 ? "" : "s"} recording` : ""}.{e.note ? ` ${e.note}` : ""}</li>)}</ul>
       </details>}
     </>}
   </section>;

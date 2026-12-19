@@ -1,13 +1,13 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { formatDate, formatDateTime } from "@/lib/ds-format.mjs";
 import { tabListKeys } from "@/lib/tab-keys.mjs";
 
 type Entity = "MortalityEvent" | "FeedPurchase" | "FeedUsage" | "SlaughterEvent";
 type Row = { entity: Entity; id: string; date: string; title: string; detail: string; locked: string | null };
 
 const KIND_LABEL: Record<string, string> = { DIED: "died", CULLED: "culled", MISSING: "missing" };
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const fromDailyCheck = (id: string) => id.startsWith("daily:") || id.startsWith("daily-died:") || id.startsWith("daily-culled:");
 
 async function list<T>(url: string): Promise<T[]> {
@@ -50,11 +50,11 @@ export function RecentRecords({ canCancel, refreshKey = 0, onChanged }: { canCan
     <div className="section-head"><div><h3>Recent records</h3><p>Entered something by mistake? Cancel it with a reason. It is kept in the history, and the bird and feed totals follow.</p></div>
       <div className="section-tabs" role="tablist" aria-label="Records" onKeyDown={tabListKeys}><button type="button" role="tab" aria-selected={view === "recent"} className={view === "recent" ? "active" : ""} onClick={() => setView("recent")}>Recent</button><button type="button" role="tab" aria-selected={view === "cancelled"} className={view === "cancelled" ? "active" : ""} onClick={() => setView("cancelled")}>Cancelled</button></div></div>
     {view === "cancelled" ? <CancelledRecords canRestore={canCancel} onChanged={() => { void load(); onChanged?.(); }} /> : <>
-    {error && <p className="notice" role="alert">{error}</p>}
+    {error && <p className="notice-danger" role="alert">{error}</p>}
     {!rows && !error && <p className="muted" role="status">Loading…</p>}
-    {rows && rows.length === 0 && <p className="muted">Nothing recorded yet.</p>}
+    {rows && rows.length === 0 && <div className="ds-empty"><strong>Nothing recorded yet</strong><p>Losses, feed and slaughters appear here once saved.</p></div>}
     {rows && rows.length > 0 && <ul className="record-list">{rows.map((r) => <li key={r.entity + r.id} className="record-row">
-      <span className="record-date">{day(r.date)}</span>
+      <span className="record-date">{formatDate(r.date)}</span>
       <span className="record-main"><strong>{r.title}</strong>{r.detail && <small>{r.detail}</small>}</span>
       <span className="record-action">{!canCancel ? null : r.locked ? <small className="muted">{r.locked}</small> : <button type="button" className="button" onClick={() => setTarget(r)}>Cancel</button>}</span>
     </li>)}</ul>}
@@ -89,11 +89,11 @@ function CancelDialog({ row, onClose, onDone }: { row: Row | null; onClose: () =
   return <dialog ref={ref} className="ui-dialog" aria-labelledby="cancel-record-title" onClose={onClose} onCancel={(e) => { if (busy) e.preventDefault(); }}>
     <form onSubmit={submit}>
       <h3 id="cancel-record-title">Cancel this record?</h3>
-      {row && <p><strong>{row.title}</strong> on {day(row.date)}{row.detail ? ` (${row.detail})` : ""}.</p>}
+      {row && <p><strong>{row.title}</strong> on {formatDate(row.date)}{row.detail ? ` (${row.detail})` : ""}.</p>}
       {row?.entity === "SlaughterEvent" && <p className="muted">The birds go back to the flock and the meat stock it made is reversed. If any of that meat has been sold or moved, it cannot be cancelled until those records are corrected.</p>}
       <label>Why is it being cancelled?<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="For example: entered against the wrong flock" required autoFocus /></label>
       {error && <p className="dialog-error" role="alert">{error}</p>}
-      {result && <p className="notice" role="status">{result}</p>}
+      {result && <p className="ops-message save-note" role="status">{result}</p>}
       <div className="dialog-actions">
         <button type="button" onClick={onClose} disabled={busy}>Keep it</button>
         <button type="submit" className="button button-danger" disabled={busy || reason.trim().length < 3 || Boolean(result)}>{busy ? "Cancelling…" : "Cancel record"}</button>
@@ -130,14 +130,14 @@ function CancelledRecords({ canRestore, onChanged }: { canRestore: boolean; onCh
       await load(); onChanged();
     } catch (e) { setErr(e instanceof Error ? e.message : "Could not restore."); } finally { setBusy(""); }
   }
-  if (err && !rows) return <p className="notice" role="alert">{err}</p>;
+  if (err && !rows) return <p className="notice-danger" role="alert">{err}</p>;
   if (!rows) return <p className="muted" role="status">Loading…</p>;
-  if (!rows.length) return <p className="muted">Nothing has been cancelled.</p>;
+  if (!rows.length) return <div className="ds-empty"><strong>Nothing has been cancelled</strong><p>Cancelled records stay here with the reason given.</p></div>;
   return <>
     {err && <p className="dialog-error" role="alert">{err}</p>}
-    {msg && <p className="notice" role="status">{msg}</p>}
+    {msg && <p className="ops-message save-note" role="status">{msg}</p>}
     <ul className="record-list">{rows.map((c) => <li key={c.id} className="record-row">
-      <span className="record-date">{day(c.voidedAt)}</span>
+      <span className="record-date">{formatDateTime(c.voidedAt)}</span>
       <span className="record-main"><strong>{ENTITY_LABEL[c.entity] ?? c.entity}: {describe(c)}</strong><small>Cancelled: {c.reason}</small></span>
       <span className="record-action">{canRestore && RESTORABLE.has(c.entity) ? <button type="button" className="button" disabled={Boolean(busy)} onClick={() => void restore(c)}>{busy === c.id ? "Restoring…" : "Restore"}</button> : <small className="muted">{RESTORABLE.has(c.entity) ? "" : "Enter it again"}</small>}</span>
     </li>)}</ul>

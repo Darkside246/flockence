@@ -1,5 +1,6 @@
 "use client";
 import { formatDateTime } from "@/lib/ds-format.mjs";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MONITORING_OPERATIONS, readingAge } from "@/lib/monitoring-operations.mjs";
@@ -38,15 +39,15 @@ export function EnvironmentReadings({ id, refreshKey }: { id: string; refreshKey
     return () => controller.abort();
   }, [refreshKey]);
   return <section className="card" id={id} aria-labelledby={id + "-title"}>
-    <div className="section-head"><div><h2 id={id + "-title"}>Environmental readings</h2><p>The latest reading from each room thermometer linked in Settings → Devices &amp; plan, with when it was measured.{data ? ` Thermometers silent for more than ${data.windowDays} days are not shown.` : ""}</p></div></div>
-    {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading readings…</p> : data.readings.length === 0 ? <p>No thermometer readings in the last {data.windowDays} days.</p> :
-      <div className="ds-table-wrap"><table className="ds-table">
-        <thead><tr><th scope="col">Thermometer</th><th scope="col" className="num">Temperature</th><th scope="col" className="num">Humidity</th><th scope="col">Measured</th></tr></thead>
-        <tbody>{data.readings.map((r) => <tr key={r.sensor}>
-          <th scope="row">{r.sensor}</th>
-          <td className="num">{r.temperatureC.toFixed(1)} °C</td>
-          <td className="num">{r.humidityPercent == null ? "Not measured" : r.humidityPercent.toFixed(0) + "%"}</td>
-          <td><time dateTime={r.readAt}>{formatDateTime(r.readAt)}</time> <span className="muted">· {readingAge(r.readAt, now)}</span></td>
+    <div className="section-head"><div><h2 id={id + "-title"}>Environmental readings</h2><p>The latest reading from each room thermometer linked in <Link href="/settings#devices">Settings → Devices &amp; plan</Link>, with when it was measured.{data ? ` Thermometers silent for more than ${data.windowDays} days are not shown.` : ""}</p></div></div>
+    {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading readings…</p> : data.readings.length === 0 ? <div className="ds-empty"><strong>No thermometer readings in the last {data.windowDays} days</strong></div> :
+      <div className="ds-table-wrap"><table className="ds-table readings-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Thermometer</th><th role="columnheader" scope="col" className="num">Temperature</th><th role="columnheader" scope="col" className="num">Humidity</th><th role="columnheader" scope="col">Measured</th></tr></thead>
+        <tbody role="rowgroup">{data.readings.map((r) => <tr role="row" key={r.sensor}>
+          <th role="rowheader" scope="row">{r.sensor}</th>
+          <td role="cell" data-label="Temperature" className="num">{r.temperatureC.toFixed(1)} °C</td>
+          <td role="cell" data-label="Humidity" className="num">{r.humidityPercent == null ? "Not measured" : r.humidityPercent.toFixed(0) + "%"}</td>
+          <td role="cell" data-label="Measured" className="wide"><time dateTime={r.readAt}>{formatDateTime(r.readAt)}</time><span className="reading-note">{readingAge(r.readAt, now)}</span></td>
         </tr>)}</tbody>
       </table></div>}
   </section>;

@@ -106,60 +106,44 @@ export function FoodSafetyChecklist() {
     <section className="section card">
       <div className="section-head">
         <div>
-          <div className="hero-kicker">Food safety round</div>
           <h2>Before food leaves the farm</h2>
-          <p>Use this as a practical pre-operation and release checklist. It is guidance, not a legal compliance certificate or substitute for the farm's approved SOPs, HACCP plan or competent-authority requirements.</p>
+          <p>Use this as a practical pre-operation and release checklist. It is guidance, not a legal compliance certificate or substitute for the farm's approved SOPs, HACCP plan or competent-authority requirements. Decide from recorded evidence, and follow the site SOP before release.</p>
         </div>
-        <span className="badge">{progress}% COMPLETE</span>
+        <span className={"ds-chip " + (incomplete.length === 0 ? "ok" : "plain")}>{done} of {total} checked · {progress}%</span>
       </div>
 
-      <div className="stats">
-        <div><span>Checks complete</span><strong>{done} / {total}</strong></div>
-        <div><span>Still open</span><strong>{incomplete.length}</strong></div>
-        <div><span>Decision basis</span><strong>Recorded evidence</strong></div>
-        <div><span>Release rule</span><strong>Follow site SOP</strong></div>
-      </div>
-
-      <div className="list" style={{ marginTop: 16 }}>
+      <div className="fs-groups">
         {groups.map(group => (
-          <div className="card" key={group.title}>
-            <div className="section-head">
-              <div><h3>{group.title}</h3><p className="muted">{group.checks.length} checks</p></div>
-              <span className="badge">{group.checks.filter(check => complete[check.id]).length}/{group.checks.length}</span>
-            </div>
-            <div className="list">
-              {group.checks.map(check => (
-                <label className="card row" key={check.id} style={{ cursor: "pointer" }}>
-                  <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(complete[check.id])}
-                      onChange={event => setComplete(current => ({ ...current, [check.id]: event.target.checked }))}
-                      aria-label={check.label}
-                    />
-                    <div>
-                      <strong>{check.label}</strong>
-                      <span>{check.detail}</span>
-                    </div>
-                  </div>
-                </label>
-              ))}
-            </div>
-          </div>
+          <fieldset className="check-section fs-group" key={group.title}>
+            <legend>{group.title}</legend>
+            <p className="muted check-section-hint">{group.checks.filter(check => complete[check.id]).length} of {group.checks.length} checked</p>
+            {group.checks.map(check => (
+              <label className="fs-check" key={check.id}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(complete[check.id])}
+                  onChange={event => setComplete(current => ({ ...current, [check.id]: event.target.checked }))}
+                  aria-label={check.label}
+                  aria-describedby={"fs-" + check.id}
+                />
+                <span><strong>{check.label}</strong><small id={"fs-" + check.id}>{check.detail}</small></span>
+              </label>
+            ))}
+          </fieldset>
         ))}
       </div>
 
       {incomplete.length === 0
-        ? <p className="notice" role="status">All checklist items are marked complete for this working round. Confirm the underlying records and site procedures before releasing product.</p>
-        : <p className="notice notice-danger" role="status">{incomplete.length} checklist item{incomplete.length === 1 ? "" : "s"} remain open. Resolve the control or document the approved corrective action before release.</p>}
+        ? <p className="ops-message save-note" role="status">All checklist items are marked complete for this working round. Confirm the underlying records and site procedures before releasing product.</p>
+        : <p className="notice-warning" role="status">{incomplete.length} checklist item{incomplete.length === 1 ? " is" : "s are"} still open. Resolve the control or document the approved corrective action before release.</p>}
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+      <div className="ds-actions fs-actions">
         <button className="button" type="button" onClick={() => { setComplete({}); try { window.localStorage.removeItem(storageKey); } catch {} }}>Reset round</button>
         <a className="button" href="/inventory">Review cold-chain and stock records</a>
         <a className="button" href="/health">Review health and treatment records</a>
       </div>
 
-      <p className="muted" style={{ marginTop: 14, fontSize: 12 }}>
+      <p className="muted fs-source">
         Reference framework: Codex General Principles of Food Hygiene (CXC 1-1969), including GHP and HACCP principles; the 2026 Codex revision to the guidelines for Campylobacter and Salmonella control in chicken meat; and Barbados food-hygiene requirements for food handlers. Local law, approved procedures and competent-authority instructions take precedence. This browser checklist is a convenience aid and is not the farm's official food-safety record.
       </p>
     </section>

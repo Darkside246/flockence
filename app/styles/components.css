@@ -8,7 +8,10 @@
 /* Page header: in-page variant for sections that need their own title row. */
 .ds-page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
 .ds-page-header > div { min-width: 0; }
-.ds-page-header h1, .ds-page-header h2 { margin: 0; font-size: var(--text-2xl); }
+/* An h1 here is the page title (26px); an h2 heads a section inside a page, so it stays below the title (18px). */
+.ds-page-header h1, .ds-page-header h2 { margin: 0; font-weight: var(--weight-semibold); }
+.ds-page-header h1 { font-size: var(--text-page); }
+.ds-page-header h2 { font-size: var(--text-xl); }
 .ds-page-header p { margin: 2px 0 0; color: var(--ds-text-2); font-size: var(--text-sm); }
 .ds-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 /* Older button rows (sensors, inspections, health cases, Wyze bridge) used "actions" with no style, so their buttons touched. */
@@ -18,11 +21,11 @@
 
 /* Card with optional head and foot. */
 .ds-card { background: var(--ds-surface); color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); box-shadow: var(--elev-1); min-width: 0; }
-.ds-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--ds-border); }
-.ds-card-head :is(h2, h3) { margin: 0; font-size: var(--text-md); }
-.ds-card-head p { margin: 0; color: var(--ds-text-2); font-size: var(--text-xs); }
-.ds-card-body { padding: var(--space-4); }
-.ds-card-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--ds-border); }
+.ds-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 52px; padding: 10px var(--space-5); border-bottom: 1px solid var(--ds-border); }
+.ds-card-head :is(h2, h3) { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.ds-card-head p { margin: 0; color: var(--ds-text-2); font-size: var(--text-sm); }
+.ds-card-body { padding: var(--space-5); }
+.ds-card-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--ds-border); }
 
 /* Inline data group: label/value pairs in a tight wrapping row. */
 .ds-data { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; }
@@ -52,29 +55,33 @@
 /* position: relative keeps absolutely placed content (screen-reader-only headings) inside the scrolling box, so a wide
    table scrolls on its own instead of widening the page (phase 13 review: Flocks on a tablet). */
 .ds-table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
-.ds-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.ds-table thead th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 11px; font-weight: var(--weight-bold); letter-spacing: .04em; text-transform: uppercase; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--ds-border); }
-.ds-table tbody th { text-align: left; font-size: var(--text-sm); }
-.ds-table :is(td, tbody th) { padding: 9px 12px; border-bottom: 1px solid var(--ds-border); color: var(--ds-text); vertical-align: middle; }
+/* Premium sizes (doc 41): 40px header row in sentence case, 50px body rows, 16px side padding. */
+.ds-table { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
+.ds-table thead th { position: sticky; top: 0; z-index: 1; height: 40px; padding: 0 var(--space-4); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); text-align: left; white-space: nowrap; border-bottom: 1px solid var(--ds-border); }
+.ds-table tbody th { text-align: left; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.ds-table :is(td, tbody th) { height: 50px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--ds-border); color: var(--ds-text); vertical-align: middle; }
 .ds-table tbody tr:last-child :is(td, th) { border-bottom: 0; }
 .ds-table tbody tr:hover { background: color-mix(in srgb, var(--ds-surface-2) 60%, transparent); }
 .ds-table :is(.num, [data-num]) { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Filters bar. */
 .ds-filters { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-.ds-filters :is(input, select) { width: auto; min-width: 160px; min-height: var(--control-h-sm); padding-block: 4px; }
+/* Text boxes and dropdowns only: a checkbox given 160px sat far from its label (Suppliers' "Show inactive"). */
+.ds-filters :is(input:not([type="checkbox"]):not([type="radio"]), select) { width: auto; min-width: 160px; min-height: var(--control-h-sm); padding-block: 4px; }
 .ds-filters .grow { flex: 1 1 220px; }
 
 /* Tabs (role="tablist"). The legacy .tab / .tabs markup gets the same look. */
-.ds-tabs, .tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--ds-border); margin-bottom: var(--space-4); }
-.ds-tab, .tabs .tab { flex: none; min-height: 36px; padding: 0 var(--space-3); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-bold); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.ds-tabs, .tabs { display: flex; gap: var(--space-5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--ds-border); margin-bottom: var(--space-4); }
+.ds-tab, .tabs .tab { flex: none; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ds-text-2); font-size: var(--text-md); font-weight: var(--weight-medium); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .ds-tab:hover, .tabs .tab:hover { color: var(--ds-text); }
-.ds-tab[aria-selected="true"], .ds-tab.active, .tabs .tab.active { color: var(--ds-accent); border-bottom-color: var(--ds-accent); }
+.ds-tab[aria-selected="true"], .ds-tab.active, .tabs .tab.active { color: var(--ds-text); font-weight: var(--weight-semibold); border-bottom-color: var(--ds-accent); }
 
 /* Button sizes and the ghost variant. */
 .ds-btn-sm { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
-.ds-btn-ghost { background: transparent; border-color: transparent; color: var(--ds-accent); }
-.ds-btn-ghost:hover:enabled { background: var(--ds-accent-soft); border-color: transparent; }
+.ds-btn-ghost {
+  --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--ds-accent); --btn-shadow: none;
+  --btn-bg-hover: var(--ds-accent-soft); --btn-border-hover: transparent; --btn-fg-hover: var(--ds-accent); --btn-shadow-hover: none;
+}
 
 /* Form field group. */
 .ds-field { display: grid; gap: 6px; min-width: 0; }
@@ -185,7 +192,7 @@
   .layer-trend { gap: 4px; padding: var(--space-2) 6px; min-height: 160px; }
   .layer-trend-day { height: 136px; grid-template-rows: 18px 1fr 16px; }
   .layer-trend-count, .layer-trend-label { font-size: 10px; }
-  .ds-filters :is(input, select) { min-width: 0; flex: 1 1 140px; }
+  .ds-filters :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-width: 0; flex: 1 1 140px; }
 }
 @media (max-width: 430px) {
 }
@@ -210,9 +217,18 @@
 .flocks-actions .row-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; }
 .flocks-actions .button { white-space: nowrap; }
 .flocks-actions .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
-.flocks-mortality { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr) auto; align-items: end; }
-.flocks-new { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; }
+/* Labels line up across the row (fields can differ in height, e.g. a date picker); the button still sits on the baseline. */
+.flocks-mortality { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr) auto; align-items: start; }
+/* The flock table fills the card edge to edge instead of a box inside a box (doc 41 panels). */
+.flocks-list .ds-table-wrap { margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); border: 0; border-top: 1px solid var(--ds-border); border-radius: 0 0 var(--ds-card-radius) var(--ds-card-radius); }
+.flocks-list .ds-table :is(thead th:first-child, tbody th[scope="row"]) { padding-left: var(--space-5); }
+.flocks-list .ds-table :is(thead th:last-child, td:last-child) { padding-right: var(--space-5); }
+.flocks-new { position: sticky; top: var(--sticky-top); max-height: calc(100dvh - var(--sticky-top) - var(--space-4)); overflow-y: auto; }
 .flocks-new .grid2 { gap: var(--space-2) var(--space-3); }
+/* Beside the list the form column is narrow: one field per row there, so choices such as the production system and
+   chick dealer are never cut off. Two per row again when the form has the width (tablets, where it sits below). */
+.flocks-new { container: flocks-new / inline-size; }
+@container flocks-new (max-width: 460px) { .flocks-new .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .flocks-sub { margin-top: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--ds-border); }
 .flocks-sub .section-head h3 { font-size: var(--text-sm); }
 .flocks-advanced > summary { cursor: pointer; font-weight: var(--weight-bold); font-size: var(--text-sm); color: var(--ds-text); }
@@ -229,10 +245,12 @@
   /* The title bar keeps one action on phones; Record mortality is right under the list. */
   .shell .topbar .ds-actions .button:not(.button-primary) { display: none; }
   .shell .topbar .ds-actions .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
+  .flocks-list .ds-table-wrap { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); }
   .flocks-table thead { display: none; }
   .flocks-table, .flocks-table tbody, .flocks-table tr { display: block; }
-  .flocks-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--ds-border); }
-  .flocks-table :is(th[scope="row"], td) { padding: 0; border: 0; }
+  .flocks-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--ds-border); }
+  /* Stacked into a card per flock: cells size to their content, not the 50px table row. */
+  .flocks-table :is(th[scope="row"], td) { height: auto; padding: 0; border: 0; }
   .flocks-table th[scope="row"], .flocks-table .flocks-actions { grid-column: 1 / -1; }
   .flocks-table td.num { text-align: left; }
   .flocks-actions { width: auto; }
@@ -243,15 +261,51 @@
 .ops-message { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid color-mix(in srgb, var(--ds-success) 35%, var(--ds-border)); border-radius: var(--ds-control-radius); background: var(--ds-success-soft); color: var(--ds-text); font-size: var(--text-sm); }
 [role="tabpanel"] > :first-child, [role="tabpanel"] > section:first-child > .grid2:first-child { margin-top: 0; }
 [role="tabpanel"] > .section:first-child { margin-top: 0; }
-.ops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--space-3); align-items: start; }
+/* Cards in a row are one height. Five cards: the last takes two places, so no row ends in a gap. */
+.ops-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.ops-grid > .form { align-content: start; }
+@media (min-width: 900px) { .ops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ops-grid > :last-child { grid-column: span 2; } }
+@media (min-width: 1240px) { .ops-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ops-stack { display: grid; gap: var(--space-4); }
+.ops-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .ops-fields { grid-template-columns: minmax(0, 1fr); } }
+.save-note { margin: 0; }
+#harvest-history { margin-top: var(--space-4); }
+.feed-water-parts { display: grid; gap: var(--space-4) var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
+/* Processing pack: one line per product. The column names show once above on a computer, and beside each box on a phone. */
+.pack-rows { display: grid; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); }
+.pack-row { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)) 92px; gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); }
+.pack-row + .pack-row { border-top: 1px solid var(--ds-border); }
+.pack-row > label { margin: 0; min-width: 0; }
+.pack-row > label > span:first-child:not(.ds-field-control) { display: none; }
+.pack-row > small { grid-column: 1 / -1; }
+.pack-row > .button { justify-content: center; }
+.pack-head { color: var(--ds-text-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+@media (max-width: 760px) {
+  .pack-head { display: none; }
+  .pack-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-3); }
+  .pack-head + .pack-row { border-top: 0; }
+  .pack-row > label > span:first-child:not(.ds-field-control) { display: inline; }
+  .pack-row > .button { align-self: end; }
+}
+/* Food safety: each group is a list of tick lines using the full width. */
+.fs-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+.fs-group { align-content: start; }
+@media (min-width: 900px) { .fs-group:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.fs-group > .fs-check { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--space-3); align-items: start; margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--ds-border); cursor: pointer; }
+.fs-check > input { width: 18px; height: 18px; min-height: 0; margin: 1px 0 0; }
+.fs-check strong { display: block; font-weight: var(--weight-medium); color: var(--ds-text); }
+.fs-check small { display: block; margin-top: 2px; font-weight: var(--weight-regular); color: var(--ds-text-2); font-size: var(--text-xs); }
+.fs-actions { margin-top: var(--space-3); }
+.fs-source { margin: var(--space-3) 0 0; font-size: var(--text-xs); }
 .ops-grid > * { margin: 0; min-width: 0; }
 .ops-grid h3, [role="tabpanel"] .card > h3:first-child { margin: 0 0 var(--space-1); font-size: var(--text-md); }
-.ops-transport-form { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
 .ops-transport :is(th[scope="row"], td) > span { display: block; font-size: var(--text-xs); color: var(--ds-text-2); line-height: 1.45; }
-.ops-transport th[scope="row"] strong { display: block; font-size: var(--text-sm); text-transform: capitalize; }
-.ops-transport .ds-chip { display: inline-flex; margin-top: 4px; }
+.ops-transport th[scope="row"] strong { display: block; font-size: var(--text-sm); }
+.ops-transport th[scope="row"] > .ds-chip { display: flex; width: fit-content; margin-top: 4px; }
 .ops-note { padding: var(--space-3) var(--space-4); border-inline-start: 3px solid var(--ds-border-strong); color: var(--ds-text-2); font-size: var(--text-sm); }
-.ops-note h3 { margin: 0 0 4px; font-size: var(--text-sm); color: var(--ds-text); }
+/* Note headings match Planning's notes (16px), so every explanatory note reads at one size. */
+.ops-note h3 { margin: 0 0 4px; font-size: var(--text-lg); color: var(--ds-text); }
 
 /* ======================= Pages: House and Pens (phase 8) ======================= */
 /* Recommended layout: lanes across the house; each lane's first letter is a bold badge and the
@@ -314,7 +368,7 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 /* ======================= Pages: Layers (phase 10) ======================= */
 .layers-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
 .layers-layout > .card { margin: 0; }
-.layers-trend { position: sticky; top: var(--space-4); }
+.layers-trend { position: sticky; top: var(--sticky-top); }
 .layers-trend .layer-trend { min-height: 0; }
 .layers-trend .layer-trend-day { height: 130px; }
 .layers-stage { padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--ds-border); }
@@ -332,8 +386,10 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .resource-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
 .main > .resource-layout:first-child { margin-top: 0; }
 .resource-layout > *, .resource-side > * { margin: 0; min-width: 0; }
-.resource-form { position: sticky; top: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+/* Fields pair up from 150px, so the side form is two columns wide on a computer instead of one tall column (Suppliers). */
+.resource-form { position: sticky; top: var(--sticky-top); grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .resource-form .span-2 { grid-column: 1 / -1; }
+@media (max-width: 760px) { .resource-form { grid-template-columns: minmax(0, 1fr); } }
 .ds-table :is(th[scope="row"], td) > span { display: block; color: var(--ds-text-2); font-size: var(--text-xs); line-height: 1.4; }
 .ds-table td.num > span { display: inline; }
 .ds-table th[scope="row"] > strong { display: block; }
@@ -351,17 +407,31 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .finance-lists > * { margin: 0; min-width: 0; }
 .finance-lists .row { grid-template-columns: minmax(0, 1fr) auto; }
 .finance-lists .row select { width: auto; }
+/* Inventory (doc 41, slice 12): the three side forms stacked to ~1,700px beside a short stock list, leaving a large empty
+   area. On wide screens the receive-stock form stays beside the list, storage location goes under the list, and the
+   temperature check spans the full width below. Same elements, same reading order; only placement changes. */
+@media (min-width: 1101px) {
+  .resource-layout:has(> .stock-list) > .resource-side { display: contents; }
+  .resource-layout:has(> .stock-list) > .stock-list { grid-column: 1; grid-row: 1; }
+  .resource-layout:has(> .stock-list) > .resource-side > :first-child { grid-column: 2; grid-row: 1 / span 2; }
+  .resource-layout:has(> .stock-list) > .resource-side > #temperature:nth-child(3) { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) {
   .resource-layout, .finance-lists { grid-template-columns: minmax(0, 1fr); }
   .resource-form { position: static; }
 }
-@media (max-width: 1280px) and (min-width: 1101px), (max-width: 560px) {
-  .house-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+/* The plan follows the width of the card it sits in, not the screen: six lanes across only when each has room for its
+   name, otherwise three (two in a very narrow card). Before, six lanes in a half-width card left each name 3px. */
+:has(> .house-plan) { container: house-plan / inline-size; }
+@container house-plan (max-width: 560px) { .house-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container house-plan (max-width: 300px) { .house-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ======================= Pages: Reports, Performance, Planning, Trace (phase 12) ======================= */
-.report-exports .ds-actions .button { min-height: var(--control-h-sm); font-size: var(--text-xs); }
-.planning-intro h2 { margin: 0 0 4px; font-size: var(--text-md); color: var(--ds-text); }
+/* Export links are ordinary buttons: the approved 36px (44px on touch), not a 32px small size. */
+.report-exports .ds-actions .button { min-height: var(--control-h); }
+/* Phones: one full-width button per row, instead of an uneven 2-1-1-1 wrap. */
+@media (max-width: 760px) { .report-exports .ds-actions { display: grid; grid-template-columns: minmax(0, 1fr); } }
+.planning-intro h2 { margin: 0 0 4px; font-size: var(--text-lg); color: var(--ds-text); }
 .planning-table td > strong { display: block; font-weight: var(--weight-semibold); }
 .planning-table .ds-chip { margin-top: 4px; }
 .rule-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-3) var(--space-5); }
@@ -372,10 +442,14 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .grid3 > .card h2 { margin: 2px 0; font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
 .grid3 > .card p { margin: 0; color: var(--ds-text-2); font-size: var(--text-sm); }
 .trace-pick .grid2 { align-items: end; }
+/* The trace code's button sits on the field's row, so Batch and Trace code read as a matching pair (owner: inline, uniform). */
+.trace-pick .grid2 > form.form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); }
+.trace-pick .grid2 > form.form > .button { min-height: var(--control-h); }
+@media (max-width: 420px) { .trace-pick .grid2 > form.form { grid-template-columns: minmax(0, 1fr); } }
 
 /* ======================= Pages: Settings, Team, Account (phase 14) ======================= */
 .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: var(--space-6); align-items: start; }
-.settings-nav { position: sticky; top: var(--space-4); display: grid; gap: 2px; padding: var(--space-2); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
+.settings-nav { position: sticky; top: var(--sticky-top); display: grid; gap: 2px; padding: var(--space-2); border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .settings-nav a { display: block; padding: 7px var(--space-3); border-radius: var(--radius-md); color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .settings-nav a:hover { background: var(--ds-surface-2); color: var(--ds-text); }
 .settings-nav a[aria-current="location"] { background: var(--ds-accent-soft); color: var(--text-link, var(--ds-accent)); box-shadow: inset 3px 0 var(--ds-accent); }
@@ -397,6 +471,20 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .settings-content > * { margin: 0; }
 .settings-content h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
 .settings-content .theme-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+.settings-content .theme-grid + .ds-actions { margin-top: var(--space-3); }
+.settings-content h3 { margin: 0; font-size: var(--text-md); }
+.settings-content .form > :is(h2, p, ul) { margin: 0; }
+.settings-content .section-head h2 { margin: 0; }
+/* A heading and its text take the line; a chip or button stays at the right end of it. */
+.settings-content .section-head > div:first-child { flex: 1 1 320px; }
+.settings-content fieldset { padding: 0; border: 0; }
+.settings-content legend { margin-bottom: 6px; padding: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.settings-content :is(.dash-choices, .cam-picks) strong { font-weight: var(--weight-semibold); }
+.settings-content :is(.dash-choices, .cam-picks) small { display: block; font-weight: var(--weight-regular, 400); }
+.settings-content .cam-picks-count { margin: var(--space-2) 0; }
+.settings-costs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.settings-result { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 640px) { .settings-costs { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .settings-nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; }
@@ -415,6 +503,13 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .email-template[open] > summary { margin-bottom: var(--space-2); }
 .email-template .ds-field-hint { margin: 0 0 var(--space-2); }
 
+/* Plan page: three equal cards with their buttons on one line */
+.plan-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.plan-tools > .card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.plan-tools > .card > :is(h2, p) { margin: 0; }
+.plan-tools > .card > :last-child { margin-top: auto; }
+@media (max-width: 860px) { .plan-tools { grid-template-columns: minmax(0, 1fr); } }
+.plan-storage-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px var(--space-3); font-size: var(--text-sm); }
 /* Plan page storage meter */
 .plan-storage { display: grid; gap: 6px; margin: var(--space-3) 0; max-width: 560px; }
 .plan-storage p { margin: 0; font-size: var(--text-xs); }
@@ -431,11 +526,11 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 /* Settings → Farm location: a map with a pin, a tool row above, and the exact numbers in one row below. */
 .farm-map { display: grid; gap: 10px; }
 .farm-map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
-.farm-map-tools .button { min-height: 42px; white-space: nowrap; }
-.farm-map-canvas { height: 320px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--ds-surface-2); z-index: 0; }
-.farm-map-hint { margin: 0; color: var(--ds-text-2); font-size: 13px; }
-.farm-map-results { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); background: var(--ds-surface-raised); box-shadow: var(--shadow-elevated); }
-.farm-map-results button { width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ds-text); text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.farm-map-tools .button { white-space: nowrap; }
+.farm-map-canvas { height: 320px; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); overflow: hidden; background: var(--ds-surface-2); z-index: 0; }
+.farm-map-hint { margin: 0; color: var(--ds-text-2); font-size: var(--text-sm); }
+.farm-map-results { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface-raised); box-shadow: var(--shadow-elevated); }
+.farm-map-results button { width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ds-text); text-align: left; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .farm-map-results button:hover, .farm-map-results button:focus-visible { background: var(--ds-accent-soft); }
 .farm-map-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; }
 .farm-pin { background: none; border: 0; }
@@ -451,29 +546,24 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 
 /* Settings → Devices: sensor accounts, two equal cards side by side. */
 .sensor-accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.sensor-account { display: grid; align-content: start; gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.sensor-account { display: grid; align-content: start; gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .sensor-account.is-connected { border-color: var(--ds-accent); }
 .sensor-account-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.sensor-account-head h4 { margin: 0; }
-.sensor-account-head p { margin: 2px 0 0; font-size: 13px; }
-.sensor-brand { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--ds-accent-soft); color: var(--ds-accent); font-weight: 800; }
-.sensor-status { padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--ds-border); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.sensor-status.on { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-accent); }
+.settings-content .sensor-account-head h3 { margin: 0; }
+.sensor-account-head p { margin: 2px 0 0; font-size: var(--text-sm); }
+.sensor-brand { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--ds-control-radius); background: var(--ds-accent-soft); color: var(--ds-accent); font-weight: var(--weight-semibold); }
 .sensor-connect { display: grid; gap: 10px; }
 .sensor-connect label { display: grid; gap: 6px; margin: 0; }
-.sensor-connect .button { min-height: 42px; }
-.sensor-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--ds-text-2); }
-.sensor-steps-note, .sensor-meta, .sensor-foot { margin: 0; font-size: 13px; color: var(--ds-text-2); }
+.sensor-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: var(--text-sm); color: var(--ds-text-2); }
+.sensor-steps-note, .sensor-meta, .sensor-foot { margin: 0; font-size: var(--text-sm); color: var(--ds-text-2); }
 .sensor-foot { margin-top: 12px; }
 .sensor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.sensor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); cursor: pointer; }
+.sensor-list .sensor-row { display: grid; align-content: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); cursor: pointer; }
 .sensor-row.is-on { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
 .sensor-row input { margin: 0; accent-color: var(--ds-accent); }
-.sensor-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.sensor-value { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ds-text); }
-.sensor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sensor-actions .button { min-height: 40px; }
-.sensor-ok { margin: 0; color: var(--status-success); font-size: 13px; font-weight: 600; }
+.sensor-name { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-semibold); }
+.sensor-value { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); color: var(--ds-text); }
+.sensor-ok { margin: 0; color: var(--status-success); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 @media (max-width: 820px) { .sensor-accounts { grid-template-columns: minmax(0, 1fr); } }
 /* A two-way choice as two equal cards (sale kind, household kind). */
 .sale-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; padding: 0; border: 0; }
@@ -490,14 +580,14 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 /* Recent records with a Cancel action: date, what, action in one aligned row. */
 .recent-records { margin-top: 16px; }
 .record-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; }
-.record-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 10px 14px; }
+.record-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 10px 14px; }
 .record-row + .record-row { border-top: 1px solid var(--ds-border); }
 .record-date { color: var(--ds-text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
 .record-main { display: grid; gap: 2px; min-width: 0; }
 .record-main strong, .record-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .record-main small { color: var(--ds-text-2); }
 .record-action { display: flex; justify-content: flex-end; text-align: right; }
-.record-action .button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+.record-action .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 @media (max-width: 640px) { .record-row { grid-template-columns: minmax(0, 1fr) auto; } .record-date { grid-column: 1 / -1; } }
 .pen-pick-quick { border-style: dashed; }
 
@@ -507,7 +597,7 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .agri-admin-grid .form { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); }
 .agri-datasets { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
 .agri-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.agri-actions .button { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+.agri-actions .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 .agri-preview { display: grid; gap: 8px; }
 @media (max-width: 900px) { .agri-admin-grid { grid-template-columns: minmax(0, 1fr); } }
 /* Farm Performance Intelligence: one card per flock, figures in an even grid, each saying how it was made. */
@@ -558,20 +648,18 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .fcy .mv-off { color: var(--status-warning); font-weight: 700; }
 .fcy .fd-total th, .fcy .fd-total td { font-weight: 800; }
 
-/* Settings → Devices → Sensors and pens. */
-.sensor-show { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; padding: 0; border: 0; }
-.sensor-show legend { font-weight: 700; margin-bottom: 6px; }
-.sensor-show label { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
-.sensor-layout-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.sensor-layout-table th, .sensor-layout-table td { padding: 8px; border-bottom: 1px solid var(--ds-border); text-align: left; vertical-align: top; }
-.sensor-layout-table input[type="number"] { width: 6.5em; min-height: 38px; }
-.sensor-layout-table select { min-height: 38px; max-width: 14em; }
-.sensor-layout-table input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ds-accent); }
-.sensor-layout-table tr.is-alert td { background: var(--ds-accent-soft); }
-.sensor-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.sensor-limits label { display: grid; gap: 6px; margin: 0; }
-.sensor-events { margin-top: 12px; font-size: 14px; }
-.sensor-events ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+/* Settings → Devices → Sensors and pens. Each sensor is a row; on a phone it stacks (.readings-table). */
+.settings-content .sensor-show { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); }
+.sensor-show label { align-items: center; margin: 0; }
+.sensor-layout-table :is(th, td) { padding-inline: var(--space-2); vertical-align: top; }
+.sensor-layout-table thead th { vertical-align: middle; }
+.sensor-layout-table td input[type="number"] { min-width: 80px; }
+.sensor-layout-table td select { min-width: 130px; }
+.sensor-layout-table tr.is-alert > * { background: var(--ds-warning-soft); }
+.sensor-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
+.sensor-limits label { margin: 0; }
+.sensor-events { margin-top: var(--space-3); font-size: var(--text-sm); }
+.sensor-events ul { margin: var(--space-2) 0 0; padding-left: 18px; display: grid; gap: 6px; }
 @media (max-width: 720px) { .sensor-limits { grid-template-columns: minmax(0, 1fr); } }
 
 /* Dashboard: pen sensor tiles under the cameras. */
@@ -594,7 +682,7 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .sensor-brand-pick select { min-height: 42px; }
 .sensor-brand-pick + .sensor-meta { margin-bottom: 12px; }
 .sensor-board-tools { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
-.sensor-board-tools .button { min-height: 34px; padding-block: 4px; }
+.sensor-board-tools .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 
 /* Cameras → live view: the last picture at full quality while the camera wakes, with a clear badge on top. */
 .live-wake { position: relative; background: #000; border-radius: var(--radius-md); overflow: hidden; }
@@ -607,14 +695,14 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 
 /* Phase 5c shared parts (components/ds). Only what the existing ds-* classes did not cover yet. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.ds-field > label { color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.ds-field > label { color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .ds-field [aria-invalid="true"] { border-color: var(--ds-danger); }
 /* The unit sits right next to its control (directive §52). */
 .ds-field-control { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .ds-field-control > :is(input, select, textarea) { flex: 1; min-width: 0; }
 .ds-field-unit { flex: none; color: var(--ds-text-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
-.ds-table-caption { caption-side: top; padding: 10px 12px 4px; text-align: left; color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
-.ds-table tfoot :is(th, td) { padding: 9px 12px; border-top: 1px solid var(--ds-border-strong); color: var(--ds-text); font-weight: var(--weight-bold); }
+.ds-table-caption { caption-side: top; padding: var(--space-3) var(--space-4) var(--space-1); text-align: left; color: var(--ds-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.ds-table tfoot :is(th, td) { height: 48px; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--ds-border-strong); color: var(--ds-text); font-weight: var(--weight-bold); }
 .ds-table-wrap:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 /* Drawer: the app's native dialog, docked to the side. Full width on small screens. */
 dialog.ui-dialog.ui-drawer { margin: 0 0 0 auto; width: min(460px, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 0; border-width: 0 0 0 1px; display: none; }
@@ -644,7 +732,6 @@ dialog.ui-dialog.ui-drawer[open] { display: grid; grid-template-rows: auto 1fr a
 
 /* Production workspace (§43): broiler operations on Farm operations. */
 .ops-anchor { display: grid; scroll-margin-top: var(--space-6, 24px); }
-.ops-anchor > .card { height: 100%; }
 #records-growth, #harvest-history { scroll-margin-top: var(--space-6, 24px); }
 .broiler-history tbody th span { display: block; color: var(--ds-text-2); font-size: var(--text-xs, .75rem); font-weight: 400; }
 .broiler-history .broiler-history-warn { color: var(--ds-danger); }
@@ -740,14 +827,18 @@ html:is([data-theme="crystal"], [data-theme="aero"], [data-theme="heritage"], [d
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--ds-text-2); }
 .chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .chart-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
-.chart-table summary { cursor: pointer; font-size: var(--text-xs); color: var(--ds-text-2); min-height: 32px; display: flex; align-items: center; }
+.chart-table summary { cursor: pointer; font-size: var(--text-xs); color: var(--ds-text-2); min-height: var(--control-h); display: flex; align-items: center; gap: var(--space-2); list-style: none; }
+/* The flex row hides the browser's own marker, so draw the arrow that shows this line opens. */
+.chart-table summary::-webkit-details-marker { display: none; }
+.chart-table summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 3px 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--duration) ease; }
+.chart-table[open] summary::before { transform: rotate(45deg); }
 .chart-table .ds-table-wrap { margin-top: var(--space-2); }
 .chart-empty { min-height: 180px; align-content: center; }
 .chart-card-wide { grid-column: 1 / -1; }
 
 /* §53 sorting: the whole header label is the button; numbers keep their right alignment. */
 .ds-table thead th[aria-sort], .ds-table thead th:has(> .ds-sort) { padding: 0; }
-.ds-sort { display: inline-flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.ds-sort { display: inline-flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 0 var(--space-4); border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .ds-table th.num .ds-sort { justify-content: flex-end; }
 .ds-sort:hover { color: var(--ds-text); }
 .ds-sort:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
@@ -811,7 +902,7 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .water-choice { display: grid; gap: 6px; }
 .water-choice-label { font-weight: 600; }
 .water-choice-buttons { display: grid; gap: var(--space-2); }
-.water-choice-buttons .button { width: 100%; min-height: 44px; justify-content: center; padding-inline: 4px; }
+.water-choice-buttons .button { width: 100%; min-height: var(--control-h-touch); justify-content: center; padding-inline: var(--space-1); }
 .water-dims { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--space-2) var(--space-3); align-items: end; }
 .water-point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .water-point-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -837,7 +928,7 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .climate-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .climate-controls label { display: grid; gap: 6px; margin: 0; min-width: 200px; }
 .climate-measures { display: grid; grid-template-columns: repeat(4, minmax(96px, 1fr)); gap: 6px; flex: 1; max-width: 520px; }
-.climate-chip { min-height: 40px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
+.climate-chip { min-height: var(--control-h); border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
 .climate-chip.on { border-color: var(--ds-accent); background: color-mix(in srgb, var(--ds-accent) 14%, var(--ds-surface)); font-weight: 600; }
 .climate-hint { margin: 8px 0; }
 .climate-table td { white-space: nowrap; }
@@ -855,3 +946,27 @@ th[aria-sort] .ds-sort-icon { color: var(--ds-accent); }
 .climate-band dd { margin: 0; font-weight: 600; }
 @media (max-width: 900px) { .climate-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .climate-measures { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; } .climate-controls label { min-width: 0; flex: 1 1 100%; } }
+
+/* Devices: cards stand apart, card buttons sit on the heading's line, and readings stack into labelled blocks on a phone. */
+.devices-page > .card + .card { margin-top: var(--space-4); }
+.devices-page .card > .section-head:last-child { margin-bottom: 0; }
+.devices-page .section-head > div:first-child:not(.ds-actions) { flex: 1 1 320px; }
+.devices-page .section-head + article.card, .devices-page article.card + article.card, .devices-page .form + article.card { margin-top: var(--space-3); }
+.gateway-add { grid-template-columns: minmax(0, 360px) auto; justify-content: start; align-items: end; gap: var(--space-3); margin-bottom: var(--space-3); }
+.gateway-add label { margin: 0; }
+.gateway-credential { display: grid; justify-items: start; gap: var(--space-3); margin-bottom: var(--space-3); }
+.gateway-credential > label { width: 100%; margin: 0; }
+.gateway-credential > p { margin: 0; }
+.readings-table th strong { font-weight: var(--weight-semibold); }
+.readings-table .reading-note { display: block; color: var(--ds-text-2); font-size: var(--text-xs); font-weight: var(--weight-regular, 400); }
+@media (max-width: 640px) {
+  .gateway-add { grid-template-columns: minmax(0, 1fr); }
+  .readings-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .readings-table, .readings-table tbody { display: block; }
+  .readings-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--ds-border); }
+  .readings-table tbody tr:last-child { border-bottom: 0; }
+  .readings-table.ds-table tbody :is(th, td, .num) { display: block; height: auto; padding: 0; border: 0; text-align: left; }
+  .readings-table tbody :is(th, td.wide) { grid-column: 1 / -1; }
+  .readings-table tbody th { font-weight: var(--weight-semibold); }
+  .readings-table td::before { content: attr(data-label); display: block; color: var(--ds-text-2); font-size: var(--text-xs); }
+}

@@ -1,4 +1,6 @@
 "use client";
+import { Unit } from "@/components/ds";
+import { useSaveNote } from "@/components/save-note";
 import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { DayRecordsNotice } from "@/components/day-records-notice";
@@ -131,7 +133,7 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
   const [pantingObserved, setPantingObserved] = useState(false);
   const [wingSpreadingObserved, setWingSpreadingObserved] = useState(false);
   const [notes, setNotes] = useState("");
-  const [message, setMessage] = useState("");
+  const { note: message, say, fail, clear } = useSaveNote();
   const [conflict, setConflict] = useState<{ payload: DailyCheckPayload; reply: ConflictReply } | null>(null);
   const [queueCount, setQueueCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -176,8 +178,8 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     writeQueue(remaining);
     setQueueCount(remaining.length);
     setSyncing(false);
-    if (remaining.length === 0) setMessage("Offline daily flock checks synced successfully.");
-    else setMessage(remaining.length + " offline flock check(s) remain queued. The farm will retry when the connection is available.");
+    if (remaining.length === 0) say("Offline daily flock checks synced successfully.");
+    else fail(remaining.length + " offline flock check(s) remain queued. The farm will retry when the connection is available.");
   };
 
   useEffect(() => {
@@ -213,7 +215,7 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
     try { if (waterSource.trim()) localStorage.setItem("flockence-water-source", waterSource.trim()); } catch { /* storage blocked */ }
     setDiedCount("");setDiedReason("");setCulledCount("");setLiveCount("");setWaterReadingL("");setWaterAddedL("");
     setConflict(null);
-    setRevision(v=>v+1);setMessage("Flock check saved for "+day+"."+(result?.liveBirdsNow!=null?" "+result.liveBirdsNow+" live birds remaining"+(result.lossesRecorded?" after "+result.lossesRecorded+" lost today":"")+".":"")+(result?.feedBasis?" Feed: "+result.feedBasis+".":"")+(result?.waterBasis?" "+result.waterBasis:""));
+    setRevision(v=>v+1);say("Flock check saved for "+day+"."+(result?.liveBirdsNow!=null?" "+result.liveBirdsNow+" live birds remaining"+(result.lossesRecorded?" after "+result.lossesRecorded+" lost today":"")+".":"")+(result?.feedBasis?" Feed: "+result.feedBasis+".":"")+(result?.waterBasis?" "+result.waterBasis:""));
   }
 
   /** The person's choice after the server found different readings: keep the recorded ones, or replace them. */
@@ -224,20 +226,20 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
       saved(await send(payload), payload.date);
     } catch (error) {
       setConflict(error instanceof SendError && error.data.code === "DAILY_CHECK_CONFLICT" ? { payload: conflict.payload, reply: error.data as unknown as ConflictReply } : null);
-      setMessage(error instanceof Error ? error.message : "Could not save today's flock check.");
+      fail(error instanceof Error ? error.message : "Could not save today's flock check.");
     }
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage("");
+    clear();
     const counted = liveCount.trim() !== "";
     if ([diedCount, culledCount].some(v => v.trim() !== "" && (!Number.isSafeInteger(Number(v)) || Number(v) < 0))) {
-      setMessage("Birds that died must be a whole number of 0 or more.");
+      fail("Birds that died must be a whole number of 0 or more.");
       return;
     }
     if (!batchId || !date || (counted && (!Number.isSafeInteger(Number(liveCount)) || Number(liveCount) < 0))) {
-      setMessage("Choose the batch and date. A counted live bird number must be a whole number.");
+      fail("Choose the flock and date. A counted live bird number must be a whole number.");
       return;
     }
 
@@ -270,9 +272,9 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
       try {
         enqueue(payload);
         setDiedCount("");setDiedReason("");setCulledCount("");setLiveCount("");
-        setMessage("No connection. This flock check is saved on this device for automatic sync.");
+        say("No connection. This flock check is saved on this device for automatic sync.");
       } catch {
-        setMessage("No connection, and the device could not save the offline record. Do not leave the page until the connection returns.");
+        fail("No connection, and the device could not save the offline record. Do not leave the page until the connection returns.");
       }
       return;
     }
@@ -287,12 +289,12 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
       if (!navigator.onLine) {
         try {
           enqueue(payload);
-          setMessage("The connection dropped. This flock check is saved on this device for automatic sync.");
+          say("The connection dropped. This flock check is saved on this device for automatic sync.");
         } catch {
-          setMessage("The connection dropped and the device could not save the offline record.");
+          fail("The connection dropped and the device could not save the offline record.");
         }
       } else {
-        setMessage(error instanceof Error ? error.message : "Could not save today's flock check.");
+        fail(error instanceof Error ? error.message : "Could not save today's flock check.");
       }
     }
   }
@@ -300,25 +302,15 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
   return <div className="section card">
     <div className="section-head">
       <div><h2>Daily flock check</h2><p>One pass records the birds, feed, water, weight, climate and visible heat/welfare signs.</p></div>
-      <span className="badge">{queueCount > 0 ? queueCount + " QUEUED" : online ? "ONLINE" : "OFFLINE"}</span>
+      <span className={"ds-chip " + (queueCount > 0 || !online ? "warn" : "ok")}>{queueCount > 0 ? queueCount + " waiting to send" : online ? "Online" : "Offline"}</span>
     </div>
-    {queueCount > 0 && <p className="notice" role="status">{syncing ? "Syncing offline flock checks..." : queueCount + " flock check" + (queueCount === 1 ? "" : "s") + " waiting for a connection. They are kept by flock and date on this device."}</p>}
-    {message && <p className="notice" role="status">{message}</p>}
-    {conflict && <div className="notice check-conflict" role="alert">
-      <p><strong>This day's check already has different readings.</strong> Nothing has been saved yet.</p>
-      <ul>{conflict.reply.conflicts.map((c) => <li key={c.field}>{c.label}: recorded {shown(c.recorded)}, you entered {shown(c.entered)}</li>)}</ul>
-      <p className="muted">Either way, the deaths, feed and water you entered are added, and every version is kept in the record's history.{conflict.reply.conflicts.some((c) => c.field === "avgWeightKg") ? " Keeping adds your weighing to the day's as one combined sample." : ""}</p>
-      <div className="ds-actions check-conflict-actions">
-        <button type="button" className="button" disabled={formBusy} onClick={() => void submitOnce(() => resolve("ADD"))()}>Keep the recorded readings</button>
-        <button type="button" className="button" disabled={formBusy} onClick={() => void submitOnce(() => resolve("EDIT"))()}>Replace with mine</button>
-      </div>
-    </div>}
+    {queueCount > 0 && <p className="notice-warning" role="status">{syncing ? "Syncing offline flock checks..." : queueCount + " flock check" + (queueCount === 1 ? "" : "s") + " waiting for a connection. They are kept by flock and date on this device."}</p>}
     <form className="form check-form" onSubmit={submitOnce(submit)}>
       <fieldset className="check-section">
         <legend>Flock and date</legend>
         <p className="muted check-section-hint">Live birds, the house and what is already recorded today are filled in for you.</p>
         <div className="grid2">
-          <label>Batch<select value={batchId} onChange={event => setBatchId(event.target.value)} required><option value="">Select batch</option>{batches.filter(batch => batch.status === "ACTIVE").map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
+          <label>Flock<select value={batchId} onChange={event => setBatchId(event.target.value)} required><option value="">Select flock</option>{batches.filter(batch => batch.status === "ACTIVE").map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
           <label>Date<input value={date} type="date" max={today()} onChange={event => setDate(event.target.value)} required/></label>
           {selectedBatch && <p className="muted span-2 check-context" role="status">House: <strong>{selectedBatch.placementHouse || "not set on the flock"}</strong> · filled in from the flock record.</p>}
           <div className="span-2"><LiveBirdsPanel ledger={ledger} date={date}/><DayRecordsNotice batchId={batchId} date={date} type="DAILY_CHECK" revision={revision}/></div>
@@ -328,12 +320,12 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
       <fieldset className="check-section">
         <legend>Mortality</legend>
         <div className="grid2">
-          <label>Birds that died (count these first)<input value={diedCount} onChange={event => setDiedCount(event.target.value)} type="number" min="0" step="1" placeholder="0" aria-describedby="died-birds-hint"/>
+          <label>Birds that died (count these first)<Unit unit="birds"><input value={diedCount} onChange={event => setDiedCount(event.target.value)} type="number" min="0" step="1" placeholder="0" aria-describedby="died-birds-hint"/></Unit>
             <small id="died-birds-hint" className="muted">Count the dead birds you found today. They are saved as deaths for this day and taken off the flock first. Leave blank if none.</small></label>
           {diedCount.trim() !== "" && Number(diedCount) > 0 && <label>How the dead birds were disposed of<select value={disposal} onChange={e => setDisposal(e.target.value)}><option value="">Not recorded</option><option value="BURIED">Buried</option><option value="BURNED">Burned</option><option value="COMPOSTED">Composted</option><option value="RENDERED">Rendered</option><option value="COLLECTED">Collected by a contractor</option></select></label>}
           <label>Cause, if known<select value={diedReason} onChange={event => setDiedReason(event.target.value)}><option value="">Not known</option><option>Found dead at the round</option><option>Sickness signs</option><option>Heat stress</option><option>Crushed or smothered</option><option>Culled (weak or injured)</option><option>Predator</option></select></label>
-          <label>Birds culled (optional)<input value={culledCount} onChange={event => setCulledCount(event.target.value)} type="number" min="0" step="1" placeholder="0"/></label>
-          <label>Live birds (only if you counted them)<input value={liveCount} onChange={event => setLiveCount(event.target.value)} type="number" min="0" max={selectedBatch?.initialChicks ?? undefined} step="1" placeholder={selectedBatch?.liveBirdCount != null ? String(selectedBatch.liveBirdCount) : "Worked out for you"} aria-describedby="live-birds-hint"/>
+          <label>Birds culled (optional)<Unit unit="birds"><input value={culledCount} onChange={event => setCulledCount(event.target.value)} type="number" min="0" step="1" placeholder="0"/></Unit></label>
+          <label>Live birds (only if you counted them)<Unit unit="birds"><input value={liveCount} onChange={event => setLiveCount(event.target.value)} type="number" min="0" max={selectedBatch?.initialChicks ?? undefined} step="1" placeholder={selectedBatch?.liveBirdCount != null ? String(selectedBatch.liveBirdCount) : "Worked out for you"} aria-describedby="live-birds-hint"/></Unit>
             <small id="live-birds-hint" className="muted">{selectedBatch?.liveBirdCount != null ? `Worked out from your records: ${selectedBatch.liveBirdCount} (starting birds minus deaths and birds sent). ` : "Worked out from your records. "}Leave blank unless you did a head count. If you do count, count after the dead birds are removed; the deaths above are taken off first.</small></label>
         </div>
       </fieldset>
@@ -343,31 +335,31 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
           <label>Feed put in the feeders<span className="inline-pair"><input value={feedKg} onChange={event => setFeedKg(event.target.value)} type="number" min="0" step="any" aria-label="Amount of feed"/><select value={feedUnit} onChange={event => { setFeedUnit(event.target.value); try { localStorage.setItem("flockence-feed-unit", event.target.value); } catch { /* storage blocked */ } }} aria-label="Counted in"><option value="KG">kg</option><option value="BAG">bags</option><option value="LB">lb</option><option value="G">g</option>{measures.length > 0 && <option value="MEASURE">my measure</option>}</select></span></label>
           {feedUnit === "MEASURE" && <label>Which measure<select value={feedMeasureId} onChange={event => setFeedMeasureId(event.target.value)} required><option value="">Choose</option>{measures.map(m => <option key={m.id} value={m.id}>{m.name}{m.kgPerUnit ? ` (${m.kgPerUnit} kg)` : " (weight not set)"}</option>)}</select></label>}
           {feedKg !== "" && <>
-            <label>Left in the feeders kg (if weighed)<input value={leftoverKg} onChange={event => setLeftoverKg(event.target.value)} type="number" min="0" step="0.001" placeholder="Not weighed"/></label>
-            <label>Spilt or spoiled kg<input value={spillageKg} onChange={event => setSpillageKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></label>
-            <label>Taken back to the store kg<input value={returnedKg} onChange={event => setReturnedKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></label>
+            <label>Left in the feeders (if weighed)<Unit unit="kg"><input value={leftoverKg} onChange={event => setLeftoverKg(event.target.value)} type="number" min="0" step="0.001" placeholder="Not weighed"/></Unit></label>
+            <label>Spilt or spoiled<Unit unit="kg"><input value={spillageKg} onChange={event => setSpillageKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></Unit></label>
+            <label>Taken back to the store<Unit unit="kg"><input value={returnedKg} onChange={event => setReturnedKg(event.target.value)} type="number" min="0" step="0.001" placeholder="0"/></Unit></label>
             <small className="muted span-2">How much was eaten is worked out from these. Weigh what is left in the feeders to get it; if you do not, it shows as "put out", not "eaten".</small>
           </>}
           <label>Water meter or tank<input value={waterSource} onChange={event => setWaterSource(event.target.value)} placeholder="For example: House 1 meter" maxLength={80}/></label>
-          <label>Reading litres<span className="inline-pair"><select value={waterKind} onChange={event => setWaterKind(event.target.value as "METER" | "TANK")} aria-label="Meter or tank"><option value="METER">Meter dial</option><option value="TANK">Tank level</option></select><input value={waterReadingL} onChange={event => setWaterReadingL(event.target.value)} type="number" min="0" step="0.1" aria-label="Reading in litres"/></span></label>
-          {waterKind === "TANK" && waterReadingL !== "" && <label>Refilled since the last reading litres<input value={waterAddedL} onChange={event => setWaterAddedL(event.target.value)} type="number" min="0" step="0.1" placeholder="0"/></label>}
-          <label>Water used litres{waterReadingL !== "" ? " (worked out from the reading)" : ""}<input value={waterLiters} onChange={event => setWaterLiters(event.target.value)} type="number" min="0" step="0.1" placeholder={waterReadingL !== "" ? "Leave blank" : ""}/></label>
+          <label>Reading<span className="inline-pair"><select value={waterKind} onChange={event => setWaterKind(event.target.value as "METER" | "TANK")} aria-label="Meter or tank"><option value="METER">Meter dial</option><option value="TANK">Tank level</option></select><Unit unit="litres"><input value={waterReadingL} onChange={event => setWaterReadingL(event.target.value)} type="number" min="0" step="0.1" aria-label="Reading in litres"/></Unit></span></label>
+          {waterKind === "TANK" && waterReadingL !== "" && <label>Refilled since the last reading<Unit unit="litres"><input value={waterAddedL} onChange={event => setWaterAddedL(event.target.value)} type="number" min="0" step="0.1" placeholder="0"/></Unit></label>}
+          <label>Water used{waterReadingL !== "" ? " (worked out from the reading)" : ""}<Unit unit="litres"><input value={waterLiters} onChange={event => setWaterLiters(event.target.value)} type="number" min="0" step="0.1" placeholder={waterReadingL !== "" ? "Leave blank" : ""}/></Unit></label>
         </div>
       </fieldset>
       <fieldset className="check-section">
         <legend>Weight</legend>
         <div className="grid2">
-          <label>Average weight kg<input value={avgWeightKg} onChange={event => setAvgWeightKg(event.target.value)} type="number" min="0" step="0.001"/></label>
-          <label>Birds weighed<input value={weightSampleQuantity} onChange={event => setWeightSampleQuantity(event.target.value)} type="number" min="1" step="1"/></label>
+          <label>Average weight<Unit unit="kg"><input value={avgWeightKg} onChange={event => setAvgWeightKg(event.target.value)} type="number" min="0" step="0.001"/></Unit></label>
+          <label>Birds weighed<Unit unit="birds"><input value={weightSampleQuantity} onChange={event => setWeightSampleQuantity(event.target.value)} type="number" min="1" step="1"/></Unit></label>
         </div>
       </fieldset>
       <fieldset className="check-section">
         <legend>Environment</legend>
         <div className="grid2">
-          <label>House temperature °C<input value={temperatureC} onChange={event => setTemperatureC(event.target.value)} type="number" step="0.1"/></label>
-          <label>House humidity %<input value={humidityPercent} onChange={event => setHumidityPercent(event.target.value)} type="number" min="0" max="100" step="0.1"/></label>
-          <label>Ammonia ppm<input value={ammoniaPpm} onChange={event => setAmmoniaPpm(event.target.value)} type="number" min="0" step="0.1"/></label>
-          <label>Litter condition<select value={litterCondition} onChange={event => setLitterCondition(event.target.value)}><option value="">Not recorded</option><option>DRY</option><option>ACCEPTABLE</option><option>WET</option><option>VERY_WET</option></select></label>
+          <label>House temperature<Unit unit="°C"><input value={temperatureC} onChange={event => setTemperatureC(event.target.value)} type="number" step="0.1"/></Unit></label>
+          <label>House humidity<Unit unit="%"><input value={humidityPercent} onChange={event => setHumidityPercent(event.target.value)} type="number" min="0" max="100" step="0.1"/></Unit></label>
+          <label>Ammonia<Unit unit="ppm"><input value={ammoniaPpm} onChange={event => setAmmoniaPpm(event.target.value)} type="number" min="0" step="0.1"/></Unit></label>
+          <label>Litter condition<select value={litterCondition} onChange={event => setLitterCondition(event.target.value)}><option value="">Not recorded</option><option value="DRY">Dry</option><option value="ACCEPTABLE">Acceptable</option><option value="WET">Wet</option><option value="VERY_WET">Very wet</option></select></label>
         </div>
       </fieldset>
       <fieldset className="check-section">
@@ -385,11 +377,21 @@ export function DailyFlockCheckForm({ batches }: { batches: Batch[] }) {
           <label className="span-2">Notes for today<textarea value={notes} onChange={event => setNotes(event.target.value)} placeholder="Anything unusual in the house today"/></label>
         </div>
       </fieldset>
+    {conflict && <div className="notice-warning check-conflict" role="alert">
+      <p><strong>This day's check already has different readings.</strong> Nothing has been saved yet.</p>
+      <ul>{conflict.reply.conflicts.map((c) => <li key={c.field}>{c.label}: recorded {shown(c.recorded)}, you entered {shown(c.entered)}</li>)}</ul>
+      <p className="muted">Either way, the deaths, feed and water you entered are added, and every version is kept in the record's history.{conflict.reply.conflicts.some((c) => c.field === "avgWeightKg") ? " Keeping adds your weighing to the day's as one combined sample." : ""}</p>
+      <div className="ds-actions check-conflict-actions">
+        <button type="button" className="button" disabled={formBusy} onClick={() => void submitOnce(() => resolve("ADD"))()}>Keep the recorded readings</button>
+        <button type="button" className="button" disabled={formBusy} onClick={() => void submitOnce(() => resolve("EDIT"))()}>Replace with mine</button>
+      </div>
+    </div>}
+      {message}
       <div className="check-submit">
         <p className="muted">Fill in only what you checked. A blank field is saved as not recorded, never as 0, and live birds are worked out from your records.</p>
         <button className="button button-primary" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : "Save today's flock check"}</button>
       </div>
     </form>
-    <p className="muted" style={{ marginTop: 10, fontSize: 12 }}>Offline mode is a capture aid. A queued record is not authoritative until Flockence accepts it and the server returns success.</p>
+    <p className="muted check-offline">Offline mode is a capture aid. A queued record is not authoritative until Flockence accepts it and the server returns success.</p>
   </div>;
 }

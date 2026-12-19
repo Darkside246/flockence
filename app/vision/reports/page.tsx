@@ -5,9 +5,7 @@ import { Nav } from "@/components/nav";
 import { HealthOpsNav } from "@/components/health/health-operations";
 import { VisionReportPhoto } from "@/components/vision-report-photo";
 import { VisionReport } from "@/components/vision-report";
-import { VisionGlance, birdsOf, sourceLabel, type SavedInspection } from "@/components/vision-glance";
-
-const STATUS: Record<string, string> = { GOOD: "Looks good", ATTENTION: "Needs attention", WARNING: "Needs attention", CRITICAL: "Urgent", INSUFFICIENT_EVIDENCE: "Not enough seen" };
+import { STATUS, VisionGlance, birdsOf, sourceLabel, type SavedInspection } from "@/components/vision-glance";
 
 /**
  * Farm Vision reports, like a file explorer: the list on the left (when, where, status, birds), filtered by camera or
@@ -66,7 +64,7 @@ export default function VisionReportsPage() {
                     <strong>{new Date(i.observedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</strong>
                     <span>{sourceLabel(i)}</span>
                     <span className={`vision-glance-status is-${s.toLowerCase()}`}>{STATUS[s] ?? s}</span>
-                    {b.visible != null && <span className="muted">{b.estimate ? `~${b.estimate.estimate} in pen` : `~${b.visible} in view`}</span>}
+                    {b.visible != null && <span className="muted">{b.estimate ? `~${b.estimate.estimate} in pen` : b.visible === 0 ? "No birds in view" : `~${b.visible} in view`}</span>}
                   </span>
                 </button>
               </li>;

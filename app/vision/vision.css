@@ -44,7 +44,7 @@
 .finding-state { margin-left: auto; }
 .finding-where, .finding-detail { margin: 0; font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .finding-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.finding-actions .button { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+.finding-actions .button { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-xs); }
 .pen-timeline { margin-top: 18px; display: grid; gap: 10px; }
 .pen-timeline h4 { margin: 0; }
 .pen-timeline-controls { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -82,7 +82,7 @@
 
 /* Report explorer (app/vision/reports): list left, report right; stacked on phones */
 .vision-explorer { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 16px; align-items: start; }
-.vision-explorer-list { position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow: auto; padding: 10px; }
+.vision-explorer-list { position: sticky; top: calc(var(--sticky-top) - 4px); max-height: calc(100vh - var(--sticky-top) - 104px); overflow: auto; padding: 10px; }
 .vision-explorer-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .vision-explorer-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .vision-explorer-list button { display: grid; grid-template-columns: 64px 1fr; gap: 10px; width: 100%; text-align: left; padding: 6px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -112,16 +112,17 @@
 .heat-hours { display: grid; gap: 6px; }
 .heat-hours-head, .heat-hours-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .heat-hours-strip { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; }
-.heat-hour { --heat-share: 0; min-height: 36px; padding: 0; border: 1px solid var(--ds-border); border-radius: 4px; font-size: 11px; line-height: 1; color: var(--ds-text-muted, inherit); cursor: pointer;
+/* Scoped to Vision's own strip: House and Pens has an hour strip with the same .heat-hour name (heat-forecast.tsx). */
+.heat-hours-strip .heat-hour { --heat-share: 0; min-height: 36px; padding: 0; border: 1px solid var(--ds-border); border-radius: 4px; font-size: 11px; line-height: 1; color: var(--ds-text-muted, inherit); cursor: pointer;
   background: color-mix(in srgb, var(--status-warning) calc(var(--heat-share) * 70%), var(--ds-surface)); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; }
-.heat-hour.on { border-color: var(--status-warning); box-shadow: inset 0 -4px 0 var(--status-warning); color: var(--ds-text, inherit); font-weight: 600; }
-.heat-hour.picking { outline: 2px solid var(--status-warning); outline-offset: 1px; }
-.heat-hour:focus-visible { outline: 2px solid var(--ds-focus, var(--status-warning)); outline-offset: 1px; }
+.heat-hours-strip .heat-hour.on { border-color: var(--status-warning); box-shadow: inset 0 -4px 0 var(--status-warning); color: var(--ds-text, inherit); font-weight: 600; }
+.heat-hours-strip .heat-hour.picking { outline: 2px solid var(--status-warning); outline-offset: 1px; }
+.heat-hours-strip .heat-hour:focus-visible { outline: 2px solid var(--ds-focus, var(--status-warning)); outline-offset: 1px; }
 .heat-every { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .heat-every-chips { display: grid; grid-template-columns: repeat(6, minmax(52px, 1fr)); gap: 6px; flex: 1; max-width: 480px; }
 .heat-chip { min-height: 36px; border: 1px solid var(--ds-border); border-radius: 999px; background: var(--ds-surface); cursor: pointer; font-size: var(--text-sm, 14px); }
 .heat-chip.on { border-color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 18%, var(--ds-surface)); font-weight: 600; }
-@media (max-width: 520px) { .heat-every-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } .heat-hours-strip { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; } .heat-hour { min-height: 40px; } }
+@media (max-width: 520px) { .heat-every-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } .heat-hours-strip { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; } .heat-hours-strip .heat-hour { min-height: 40px; } }
 /* Egg watch (owner, 9 Dec 2026): the per-camera switch sits in the plan row; the two settings reuse the heat chips. */
 .vision-egg-toggle { white-space: nowrap; }
 .vision-eggs .heat-every > span { min-width: 104px; }

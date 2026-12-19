@@ -1,3 +1,4 @@
+import { penLabel } from "./pen-label.mjs";
 import { prisma } from "@/lib/prisma";
 import { currentFarmId } from "@/lib/operations";
 import { loadFlockLedger } from "@/lib/flock-ledger";
@@ -53,7 +54,7 @@ export async function buildVisionReport(scope: ReportScope, period: ReportPeriod
   let scopeLabel = "Whole farm";
   if (scope.kind === "PEN") {
     penIds = [scope.id];
-    scopeLabel = `Pen ${penName(scope.id)}`;
+    scopeLabel = penLabel(penName(scope.id));
     const active = await prisma.batch.findMany({ where: { farmId, status: "ACTIVE" }, select: { id: true, placementHouse: true } });
     batchIds = active.filter((b) => b.placementHouse?.trim().toLowerCase() === penName(scope.id).toLowerCase()).map((b) => b.id);
   } else if (scope.kind === "BATCH") {

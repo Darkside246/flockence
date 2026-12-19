@@ -8,7 +8,7 @@ import { VisionFindings } from "@/components/vision-findings";
 import { VisionIntelligence } from "@/components/vision-intelligence";
 import { PenLayout } from "@/components/pen-layout";
 import { VisionKnown } from "@/components/vision-known";
-import { VisionGlance, type SavedInspection } from "@/components/vision-glance";
+import { STATUS, VisionGlance, type SavedInspection } from "@/components/vision-glance";
 import { useSession } from "@/components/auth-gate";
 import { formatBytes } from "@/lib/storage-quota-rules.mjs";
 import { shrinkPhoto, sizeLabel } from "@/lib/photo-shrink";
@@ -255,7 +255,7 @@ export default function VisionPage() {
       <form className="card vision-check" onSubmit={analyze}>
         <div className="vision-check-main">
         <div className="section-head"><div><h3>1. What are you photographing?</h3><p>Choose the closest match so the inspection knows what to focus on.</p></div></div>
-        <div className="vision-category-grid">{categories.map(([value, title, desc]) => <button type="button" key={value} className={`vision-category ${category === value ? "selected" : ""}`} onClick={() => setCategory(value)}><span className="vision-icon">{value === "PEN" ? "⌂" : value === "BIRD" || value === "FLOCK" ? "◉" : value === "WATER" ? "≈" : value === "FEED" ? "≋" : value === "EQUIPMENT" ? "⚙" : value === "DROPPINGS" ? "•" : value === "DEAD_BIRD" ? "†" : "＋"}</span><strong>{title}</strong><small>{desc}</small></button>)}</div>
+        <div className="vision-category-grid">{categories.map(([value, title, desc]) => <button type="button" key={value} aria-pressed={category === value} className={`vision-category ${category === value ? "selected" : ""}`} onClick={() => setCategory(value)}><span className="vision-icon">{value === "PEN" ? "⌂" : value === "BIRD" || value === "FLOCK" ? "◉" : value === "WATER" ? "≈" : value === "FEED" ? "≋" : value === "EQUIPMENT" ? "⚙" : value === "DROPPINGS" ? "•" : value === "DEAD_BIRD" ? "†" : "＋"}</span><strong>{title}</strong><small>{desc}</small></button>)}</div>
 
         <div className="section-head"><div><h3>2. Add the photo</h3><p>On a phone, this can open the camera. Maximum image size: 8 MB.</p></div></div>
         <label className="upload-zone"><input type="file" accept="image/*" capture="environment" onChange={pickFile} /><span className="upload-icon">+</span><strong>{preparing ? "Preparing photo…" : file ? file.name : "Take photo or choose image"}</strong><small>{preparing ? "Making it ready to send" : file ? (sizeNote || "Ready for inspection") : "Use a clear photo with good lighting"}</small></label>
@@ -374,13 +374,17 @@ export default function VisionPage() {
         </div>}
       </section>}
       <section className="section"><div className="section-head"><div><h3>Recent checks</h3><p>Quick to scan; open one for the full report.</p></div><a className="button" href="/vision/reports">All reports</a></div>
-        {history.length === 0 ? <div className="card empty">No Farm Vision inspections recorded.</div> : <div className="vision-recent">{history.slice(0, 8).map((item) => {
+        {history.length === 0 ? <div className="ds-empty"><strong>No Farm Vision inspections recorded</strong></div> : <div className="vision-recent">{history.slice(0, 8).map((item) => {
           const a = item.visionAssessment as SavedInspection["visionAssessment"];
           const status = a?.status ?? "INSUFFICIENT_EVIDENCE";
           const birds = a?.birds?.estimate?.estimate ?? a?.birds?.visible ?? null;
           return <a key={item.id} className="card vision-recent-item" href={`/vision/reports?id=${encodeURIComponent(item.id)}`}>
             {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span className="vision-explorer-noimg" aria-hidden="true" />}
-            <span><strong>{new Date(item.observedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</strong> · {describe(status)}{birds != null ? ` · ~${birds} birds` : ""}<br /><small className="muted">{(a?.summary ?? "").slice(0, 140)}</small></span>
+            <span className="vision-recent-text">
+              <span className="vision-recent-head"><strong>{new Date(item.observedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</strong>
+                <span className={`vision-glance-status is-${status.toLowerCase()}`}>{STATUS[status] ?? describe(status)}</span>
+                {birds != null && <span className="muted">{birds === 0 ? "No birds in view" : `~${birds} birds`}</span>}</span>
+              <small className="muted vision-recent-summary">{a?.summary ?? ""}</small></span>
           </a>;
         })}</div>}
       </section>

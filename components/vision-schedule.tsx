@@ -1,5 +1,6 @@
 "use client";
 
+import { penLabel } from "@/lib/pen-label.mjs";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth-gate";
 
@@ -108,7 +109,7 @@ export function VisionSchedule({ cameras }: { cameras: Camera[] }) {
       return <li key={camera.name} className="vision-auto-camera">
         <label className="vision-auto-include"><input type="checkbox" checked={included(camera.name)} disabled={!camera.pen}
           onChange={e => setCamera(camera, e.target.checked ? DEFAULT_PLAN(camera, data.plan.limits.minIntervalHours) : null)} />
-          <span><strong>{camera.name}</strong><small>{camera.pen ? `Pen: ${camera.pen.name}` : "Assign a pen above first"}</small></span></label>
+          <span><strong>{camera.name}</strong><small>{camera.pen ? penLabel(camera.pen.name) : "Assign a pen above first"}</small></span></label>
         {plan && <span className="vision-auto-plan">
           <select aria-label={`How often for ${camera.name}`} value={plan.everyHours} onChange={e => setCamera(camera, { ...plan, everyHours: Number(e.target.value) })}>
             {data.options.intervals.map(h => <option key={h} value={h}>{h === 1 ? "Every hour" : h === 24 ? "Once a day" : `Every ${h} hours`}</option>)}

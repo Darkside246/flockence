@@ -110,8 +110,8 @@ function CaseCard({ row, today, canDecide, canWrite, onAct, onView }: { row: Hea
         {canWrite && row.status === "OPEN" && <button type="button" className="button" onClick={() => onAct("monitor")}>Start monitoring</button>}
         {canWrite && row.status === "MONITORING" && <button type="button" className="button" onClick={() => onAct("escalate")}>Got worse</button>}
         {canWrite && active && !row.reportedToAuthorityAt && <button type="button" className="button" onClick={() => onAct("report")}>Record report</button>}
-        {canDecide && active && <button type="button" className="button-primary" onClick={() => onAct("resolve")}>Resolve</button>}
-        {canDecide && row.status === "RESOLVED" && <button type="button" className="button-primary" onClick={() => onAct("close")}>Close case</button>}
+        {canDecide && active && <button type="button" className="button button-primary" onClick={() => onAct("resolve")}>Resolve</button>}
+        {canDecide && row.status === "RESOLVED" && <button type="button" className="button button-primary" onClick={() => onAct("close")}>Close case</button>}
         {canDecide && (row.status === "RESOLVED" || row.status === "CLOSED") && <button type="button" className="button" onClick={() => onAct("reopen")}>Reopen</button>}
       </div>
     </article>

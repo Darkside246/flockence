@@ -6,15 +6,15 @@
 :root {
   /* Brand (Poultry Farm). Leaf and Harvest are fills and chart marks only: they are
      below 3:1 as text on white. */
-  --brand-forest: #2e5a12;
-  --brand-forest-deep: #23450e;
+  --brand-forest: #245c45;
+  --brand-forest-deep: #194733;
   --brand-leaf: #7cb733;
-  --brand-slate: #232b1c;
+  --brand-slate: #182230;
   --brand-harvest: #e0a21e;
-  --brand-canvas: #f5f6f1;
+  --brand-canvas: #f8f9fb;
 
   /* Type */
-  --font-sans: "Manrope Variable", Manrope, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter Variable", Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 12px;
   --text-sm: 13px;
@@ -23,6 +23,7 @@
   --text-xl: 18px;
   --text-2xl: 22px;
   --text-3xl: 28px;
+  --text-page: 26px;
   --leading-tight: 1.2;
   --leading-normal: 1.5;
   --weight-regular: 400;
@@ -50,19 +51,20 @@
 
   /* Controls */
   --control-h-sm: 32px;
-  --control-h: 40px;
+  --control-h: 36px;
   --control-h-touch: 44px;
+  --control-h-lg: 48px;
 
   /* Layout */
-  --rail-w: 232px;
+  --rail-w: 240px;
   --content-max: 1360px;
   --gutter: var(--space-6);
-  --header-h: 56px;
+  --header-h: 64px;
   --bottom-bar-h: 64px;
 
   /* Motion */
   --ease: cubic-bezier(.2, .7, .2, 1);
-  --duration: .16s;
+  --duration: .15s;
 }
 
 /* Component colour and shape tokens, derived from whichever theme palette is active. */
@@ -99,6 +101,37 @@ html:is(:root, [data-theme]) {
   --elev-2: var(--shadow-hover, var(--shadow-elevated));
   --elev-3: var(--shadow-elevated);
   --elev-4: var(--shadow-elevated), 0 24px 64px #0000002e;
+
+  /* Buttons. Every button's look comes from these; a theme changes them here, never with a selector override.
+     Primary, danger and ghost buttons point the plain --btn-* tokens at their own (base.css), so a theme sets
+     --btn-primary-* or --btn-danger-* for those. Declared on <html>, so they follow the active theme's palette. */
+  --btn-radius: var(--ds-control-radius);
+  --btn-weight: var(--weight-bold);
+  --btn-tracking: normal;
+  --btn-bg: var(--ds-surface);
+  --btn-fg: var(--ds-text);
+  --btn-border: var(--ds-border-strong);
+  --btn-shadow: none;
+  --btn-bg-hover: var(--ds-surface-2);
+  --btn-fg-hover: var(--ds-text);
+  --btn-border-hover: var(--ds-accent);
+  --btn-shadow-hover: var(--btn-shadow);
+  --btn-lift: none;
+  --btn-press: none;
+  --btn-primary-bg: var(--ds-accent);
+  --btn-primary-fg: var(--ds-on-accent);
+  --btn-primary-border: var(--ds-accent);
+  --btn-primary-shadow: none;
+  --btn-primary-bg-hover: var(--ds-accent-hover);
+  --btn-primary-fg-hover: var(--ds-on-accent);
+  --btn-primary-border-hover: var(--ds-accent-hover);
+  --btn-primary-shadow-hover: var(--btn-primary-shadow);
+  /* Destructive: solid, so it never looks like an ordinary button. Canvas-coloured text, because dark themes use
+     a light danger colour and white text failed contrast there. */
+  --btn-danger-bg: var(--ds-danger);
+  --btn-danger-fg: var(--ds-canvas);
+  --btn-danger-border: var(--ds-danger);
+  --btn-disabled-opacity: .45;
 }
 
 /* Compact density tightens the space scale one step; sharp radius squares controls. */

@@ -1,6 +1,7 @@
 "use client";
 import { postEvent } from "@/lib/submission-key";
 import { Unit } from "@/components/ds";
+import { useSaveNote } from "@/components/save-note";
 
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -29,9 +30,15 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
   const [costPerBird, setCost] = useState("2.00"), [chilling, setChilling] = useState(""), [notes, setNotes] = useState("");
   const [locations, setLocations] = useState<Location[]>([]), [locationId, setLocationId] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null), [override, setOverride] = useState(""), [stockNow, setStockNow] = useState(true);
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+  const { note, say, fail, clear } = useSaveNote();
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => { fetch("/api/storage-locations").then(r => r.ok ? r.json() : []).then(rows => Array.isArray(rows) && setLocations(rows.filter((l: Location) => l.active !== false))).catch(() => {}); }, []);
+  // The farm's own slaughter cost (Settings, Costs) fills the box, unless the person has already changed it.
+  useEffect(() => { fetch("/api/settings").then(r => r.ok ? r.json() : null).then(d => {
+    const own = (d?.settings ?? []).find((x: { key: string }) => x.key === "default_slaughter_cost")?.value;
+    if (own != null && own !== "" && Number.isFinite(Number(own))) setCost(current => current === "2.00" ? String(own) : current);
+  }).catch(() => {}); }, []);
   useEffect(() => {
     setPlan(null);
     const birds = Number(sent);
@@ -53,11 +60,11 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (dressedKg && !definition) { setMsg("Say whether the dressed weight includes the giblets."); return; }
-    if (noRoom && !override.trim()) { setMsg("The store looks too full. Say where the extra meat will go before saving."); return; }
-    if (unaccounted !== 0) { setMsg("Every bird sent must be counted once: slaughtered + condemned + dead on arrival + rejected must equal birds sent."); return; }
-    if (whole(rejected) > 0 && (!rejectReason || !rejectedTo)) { setMsg("Say why birds were rejected and what happened to them."); return; }
-    setBusy(true); setMsg("");
+    if (dressedKg && !definition) { fail("Say whether the dressed weight includes the giblets."); return; }
+    if (noRoom && !override.trim()) { fail("The store looks too full. Say where the extra meat will go before saving."); return; }
+    if (unaccounted !== 0) { fail("Every bird sent must be counted once: slaughtered + condemned + dead on arrival + rejected must equal birds sent."); return; }
+    if (whole(rejected) > 0 && (!rejectReason || !rejectedTo)) { fail("Say why birds were rejected and what happened to them."); return; }
+    setBusy(true); clear();
     const birds = slaughteredNow;
     try {
       const r = await postEvent("/api/slaughter", {
@@ -70,30 +77,34 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "That did not save.");
       const m = `Saved. ${sent} birds sent to slaughter${d.liveBirdsNow != null ? `; ${d.liveBirdsNow} live birds left in the flock` : ""}. ${d.stocked ? `${d.stocked.quantity} whole birds (${d.stocked.weightKg} kg) are now in ${d.stocked.location}. Add giblets, feet or cuts under Processing pack.` : "Record the meat under Processing pack to put it in stock."}`;
-      setMsg(m); onSaved?.(m);
+      say(m); onSaved?.(m);
       setSent(""); setSlaughtered(""); setCondemned("0"); setDoa("0"); setRejected("0"); setRejectReason(""); setRejectedTo(""); setLiveKg(""); setDressedKg(""); setDefinition(""); setNotes(""); setOverride(""); setChilling("");
-    } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
+    } catch (err) { fail(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
   }
 
-  return <form className="card form" onSubmit={submit}>
-    <h3>Slaughter event</h3>
+  return <form className="card form check-form" onSubmit={submit}>
+    <div className="section-head"><div><h3>Slaughter event</h3><p>Birds sent, what happened to each of them, and the meat they gave.</p></div></div>
+    <fieldset className="check-section"><legend>Flock and date</legend><div className="ds-form-grid ops-fields">
     <label>Flock<select value={batchId} onChange={e => setBatchId(e.target.value)} required><option value="">Select flock</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
     <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} required /></label>
-    <label>Birds sent<input type="number" min="1" step="1" value={sent} onChange={e => setSent(e.target.value)} required /></label>
-    <label>Condemned (failed inspection)<input type="number" min="0" step="1" value={condemned} onChange={e => setCondemned(e.target.value)} /></label>
+    <label>Store the meat in<select value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Choose to check space</option>{locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+    </div></fieldset>
+    <fieldset className="check-section"><legend>Birds</legend><div className="ds-form-grid ops-fields">
+    <label>Birds sent<Unit unit="birds"><input type="number" min="1" step="1" value={sent} onChange={e => setSent(e.target.value)} required /></Unit></label>
+    <label>Birds slaughtered<Unit unit="birds"><input type="number" min="0" step="1" value={slaughtered} placeholder={sent ? String(Math.max(0, whole(sent) - others)) : ""} onChange={e => setSlaughtered(e.target.value)} /></Unit></label>
+    <label>Condemned (failed inspection)<Unit unit="birds"><input type="number" min="0" step="1" value={condemned} onChange={e => setCondemned(e.target.value)} /></Unit></label>
     <label>Dead on arrival<Unit unit="birds"><input type="number" min="0" step="1" value={doa} onChange={e => setDoa(e.target.value)} /></Unit></label>
     <label>Refused alive by the processor<Unit unit="birds"><input type="number" min="0" step="1" value={rejected} onChange={e => setRejected(e.target.value)} /></Unit></label>
     {whole(rejected) > 0 && <>
       <label>Why were they refused?<select value={rejectReason} onChange={e => setRejectReason(e.target.value)} required><option value="">Choose</option><option value="TOO_SMALL">Too small</option><option value="TOO_LARGE">Too large</option><option value="SICK_OR_INJURED">Sick or injured</option><option value="WITHDRAWAL_PERIOD">Still in a medicine withdrawal period</option><option value="PAPERWORK">Paperwork</option><option value="CAPACITY">Processor had no capacity</option><option value="OTHER">Other</option></select></label>
       <label>What happened to them?<select value={rejectedTo} onChange={e => setRejectedTo(e.target.value)} required><option value="">Choose</option><option value="RETURNED_TO_FARM">Brought back to the flock</option><option value="DESTROYED_AT_FACILITY">Destroyed at the processor</option><option value="SOLD_ELSEWHERE">Sold elsewhere</option></select></label>
     </>}
-    <label>Birds slaughtered<input type="number" min="0" step="1" value={slaughtered} placeholder={sent ? String(Math.max(0, whole(sent) - others)) : ""} onChange={e => setSlaughtered(e.target.value)} /></label>
+    <label>Slaughter cost per bird<Unit unit="BBD"><input type="number" min="0" step="0.01" value={costPerBird} onChange={e => setCost(e.target.value)} /></Unit></label>
+    </div>
     {whole(sent) > 0 && <p className={"slaughter-tally" + (unaccounted !== 0 ? " is-off" : "")} role="status" aria-live="polite">
       {whole(sent)} sent = {slaughteredNow} slaughtered + {whole(condemned)} condemned + {whole(doa)} dead on arrival + {whole(rejected)} refused
       {unaccounted !== 0 ? ` · ${Math.abs(unaccounted)} ${unaccounted > 0 ? "not yet counted" : "too many"}` : " ✓"}
     </p>}
-    <label>Store the meat in<select value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Choose to check space</option>{locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-
     {plan?.ok && <div className="preflight" role="status" aria-live="polite">
       <strong>Before you slaughter</strong>
       <ul>
@@ -106,15 +117,17 @@ export function SlaughterForm({ batches, onSaved }: { batches: Batch[]; onSaved?
       </ul>
     </div>}
     {noRoom && <label>Where will the extra meat go?<input value={override} onChange={e => setOverride(e.target.value)} placeholder="For example: second chest freezer, or sold fresh the same day" maxLength={300} required /></label>}
-
-    <label>Total live weight kg (if weighed)<input type="number" min="0" step="0.001" value={liveKg} onChange={e => setLiveKg(e.target.value)} /></label>
-    <label>Total dressed weight kg<input type="number" min="0" step="0.001" value={dressedKg} onChange={e => setDressedKg(e.target.value)} /></label>
-    {dressedKg && <label>Does the dressed weight include the giblets?<select value={definition} onChange={e => setDefinition(e.target.value)} required><option value="">Choose</option><option value="CARCASS">No, carcass only</option><option value="CARCASS_WITH_GIBLETS">Yes, giblets packed inside</option></select></label>}
-    {dressedKg && locationId && <label className="check-line"><input type="checkbox" checked={stockNow} onChange={e => setStockNow(e.target.checked)} /> Put the whole dressed birds in {locations.find(l => l.id === locationId)?.name ?? "the store"} now</label>}
-    <label>Slaughter cost / bird BBD<input type="number" min="0" step="0.01" value={costPerBird} onChange={e => setCost(e.target.value)} /></label>
+    </fieldset>
+    <fieldset className="check-section"><legend>Meat</legend><div className="ds-form-grid ops-fields">
+    <label>Total live weight (if weighed)<Unit unit="kg"><input type="number" min="0" step="0.001" value={liveKg} onChange={e => setLiveKg(e.target.value)} /></Unit></label>
+    <label>Total dressed weight<Unit unit="kg"><input type="number" min="0" step="0.001" value={dressedKg} onChange={e => setDressedKg(e.target.value)} /></Unit></label>
     <label>Chilling completed<input type="datetime-local" value={chilling} onChange={e => setChilling(e.target.value)} /></label>
+    {dressedKg && <label>Does the dressed weight include the giblets?<select value={definition} onChange={e => setDefinition(e.target.value)} required><option value="">Choose</option><option value="CARCASS">No, carcass only</option><option value="CARCASS_WITH_GIBLETS">Yes, giblets packed inside</option></select></label>}
+    </div>
+    {dressedKg && locationId && <label className="check-line"><input type="checkbox" checked={stockNow} onChange={e => setStockNow(e.target.checked)} /> Put the whole dressed birds in {locations.find(l => l.id === locationId)?.name ?? "the store"} now</label>}
     <label>Notes<input value={notes} onChange={e => setNotes(e.target.value)} maxLength={400} /></label>
-    {msg && <p className="notice" role="status">{msg}</p>}
+    </fieldset>
+    {note}
     <button type="submit" className="button button-primary" disabled={busy}>{busy ? "Saving…" : "Record slaughter"}</button>
   </form>;
 }

@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 // page sheets, then the theme layers (Crystal skin, per-theme palettes, photography, Poultry
 // Farm brand palette). See docs/REDESIGN_WIREFRAMES.md, "Design-system plan".
 import { OfflineNotice } from "@/components/offline-notice";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F5F6F1",
+  themeColor: "#F8F9FB",
   width: "device-width",
   initialScale: 1,
   // The phone keyboard shrinks the page instead of covering it, so a dialog's Save button stays reachable (§55).

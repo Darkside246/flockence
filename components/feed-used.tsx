@@ -1,5 +1,6 @@
 "use client";
 
+import { useSaveNote } from "@/components/save-note";
 import { DayRecordsNotice } from "@/components/day-records-notice";
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -23,7 +24,8 @@ export function FeedUsed({ batches }: { batches: Batch[] }) {
   const [unit, setUnit] = useState("BAG"), [measureId, setMeasureId] = useState(""), [amount, setAmount] = useState("");
   const [measures, setMeasures] = useState<Measure[]>([]), [farmBagKg, setFarmBagKg] = useState<number | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [rev, setRev] = useState(0);
+  const { note, say, fail, clear } = useSaveNote();
+  const [busy, setBusy] = useState(false), [rev, setRev] = useState(0);
   useEffect(() => {
     setBatchId(recall("batch")); setUnit(recall("unit") || ""); setMeasureId(recall("measure"));
     fetch("/api/feed-measures").then(r => r.ok ? r.json() : []).then(m => Array.isArray(m) && setMeasures(m.filter((x: Measure) => x.active))).catch(() => {});
@@ -54,16 +56,16 @@ export function FeedUsed({ batches }: { batches: Batch[] }) {
     e.preventDefault();
     if (busy) return;
     const qty = quick ?? Number(amount);
-    setBusy(true); setMsg("");
+    setBusy(true); clear();
     try {
       // postEvent keeps the retry key until the save succeeds, so pressing Save again after a lost reply never counts it twice.
       const r = await postEvent("/api/feed-usage", { batchId, date, amount: qty, unit, measureId: unit === "MEASURE" ? measureId : null, feedProductId: product?.id ?? null });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "That did not save.");
       remember("batch", batchId); remember("unit", unit); if (unit === "MEASURE") remember("measure", measureId);
-      setMsg(`Saved: ${d.basis} = ${d.quantityKg} kg.${d.costKnown ? "" : " Cost not known yet (no feed purchase recorded)."}`);
+      say(`Saved: ${d.basis} = ${d.quantityKg} kg.${d.costKnown ? "" : " Cost not known yet (no feed purchase recorded)."}`);
       setAmount(""); setRev(v => v + 1);
-    } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
+    } catch (err) { fail(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
   }
 
   return <form className="card form" onSubmit={e => submit(e)}>
@@ -81,7 +83,7 @@ export function FeedUsed({ batches }: { batches: Batch[] }) {
     <label>How many<input type="number" min="0" step="any" value={amount} onChange={e => setAmount(e.target.value)} required={!busy} />{preview && <span className="muted">{preview}</span>}</label>
     <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} required /></label>
     <DayRecordsNotice batchId={batchId} date={date} type="FEED" revision={rev} />
-    {msg && <p className="notice" role="status">{msg}</p>}
+    {note}
     <button type="submit" className="button button-primary" disabled={busy || !batchId}>{busy ? "Saving…" : "Save feed used"}</button>
     {summary && summary.totalKg > 0 && <p className="muted">
       This flock has used {summary.bags != null ? `${summary.bags} bags (${summary.totalKg} kg)` : `${summary.totalKg} kg`}{summary.costMinor ? `, costing ${(summary.costMinor / 100).toFixed(2)}` : ""}
