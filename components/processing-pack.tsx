@@ -1,5 +1,8 @@
 "use client";
 import { postEvent } from "@/lib/submission-key";
+import { Unit } from "@/components/ds";
+import { formatDate } from "@/lib/ds-format.mjs";
+import { useSaveNote } from "@/components/save-note";
 import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +13,7 @@ type SlaughterEvent = { id: string; batchId: string; date: string; slaughtered: 
 type StorageLocation = { id: string; name: string; type: string; capacityKg: number | null };
 type Row = { productName: string; category: "CARCASS" | "GIBLET" | "FEET" | "PART" | "BYPRODUCT" | "WASTE"; quantity: string; unit: string; weightKg: string; price: string };
 type ExistingOutput = { slaughterEventId: string | null; productName: string; quantity: number; unit: string };
+const kinds: [Row["category"], string][] = [["CARCASS", "Carcass"], ["GIBLET", "Giblets"], ["FEET", "Feet"], ["PART", "Cut or part"], ["BYPRODUCT", "By-product"], ["WASTE", "Waste"]];
 const starterRows: Row[] = [
   { productName: "Whole chicken", category: "CARCASS", quantity: "", unit: "each", weightKg: "", price: "" },
   { productName: "Liver", category: "GIBLET", quantity: "", unit: "each", weightKg: "", price: "" },
@@ -32,7 +36,7 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
   const [slaughterEventId, setSlaughterEventId] = useState("");
   const [existingOutputs, setExistingOutputs] = useState<ExistingOutput[]>([]);
   const [withdrawalBlocked, setWithdrawalBlocked] = useState(false);
-  const [status, setStatus] = useState("");
+  const { note, say, fail, clear } = useSaveNote();
   const batchEvents = useMemo(
     () => slaughterEvents
       .filter(event => event.batchId === batchId)
@@ -65,7 +69,7 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
         }
       })
       .catch(() => {
-        if (active) setStatus("Could not verify existing output lines. Refresh before adding more products.");
+        if (active) fail("Could not verify existing output lines. Refresh before adding more products.");
       });
     return () => { active = false; };
   }, [batchId, selectedEvent?.id]);
@@ -106,7 +110,7 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
   function removeRow(index: number) { setRows(current => current.filter((_, i) => i !== index)); }
   function updateRow(index: number, patch: Partial<Row>) { setRows(current => current.map((row, i) => i === index ? { ...row, ...patch } : row)); }
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setStatus("");
+    e.preventDefault(); clear();
     const outputs = rows.filter(row =>
       Number(row.quantity) > 0 &&
       !existingProductNames.has(row.productName.trim().toLocaleLowerCase())
@@ -115,13 +119,13 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
       weightKg: row.weightKg ? Number(row.weightKg) : null, unitPriceMinor: row.price ? Math.round(Number(row.price) * 100) : null, costBasisMinor: 0,
       storageLocationId: storageLocationId || null, packedAt: packedAt || null, useByDate: useByDate || null, storageState,
     }));
-    if (!batchId || !selectedEvent || !outputs.length) { setStatus("Select a batch, a slaughter event and at least one processing output."); return; }
-    if (withdrawalBlocked) { setStatus("Processing is blocked while this flock has an uncleared withdrawal hold."); return; }
+    if (!batchId || !selectedEvent || !outputs.length) { fail("Select a flock, a slaughter event and at least one processing output."); return; }
+    if (withdrawalBlocked) { fail("Processing is blocked while this flock has an uncleared withdrawal hold."); return; }
     try {
       const response = await postEvent("/api/processing", { batchId, slaughterEventId: selectedEvent.id, outputs });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not record processing.");
-      setStatus("Processing outputs saved. Existing lines are protected from duplicate inventory.");
+      say("Processing outputs saved. Existing lines are protected from duplicate inventory.");
       setExistingOutputs(current => [
         ...current,
         ...outputs.map(row => ({
@@ -132,25 +136,37 @@ export function ProcessingPack({ batches, slaughterEvents }: { batches: Batch[];
         })),
       ]);
       setRows(starterRows.map(row => ({ ...row, quantity: "" })));
-    } catch (error) { setStatus(error instanceof Error ? error.message : "Could not record processing."); }
+    } catch (error) { fail(error instanceof Error ? error.message : "Could not record processing."); }
   }
   return <div className="card form">
-    <div className="section-head"><div><h3>Processing pack</h3><p>Record the flock once, then capture the carcass, giblets, feet and other products together.</p></div><span className="badge">ONE ENTRY</span></div>
+    <div className="section-head"><div><h3>Processing pack</h3><p>Choose the flock once, then enter the carcass, giblets, feet and other products together.</p></div></div>
     <form className="form" onSubmit={submitOnce(submit)}>
-      <div className="grid2">
-        <label>Batch<select value={batchId} onChange={e => setBatchId(e.target.value)} required><option value="">Select batch</option>{batches.map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
-        <label>Slaughter event<select value={selectedEvent?.id ?? ""} onChange={e => setSlaughterEventId(e.target.value)} required><option value="">Select a slaughter event</option>{batchEvents.map(event => <option key={event.id} value={event.id}>{new Date(event.date).toLocaleDateString()} · {event.slaughtered} slaughtered / {event.sentQuantity} sent</option>)}</select></label>
-        <label>Storage location<select value={storageLocationId} onChange={e => setStorageLocationId(e.target.value)}><option value="">Not assigned</option>{locations.map(location => <option key={location.id} value={location.id}>{location.name} · {location.type}</option>)}</select></label>
-        <label>Storage state<select value={storageState} onChange={e => setStorageState(e.target.value)}><option>CHILLED</option><option>FROZEN</option><option>AMBIENT</option></select></label>
+      <div className="ds-form-grid ops-fields">
+        <label>Flock<select value={batchId} onChange={e => setBatchId(e.target.value)} required><option value="">Select flock</option>{batches.map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}</select></label>
+        <label>Slaughter event<select value={selectedEvent?.id ?? ""} onChange={e => setSlaughterEventId(e.target.value)} required><option value="">Select a slaughter event</option>{batchEvents.map(event => <option key={event.id} value={event.id}>{formatDate(event.date)} · {event.slaughtered} slaughtered / {event.sentQuantity} sent</option>)}</select></label>
+        <label>Storage location<select value={storageLocationId} onChange={e => setStorageLocationId(e.target.value)}><option value="">Not assigned</option>{locations.map(location => <option key={location.id} value={location.id}>{location.name} · {location.type.replaceAll("_", " ").toLowerCase()}</option>)}</select></label>
+        <label>Storage state<select value={storageState} onChange={e => setStorageState(e.target.value)}><option value="CHILLED">Chilled</option><option value="FROZEN">Frozen</option><option value="AMBIENT">Room temperature</option></select></label>
         <label>Packed at<input type="datetime-local" value={packedAt} onChange={e => setPackedAt(e.target.value)} /></label>
-        <label>Use-by / review date<input type="date" value={useByDate} onChange={e => setUseByDate(e.target.value)} /></label>
+        <label>Use-by or review date<input type="date" value={useByDate} onChange={e => setUseByDate(e.target.value)} /></label>
       </div>
-      {existingOutputs.length > 0 && <div className="notice">This dispatch already has {existingOutputs.length} output line(s). Existing product names are locked against duplicate inventory; add only missing products.</div>}
-      {!selectedEvent && batchId && <div className="notice">Record a slaughter event for this flock before creating traceable processing inventory.</div>}
-      {withdrawalBlocked && <div className="notice">The selected slaughter event falls inside a medication withdrawal period. Processing is blocked.</div>}
-      <div className="list">{rows.map((row, index) => { const recorded = existingProductNames.has(row.productName.trim().toLocaleLowerCase()); return <div className="card row" key={index}><div style={{flex:1}}><input aria-label={"Product "+index} value={row.productName} disabled={recorded} onChange={e => updateRow(index, { productName: e.target.value })}/><select aria-label={"Category "+index} value={row.category} disabled={recorded} onChange={e => updateRow(index, { category: e.target.value as Row["category"] })}><option>CARCASS</option><option>GIBLET</option><option>FEET</option><option>PART</option><option>BYPRODUCT</option><option>WASTE</option></select>{recorded&&<span className="muted">Already recorded for this slaughter dispatch</span>}</div><input aria-label={row.productName + " quantity"} type="number" min="0" step="0.001" value={row.quantity} disabled={recorded} placeholder={recorded?"Recorded":"Qty"} onChange={e => updateRow(index, { quantity: e.target.value })} /><input aria-label={row.productName + " unit price"} type="number" min="0" step="0.01" value={row.price} disabled={recorded} placeholder="Price" onChange={e => updateRow(index, { price: e.target.value })} /><input aria-label={row.productName + " total weight in kilograms"} type="number" min="0" step="0.001" value={row.weightKg} disabled={recorded} placeholder="Weight kg" onChange={e => updateRow(index, { weightKg: e.target.value })} /><button className="button" type="button" onClick={() => removeRow(index)}>Remove</button></div>; })}</div><button className="button" type="button" onClick={addRow}>Add product line</button>
-      <button className="button button-primary" disabled={formBusy || withdrawalBlocked || !selectedEvent || rows.every(row => existingProductNames.has(row.productName.trim().toLocaleLowerCase()) || !(Number(row.quantity) > 0))} type="submit">Save new processing outputs</button>
-      {status && <span className="notice" role="status">{status}</span>}
+      {existingOutputs.length > 0 && <div className="notice-warning">This dispatch already has {existingOutputs.length} output line{existingOutputs.length === 1 ? "" : "s"}. Existing product names are locked against duplicate inventory; add only missing products.</div>}
+      {!selectedEvent && batchId && <div className="notice-warning">Record a slaughter event for this flock before creating traceable processing inventory.</div>}
+      {withdrawalBlocked && <div className="notice-danger">The selected slaughter event falls inside a medication withdrawal period. Processing is blocked.</div>}
+      <div className="pack-rows">
+        <div className="pack-row pack-head" aria-hidden="true"><span>Product</span><span>Type</span><span>Quantity</span><span>Total weight</span><span>Unit price</span><span /></div>
+        {rows.map((row, index) => { const recorded = existingProductNames.has(row.productName.trim().toLocaleLowerCase()); return <div className="pack-row" key={index}>
+          <label><span>Product</span><input aria-label={"Product, line " + (index + 1)} value={row.productName} disabled={recorded} onChange={e => updateRow(index, { productName: e.target.value })} /></label>
+          <label><span>Type</span><select aria-label={row.productName + " type"} value={row.category} disabled={recorded} onChange={e => updateRow(index, { category: e.target.value as Row["category"] })}>{kinds.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+          <label><span>Quantity</span><Unit unit={row.unit}><input aria-label={row.productName + " quantity"} type="number" min="0" step="0.001" value={row.quantity} disabled={recorded} onChange={e => updateRow(index, { quantity: e.target.value })} /></Unit></label>
+          <label><span>Total weight</span><Unit unit="kg"><input aria-label={row.productName + " total weight in kilograms"} type="number" min="0" step="0.001" value={row.weightKg} disabled={recorded} onChange={e => updateRow(index, { weightKg: e.target.value })} /></Unit></label>
+          <label><span>Unit price</span><Unit unit="BBD"><input aria-label={row.productName + " unit price"} type="number" min="0" step="0.01" value={row.price} disabled={recorded} onChange={e => updateRow(index, { price: e.target.value })} /></Unit></label>
+          <button className="button" type="button" aria-label={"Remove " + row.productName} onClick={() => removeRow(index)}>Remove</button>
+          {recorded && <small className="muted">Already recorded for this slaughter dispatch.</small>}
+        </div>; })}
+      </div>
+      {note}
+      <div className="ds-actions"><button className="button" type="button" onClick={addRow}>Add product line</button>
+      <button className="button button-primary" disabled={formBusy || withdrawalBlocked || !selectedEvent || rows.every(row => existingProductNames.has(row.productName.trim().toLocaleLowerCase()) || !(Number(row.quantity) > 0))} type="submit">Save new processing outputs</button></div>
     </form>
   </div>;
 }

@@ -1,8 +1,10 @@
 "use client";
+import { useSaveNote } from "@/components/save-note";
+import { Unit } from "@/components/ds";
 import { WaterReading, WaterPointsSetup } from "@/components/water-points";
 
 import type { ForecastMethod } from "@/lib/farm-engine.mjs";
-import { formatDateTime, NOT_KNOWN } from "@/lib/ds-format.mjs";
+import { formatDate, formatDateTime, NOT_KNOWN } from "@/lib/ds-format.mjs";
 import type { HeatGuidance } from "@/lib/heat-stress.mjs";
 import { FormEvent, useEffect, useState } from "react";
 import { calendarDateInTimeZone } from "@/lib/poultry-metrics.mjs";
@@ -35,7 +37,7 @@ export function useFlockLedger(batchId: string, date: string, revision = 0) {
 export function LiveBirdsPanel({ ledger, date }: { ledger: Ledger | null; date?: string }) {
   const [open, setOpen] = useState(false);
   if (!ledger) return null;
-  if (!ledger.ok) return <p className="notice" role="status">{ledger.error ?? "The live bird count could not be worked out."}</p>;
+  if (!ledger.ok) return <p className="notice-warning" role="status">{ledger.error ?? "The live bird count could not be worked out."}</p>;
   const steps = (ledger.steps ?? []).slice(1);
   return <div className="live-birds" role="status" aria-live="polite">
     <div className="live-birds-head">
@@ -74,13 +76,14 @@ export function ChangeBirdNumbers({ batches }: { batches: Batch[] }) {
   const [quantity, setQuantity] = useState("");
   const [fromHouse, setFrom] = useState(""), [toHouse, setTo] = useState("");
   const [source, setSource] = useState(""), [cost, setCost] = useState(""), [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [revision, setRevision] = useState(0);
+  const { note, say, fail, clear } = useSaveNote();
+  const [busy, setBusy] = useState(false), [revision, setRevision] = useState(0);
   const ledger = useFlockLedger(batchId, date, revision);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setBusy(true); setMsg("");
+    setBusy(true); clear();
     const submissionId = crypto.randomUUID();
     const isLoss = kind === "CULLED" || kind === "MISSING";
     const body = isLoss
@@ -90,9 +93,9 @@ export function ChangeBirdNumbers({ batches }: { batches: Batch[] }) {
       const r = await fetch(isLoss ? "/api/mortality" : "/api/bird-movements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "That did not save.");
-      setMsg(`Saved. ${d.liveBirdsNow != null ? `${d.liveBirdsNow} live birds in this flock now.` : ""}`);
+      say(`Saved. ${d.liveBirdsNow != null ? `${d.liveBirdsNow} live birds in this flock now.` : ""}`);
       setQuantity(""); setReason(""); setSource(""); setCost(""); setRevision(v => v + 1);
-    } catch (err) { setMsg(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
+    } catch (err) { fail(err instanceof Error ? err.message : "That did not save."); } finally { setBusy(false); }
   }
 
   return <form className="card form" onSubmit={submit}>
@@ -102,7 +105,7 @@ export function ChangeBirdNumbers({ batches }: { batches: Batch[] }) {
     <LiveBirdsPanel ledger={ledger} date={date} />
     <label>What happened<select value={kind} onChange={e => setKind(e.target.value as typeof kind)}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
     <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} required /></label>
-    <label>Number of birds<input type="number" min="1" step="1" value={quantity} onChange={e => setQuantity(e.target.value)} required /></label>
+    <label>Number of birds<Unit unit="birds"><input type="number" min="1" step="1" value={quantity} onChange={e => setQuantity(e.target.value)} required /></Unit></label>
     {kind === "TRANSFER" && <>
       <label>From house<select value={fromHouse} onChange={e => setFrom(e.target.value)} required><option value="">Select</option>{houses.map(h => <option key={h}>{h}</option>)}</select></label>
       <label>To house<select value={toHouse} onChange={e => setTo(e.target.value)} required><option value="">Select</option>{houses.filter(h => h !== fromHouse).map(h => <option key={h}>{h}</option>)}</select></label>
@@ -110,10 +113,10 @@ export function ChangeBirdNumbers({ batches }: { batches: Batch[] }) {
     {kind === "ADDITION" && <>
       <label>Where they came from<input value={source} onChange={e => setSource(e.target.value)} placeholder="Hatchery, supplier or own hatch" maxLength={120} /></label>
       <label>Into house (optional)<select value={toHouse} onChange={e => setTo(e.target.value)}><option value="">Not set</option>{houses.map(h => <option key={h}>{h}</option>)}</select></label>
-      <label>Cost BBD (optional)<input type="number" min="0" step="0.01" value={cost} onChange={e => setCost(e.target.value)} /></label>
+      <label>Cost (optional)<Unit unit="BBD"><input type="number" min="0" step="0.01" value={cost} onChange={e => setCost(e.target.value)} /></Unit></label>
     </>}
     <label>{kind === "CULLED" || kind === "MISSING" ? "Reason (optional)" : "Note (optional)"}<input value={reason} onChange={e => setReason(e.target.value)} maxLength={120} /></label>
-    {msg && <p className="notice" role="status">{msg}</p>}
+    {note}
     <button type="submit" className="button button-primary" disabled={busy || !batchId}>{busy ? "Saving…" : "Save"}</button>
   </form>;
 }
@@ -191,7 +194,7 @@ export function FlockInsightsPanel({ batchId, revision = 0 }: { batchId: string;
     {(data.missing ?? []).map(m => <p key={m} className="muted">{m}</p>)}
     <div data-min="standard" className="ds-table-wrap"><table className="ds-table">
       <thead><tr><th scope="col">Day</th><th scope="col" className="num">Live</th><th scope="col" className="num">Lost</th><th scope="col" className="num">Feed out / bird</th><th scope="col" className="num">Eaten / bird</th><th scope="col" className="num">Water / bird</th><th scope="col" className="num">Water : feed</th></tr></thead>
-      <tbody>{week.map(d => <tr key={d.date}><th scope="row">{d.date.slice(5)}</th><td className="num">{d.live}</td><td className="num">{d.losses || "—"}</td><td className="num">{d.feedPerBirdG != null ? d.feedPerBirdG + " g" : "—"}</td><td className="num">{d.eatenPerBirdG != null ? d.eatenPerBirdG + " g" : "—"}</td><td className="num">{d.waterPerBirdMl != null ? d.waterPerBirdMl + " ml" + (d.waterSource === "READING" ? " (meter)" : "") : "—"}</td><td className="num">{d.waterToFeed ?? "—"}</td></tr>)}</tbody>
+      <tbody>{week.map(d => <tr key={d.date}><th scope="row">{formatDate(d.date)}</th><td className="num">{d.live}</td><td className="num">{d.losses || "—"}</td><td className="num">{d.feedPerBirdG != null ? d.feedPerBirdG + " g" : "—"}</td><td className="num">{d.eatenPerBirdG != null ? d.eatenPerBirdG + " g" : "—"}</td><td className="num">{d.waterPerBirdMl != null ? d.waterPerBirdMl + " ml" + (d.waterSource === "READING" ? " (meter)" : "") : "—"}</td><td className="num">{d.waterToFeed ?? "—"}</td></tr>)}</tbody>
     </table></div>
   </div>;
 }
@@ -211,8 +214,10 @@ export function FeedAndWater({ batches }: { batches: Batch[] }) {
       <p><strong>{(store.inHousesKg ?? 0).toLocaleString()} kg</strong> still in the feeders, so <strong>{(store.farmTotalKg ?? store.inStoreKg).toLocaleString()} kg</strong> on the farm in all. Feed put out stays farm stock until a weighed leftover shows it was eaten.</p>
       <ul>{store.houses.map(h => <li key={h.batchId}>{h.name}{h.house ? ` (${h.house})` : ""}: {h.ok && h.inFeedersKg != null ? `${h.inFeedersKg.toLocaleString()} kg${h.status === "MEASURED" ? ", weighed" : ""}` : h.note ?? "Check the feed records"}{h.ok && h.basis ? <span> · {h.basis}</span> : null}</li>)}</ul>
     </div>}
+    <div className="feed-water-parts">
     <WaterReading batches={batches} />
     <WaterPointsSetup batches={batches} />
+    </div>
   </section>;
 }
 
@@ -240,7 +245,7 @@ export function WasteSummary() {
       {w.processing.map(p => <li key={p.slaughterEventId}><strong>{p.flock}, {p.date}:</strong> {!p.outputsRecorded && !p.dressedOnly ? "no dressed weight or processing pack recorded yet" : <>{p.edibleKg} kg food{p.dressedOnly ? " (dressed weight; processing pack not recorded)" : ""}, {p.byproductKg} kg by-products, {p.wasteKg} kg waste{p.yieldPercent != null ? ` · yield ${p.yieldPercent}%` : ""}{p.unaccountedKg != null ? ` · ${p.unaccountedKg} kg of the live weight not accounted for (water lost in chilling, blood and feathers not weighed)` : " · live weight not weighed, so the unaccounted part is not known"}{p.unweighedOutputs ? ` · ${p.unweighedOutputs} output(s) not weighed` : ""}{p.condemnedBirds ? ` · ${p.condemnedBirds} birds condemned` : ""}{Object.keys(p.byproductHandlingKg).length ? ` · by-products and waste: ${Object.entries(p.byproductHandlingKg).map(([s, kg]) => `${kg} kg ${s.toLowerCase()}`).join(", ")}` : ""}</>}</li>)}
       <li><strong>Eggs:</strong> {w.eggs.cracked + w.eggs.broken + w.eggs.rejected} damaged or rejected of {w.eggs.collected} ({w.eggs.cracked} cracked, {w.eggs.broken} broken, {w.eggs.rejected} rejected){w.eggs.dirty ? `, ${w.eggs.dirty} dirty` : ""}{w.eggs.floor ? `, ${w.eggs.floor} floor eggs` : ""}</li>
       <li><strong>Feed spilt or spoiled:</strong> {w.feedSpiltKg} kg</li>
-      {w.manure.length > 0 && <li><strong>Manure and litter:</strong> {w.manure.map(m => `${m.quantity} ${m.unit} ${m.material.toLowerCase()} (${m.disposition.toLowerCase()})`).join(" · ")}</li>}
+      {w.manure.length > 0 && <li><strong>Manure and litter:</strong> {w.manure.map(m => `${m.quantity} ${m.unit} ${m.material.toLowerCase()} (${m.disposition === "FIELD_APPLIED" ? "used on the land" : m.disposition.toLowerCase()})`).join(" · ")}</li>}
       {w.stockWrittenOff.length > 0 && <li><strong>Stock written off:</strong> {w.stockWrittenOff.map(x => `${x.quantity} ${x.unit}${x.weightKg ? ` (${x.weightKg} kg)` : ""} ${x.type === "DAMAGE" ? "damaged" : "disposed"}`).join(" · ")}</li>}
     </ul>
   </div>;

@@ -53,7 +53,7 @@ test("offline: one plain notice on every page, in words, announced, never coveri
   assert.match(notice, /useSyncExternalStore\(subscribe, \(\) => navigator\.onLine, \(\) => true\)/, "online until the browser says otherwise");
   assert.match(notice, /role="status"><strong>No connection\.<\/strong> \{OFFLINE_MESSAGE\}/);
   assert.match(OFFLINE_MESSAGE, /daily flock check is kept on this phone/);
-  assert.match(read("components/daily-flock-check-form.tsx"), /QUEUED/, "the daily check really does queue offline");
+  assert.match(read("components/daily-flock-check-form.tsx"), /waiting to send/, "the daily check really does queue offline");
   assert.match(read("app/layout.tsx"), /<OfflineNotice \/>/);
   const shell = read("app/styles/shell.css");
   assert.match(shell, /\.offline-notice \{ margin: 0; padding/);

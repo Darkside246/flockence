@@ -361,3 +361,29 @@ test("Guide & help: buttons name their page, and the words match the screens the
   assert.ok(read("app/operations/page.tsx").includes('["records","Flock records"]') && read("components/recent-records.tsx").includes("Cancel record"));
   assert.ok(read("components/feed-settings.tsx").includes("Feed catalogue") && read("components/feed-settings.tsx").includes("Your feed measures"));
 });
+
+test("Daily round (slice 24): plain words, units beside boxes, results beside each form, and nothing assumed as checked", () => {
+  const page = read("app/operations/page.tsx"), check = read("components/daily-flock-check-form.tsx");
+  const all = ["app/operations/page.tsx", ...["daily-flock-check-form", "slaughter-form", "processing-pack", "manure-panel", "food-safety-checklist", "broiler-operations", "recent-records", "feed-used", "flock-numbers", "water-points"].map((f) => `components/${f}.tsx`)];
+  assert.match(page, /<h1>Daily round<\/h1>/, "the page is called what the menu calls it");
+  for (const f of all) {
+    const src = read(f);
+    assert.doesNotMatch(src, /<option>[A-Z_]{3,}<\/option>/, f + ": no stored codes shown");
+    assert.doesNotMatch(src, /className="badge"/, f + ": no capital badges");
+    assert.doesNotMatch(src, /<label>[^<{]*(?: kg| litres| °C| ppm| BBD| km| hours)(?: \([^<]*\))?<input/, f + ": the unit sits beside the box");
+  }
+  // The values sent to the server are the ones it has always accepted.
+  for (const v of ["SAMPLE", "INDIVIDUAL", "BATCH_AVERAGE"]) assert.ok(page.includes(`value="${v}"`), v);
+  for (const v of ["CHICK_DELIVERY", "LIVE_BIRD_TO_PROCESSOR", "LIVE_BIRD_MARKET", "PROCESSED_MEAT", "EGG_DELIVERY", "OTHER"]) assert.ok(page.includes(`["${v}",`), v);
+  for (const v of ["DRY", "ACCEPTABLE", "WET", "VERY_WET"]) assert.ok(check.includes(`value="${v}"`), v);
+  for (const v of ["STORED", "COMPOSTED", "SOLD", "FIELD_APPLIED", "DISPOSED"]) assert.ok(read("components/manure-panel.tsx").includes(`value="${v}"`), v);
+  // A welfare or cleaning check is answered by the person, never filled in as done.
+  for (const name of ["welfare", "sanitation"]) assert.match(page, new RegExp(`<select name="${name}" required defaultValue=""><option value="">Choose`));
+  assert.match(page, /waterAvailable:f\.get\("waterAvailable"\)\?f\.get\("waterAvailable"\)==="yes":null/, "water not answered is saved as not recorded");
+  // The result and the same-day choice show beside Save, not at the top of a long form.
+  assert.ok(check.indexOf("{message}") > check.indexOf("<legend>Notes</legend>") && check.indexOf("{conflict &&") > check.indexOf("<legend>Notes</legend>"));
+  assert.match(read("components/save-note.tsx"), /role=\{note\.error \? "alert" : "status"\}/);
+  // Today is the farm's day, not the day in London (after 8 pm in Barbados they differ).
+  assert.match(read("components/manure-panel.tsx"), /date:calendarDateInTimeZone\(new Date\(\)\)/);
+  assert.match(read("components/slaughter-form.tsx"), /default_slaughter_cost/, "the cost set in Settings fills the slaughter form");
+});
