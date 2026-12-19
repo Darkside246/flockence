@@ -5,6 +5,7 @@ import { WyzeCloudSignIn } from "@/components/wyze-cloud-sign-in";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { formatDateTime } from "@/lib/ds-format.mjs";
 import { BlinkConnectCard, NetworkCameraSetup, cameraApi, cameraJson, type Camera, type Status } from "@/components/camera-connection-controls";
 import { CameraGateways } from "@/components/camera-gateways";
 
@@ -92,7 +93,7 @@ export function SettingsCameraProviders() {
         <div><h2>{provider === "blink" ? "Blink cameras" : "Network cameras"}</h2></div>
         <button type="button" className="button" onClick={() => void refresh()} disabled={loading}>{loading ? "Checking…" : "Refresh camera list"}</button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="notice-danger" role="alert">{error}</p>}
       {error.includes("requires Flockence Premium") && <p><Link href="/settings/plan">View your farm plan</Link></p>}
       {status && !status.available && <p>This farm’s private camera service is unavailable. Ask your administrator to check the connection.</p>}
       {provider === "blink" && status?.available && <p role="status">
@@ -107,7 +108,7 @@ export function SettingsCameraProviders() {
             {" · "}{provider === "blink" ? "Synced" : camera.recording ? "Recording" : "Added"}
           </li>)}</ul>
           : <p>{provider === "blink" ? "Blink reported no cameras for this account." : "No network cameras are listed."}</p>}
-        {checkedAt && <p>Last checked <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString()}</time></p>}
+        {checkedAt && <p>Last checked <time dateTime={checkedAt.toISOString()}>{formatDateTime(checkedAt)}</time></p>}
       </>}
     </section>}
 

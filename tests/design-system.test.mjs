@@ -325,3 +325,21 @@ test("Team: people are readable and labelled, results show where you acted, pens
   // A failed load must not read as "no pens".
   assert.ok(pens.includes("setFailed(true)") && pens.includes('href="/housing"'));
 });
+
+test("Settings: results show beside their form, units sit by the box, sensors stack on a phone", () => {
+  const page = read("app/settings/page.tsx"), layout = read("components/sensor-layout.tsx"), feed = read("components/feed-settings.tsx");
+  for (const at of ["weather_location_name", "default_feed_bag_price", "default_bag_kg"]) assert.ok(page.includes(`{result("${at}")}`), at);
+  assert.ok(page.includes("nav.scrollLeft +="), "the open section's link is brought into view on a phone");
+  assert.doesNotMatch(page, /user\.role\.toLowerCase|className="quick"/);
+  assert.doesNotMatch(page + feed, /size kg<|holds kg|\(days\)</);
+  // Nothing was lost in the move: houses and pens, the plan, exports and the offline page are still one press away.
+  for (const href of ["/housing", "/settings/plan", "/reports", "/offline.html", "/farm-setup", "/design-system"]) assert.ok(page.includes(`href="${href}"`), href);
+  for (const cell of layout.match(/<td [^>]*>/g)) assert.match(cell, /role="cell" data-label="/);
+  assert.equal(layout.match(/<td [^>]*>/g).length, 5);
+  for (const name of ["feed-settings", "dashboard-settings", "dashboard-camera-picker", "sensor-accounts", "sensor-layout", "thermometer-import"]) {
+    const text = read(`components/${name}.tsx`);
+    assert.doesNotMatch(text, /hero-kicker|toLocaleString\(\)\}<\/strong>/, name);
+    assert.match(text, /<h2>/, `${name} has a section heading`);
+  }
+  assert.equal(read("app/settings/plan/page.tsx").includes("Back to settings"), false, "one way back, in the breadcrumb");
+});

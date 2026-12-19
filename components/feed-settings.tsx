@@ -1,4 +1,5 @@
 "use client";
+import { Unit } from "@/components/ds";
 import { useSubmitOnce } from "@/components/use-submit-once";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -18,7 +19,7 @@ export function FeedSettings() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [adding, setAdding] = useState({ brand: "", name: "", defaultBagKg: "" });
   const [measure, setMeasure] = useState({ name: "", kind: "SCOOP", kgPerUnit: "" });
-  const [showOff, setShowOff] = useState(false), [msg, setMsg] = useState("");
+  const [showOff, setShowOff] = useState(false), [msg, setMsg] = useState(""), [failed, setFailed] = useState(false), [msgFor, setMsgFor] = useState<"feeds" | "measures">("feeds");
   const load = async () => {
     const [p, m] = await Promise.all([fetch("/api/feed-products?all=1", { cache: "no-store" }).then(r => r.json()), fetch("/api/feed-measures", { cache: "no-store" }).then(r => r.json())]);
     setProducts(Array.isArray(p) ? p : []); setMeasures(Array.isArray(m) ? m : []);
@@ -26,9 +27,10 @@ export function FeedSettings() {
   };
   useEffect(() => { void load(); void loadSuppliers().then(setSuppliers); }, []);
   const call = async (url: string, method: string, body: unknown, done: string) => {
-    setMsg("");
+    setMsg(""); setMsgFor(url.startsWith("/api/feed-measures") ? "measures" : "feeds");
     const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
+    setFailed(!r.ok);
     if (!r.ok) { setMsg(d.error || "Could not save."); return false; }
     setMsg(d.existing ? "That feed is already in the catalogue." : done); await load(); return true;
   };
@@ -39,9 +41,11 @@ export function FeedSettings() {
     if (ok) setEditing(null);
   }
   const groups = [...new Set(products.map(p => p.brand || "Your own feeds"))];
-  return <div className="form">
-    {msg && <p className="notice" role="status">{msg}</p>}
-    <h3>Feed catalogue</h3>
+  const result = msg && <p className={failed ? "notice-danger" : "ops-message"} role={failed ? "alert" : "status"}>{msg}</p>;
+  return <>
+    <section className="section card form">
+    <h2>Feed catalogue</h2>
+    {msgFor === "feeds" && result}
     <p className="muted">Your feeds, kept from the built-in Pinnacle and Super Feeds list. Rename, add, set the usual bag size, link the dealers who sell each one, or switch off feeds you no longer use. Old records keep their feed names.</p>
     <label className="check-line"><input type="checkbox" checked={showOff} onChange={e => setShowOff(e.target.checked)} /> Show switched-off feeds</label>
     {groups.map(g => <details key={g} className="feed-group"><summary>{g} ({products.filter(p => (p.brand || "Your own feeds") === g && (showOff || p.active)).length})</summary>
@@ -51,10 +55,10 @@ export function FeedSettings() {
       </li>)}</ul>
     </details>)}
     {editing && <form className="card form grid2" onSubmit={submitOnce(saveProduct)}>
-      <h4 className="span-2">Edit {editing.name}</h4>
+      <h3 className="span-2">Edit {editing.name}</h3>
       <label>Brand<input value={editing.brand} onChange={e => setEditing({ ...editing, brand: e.target.value })} maxLength={160} placeholder="Empty for your own mix" /></label>
       <label>Feed name<input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} required maxLength={160} /></label>
-      <label>Usual bag size kg<input type="number" min="0.1" step="0.1" value={editing.defaultBagKg ?? ""} onChange={e => setEditing({ ...editing, defaultBagKg: e.target.value === "" ? null : Number(e.target.value) })} placeholder="e.g. 30" /></label>
+      <label>Usual bag size<Unit unit="kg"><input type="number" min="0.1" step="0.1" value={editing.defaultBagKg ?? ""} onChange={e => setEditing({ ...editing, defaultBagKg: e.target.value === "" ? null : Number(e.target.value) })} placeholder="e.g. 30" /></Unit></label>
       <label>Preferred dealer<select value={editing.preferredSupplierId ?? ""} onChange={e => setEditing({ ...editing, preferredSupplierId: e.target.value || null })}><option value="">None</option>{suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <label className="span-2">Description<input value={editing.description ?? ""} onChange={e => setEditing({ ...editing, description: e.target.value })} maxLength={400} /></label>
       <div className="span-2"><strong>Dealers who sell it</strong>
@@ -62,17 +66,20 @@ export function FeedSettings() {
         <SupplierPicker value="" category="FEED" label="Add a dealer" onChange={(id, sup) => { if (id && sup && !editing.suppliers.some(x => x.supplierId === id)) setEditing({ ...editing, suppliers: [...editing.suppliers, { supplierId: id, supplier: { name: sup.name }, bagSizeKg: null, unitCostMinor: null }] }); }} />
       </div>
       <label className="check-line span-2"><input type="checkbox" checked={editing.active} onChange={e => setEditing({ ...editing, active: e.target.checked })} /> In use (switched-off feeds stay in old records but are not offered)</label>
-      <div className="row-actions span-2"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Save feed"}</button><button type="button" className="button" onClick={() => setEditing(null)}>Cancel</button></div>
+      <div className="ds-actions span-2"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Save feed"}</button><button type="button" className="button" onClick={() => setEditing(null)}>Cancel</button></div>
     </form>}
     <form className="grid2" onSubmit={submitOnce(async e => { e.preventDefault(); if (await call("/api/feed-products", "POST", adding, `${adding.name} added.`)) setAdding({ brand: "", name: "", defaultBagKg: "" }); })}>
-      <h4 className="span-2">Add a feed</h4>
+      <h3 className="span-2">Add a feed</h3>
       <label>Brand<input value={adding.brand} onChange={e => setAdding({ ...adding, brand: e.target.value })} maxLength={160} placeholder="e.g. Super Feeds" /></label>
       <label>Feed name<input value={adding.name} onChange={e => setAdding({ ...adding, name: e.target.value })} required maxLength={160} /></label>
-      <label>Usual bag size kg<input type="number" min="0.1" step="0.1" value={adding.defaultBagKg} onChange={e => setAdding({ ...adding, defaultBagKg: e.target.value })} /></label>
-      <div className="row-actions"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Add feed"}</button></div>
+      <label>Usual bag size<Unit unit="kg"><input type="number" min="0.1" step="0.1" value={adding.defaultBagKg} onChange={e => setAdding({ ...adding, defaultBagKg: e.target.value })} /></Unit></label>
+      <div className="ds-actions"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Add feed"}</button></div>
     </form>
+    </section>
 
-    <h3>Your feed measures</h3>
+    <section className="section card form">
+    <h2>Your feed measures</h2>
+    {msgFor === "measures" && result}
     <p className="muted">If you feed by the scoop, pan or bucket, add it here and weigh one full measure once. Flockence never guesses what a scoop holds; until you enter it, that measure cannot be turned into kilograms.</p>
     <ul className="feed-list">{measures.map(m => <li key={m.id} className={m.active ? "" : "row-inactive"}>
       <span><strong>{m.name}</strong> · {m.kgPerUnit ? `${m.kgPerUnit} kg each` : "weight not set yet"}</span>
@@ -84,8 +91,9 @@ export function FeedSettings() {
     <form className="grid2" onSubmit={submitOnce(async e => { e.preventDefault(); if (await call("/api/feed-measures", "POST", { ...measure, kgPerUnit: measure.kgPerUnit === "" ? null : Number(measure.kgPerUnit) }, `${measure.name} added.`)) setMeasure({ name: "", kind: "SCOOP", kgPerUnit: "" }); })}>
       <label>Name<input value={measure.name} onChange={e => setMeasure({ ...measure, name: e.target.value })} required maxLength={60} placeholder="e.g. Red scoop, Feeder pan" /></label>
       <label>Kind<select value={measure.kind} onChange={e => setMeasure({ ...measure, kind: e.target.value })}><option value="SCOOP">Scoop</option><option value="PAN">Pan</option><option value="FEEDER">Feeder fill</option><option value="BUCKET">Bucket</option><option value="OTHER">Other</option></select></label>
-      <label>One holds kg (if weighed)<input type="number" min="0.01" step="0.01" value={measure.kgPerUnit} onChange={e => setMeasure({ ...measure, kgPerUnit: e.target.value })} /></label>
-      <div className="row-actions"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Add measure"}</button></div>
+      <label>One holds, if weighed<Unit unit="kg"><input type="number" min="0.01" step="0.01" value={measure.kgPerUnit} onChange={e => setMeasure({ ...measure, kgPerUnit: e.target.value })} /></Unit></label>
+      <div className="ds-actions"><button type="submit" className="button button-primary" disabled={formBusy}>{formBusy ? "Saving…" : "Add measure"}</button></div>
     </form>
-  </div>;
+    </section>
+  </>;
 }

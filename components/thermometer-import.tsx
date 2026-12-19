@@ -61,7 +61,7 @@ export function ThermometerImport() {
 
   const ready = files.filter((f) => f.state === "ready");
   return <section className="section card">
-    <div className="section-head"><div><div className="hero-kicker">History</div><h3>Import thermometer readings</h3>
+    <div className="section-head"><div><h2>Import thermometer readings</h2>
       <p>Bring in past readings from your thermometer app&apos;s export file (in the Govee Home app: the thermometer, then Export data; Govee emails you the file). Months of history let the heat forecast learn each pen sooner and suggest your farm&apos;s own hot hours. SensorPush history comes in by itself once the account is connected above; Govee and SwitchBot only share the latest reading with other apps, so their past readings come from the export file.</p></div></div>
     <label className="thermo-import-pick button">Choose CSV files<input type="file" accept=".csv,text/csv" multiple onChange={(e) => { void choose(e.target.files); e.target.value = ""; }} /></label>
     {files.length > 0 && <ul className="thermo-import-list">
@@ -74,14 +74,14 @@ export function ThermometerImport() {
           {f.state === "sending" && <><progress max={f.rows.length} value={f.sent} /><span className="muted">{Math.round((f.sent / f.rows.length) * 100)}%</span></>}
           {f.state === "done" && <span>Added {f.added.toLocaleString()}{f.added < f.rows.length ? ` · ${(f.rows.length - f.added).toLocaleString()} already there` : ""}</span>}
           {f.state === "failed" && f.message && <span className="error-text">{f.message}</span>}
-          {(f.state === "ready" || f.error) && <button type="button" className="secondary" disabled={busy} onClick={() => setFiles((now) => now.filter((x) => x.id !== f.id))}>Remove</button>}
+          {(f.state === "ready" || f.error) && <button type="button" className="button" disabled={busy} onClick={() => setFiles((now) => now.filter((x) => x.id !== f.id))}>Remove</button>}
         </div>
       </li>)}
     </ul>}
     <datalist id="thermo-import-sensors">{sensors.map((s) => <option key={s.name} value={s.name} />)}</datalist>
-    {files.length > 0 && <p className="muted">Use the same thermometer name as in your pen layout below, so readings land in the right pen. Times in the file are taken as your farm&apos;s clock. A five-minute slot that already has a reading is left as it is, so importing a file twice adds nothing.</p>}
+    {files.length > 0 && <p className="muted">Use the same thermometer name as under Sensors and pens above, so readings land in the right pen. Times in the file are taken as your farm&apos;s clock. A five-minute slot that already has a reading is left as it is, so importing a file twice adds nothing.</p>}
     {error && <p className="error-text" role="alert">{error}</p>}
-    {ready.length > 0 && <div className="ds-actions"><button type="button" disabled={busy || ready.some((f) => !f.sensor.trim())} onClick={() => void send()}>
+    {ready.length > 0 && <div className="ds-actions"><button type="button" className="button button-primary" disabled={busy || ready.some((f) => !f.sensor.trim())} onClick={() => void send()}>
       {busy ? "Importing…" : `Import ${ready.length} file${ready.length === 1 ? "" : "s"}`}</button></div>}
   </section>;
 }

@@ -436,6 +436,20 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .settings-content > * { margin: 0; }
 .settings-content h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
 .settings-content .theme-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+.settings-content .theme-grid + .ds-actions { margin-top: var(--space-3); }
+.settings-content h3 { margin: 0; font-size: var(--text-md); }
+.settings-content .form > :is(h2, p, ul) { margin: 0; }
+.settings-content .section-head h2 { margin: 0; }
+/* A heading and its text take the line; a chip or button stays at the right end of it. */
+.settings-content .section-head > div:first-child { flex: 1 1 320px; }
+.settings-content fieldset { padding: 0; border: 0; }
+.settings-content legend { margin-bottom: 6px; padding: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.settings-content :is(.dash-choices, .cam-picks) strong { font-weight: var(--weight-semibold); }
+.settings-content :is(.dash-choices, .cam-picks) small { display: block; font-weight: var(--weight-regular, 400); }
+.settings-content .cam-picks-count { margin: var(--space-2) 0; }
+.settings-costs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.settings-result { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 640px) { .settings-costs { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .settings-nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; }
@@ -454,6 +468,13 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .email-template[open] > summary { margin-bottom: var(--space-2); }
 .email-template .ds-field-hint { margin: 0 0 var(--space-2); }
 
+/* Plan page: three equal cards with their buttons on one line */
+.plan-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.plan-tools > .card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.plan-tools > .card > :is(h2, p) { margin: 0; }
+.plan-tools > .card > :last-child { margin-top: auto; }
+@media (max-width: 860px) { .plan-tools { grid-template-columns: minmax(0, 1fr); } }
+.plan-storage-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px var(--space-3); font-size: var(--text-sm); }
 /* Plan page storage meter */
 .plan-storage { display: grid; gap: 6px; margin: var(--space-3) 0; max-width: 560px; }
 .plan-storage p { margin: 0; font-size: var(--text-xs); }
@@ -471,10 +492,10 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .farm-map { display: grid; gap: 10px; }
 .farm-map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
 .farm-map-tools .button { white-space: nowrap; }
-.farm-map-canvas { height: 320px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--ds-surface-2); z-index: 0; }
-.farm-map-hint { margin: 0; color: var(--ds-text-2); font-size: 13px; }
-.farm-map-results { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); background: var(--ds-surface-raised); box-shadow: var(--shadow-elevated); }
-.farm-map-results button { width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ds-text); text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.farm-map-canvas { height: 320px; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); overflow: hidden; background: var(--ds-surface-2); z-index: 0; }
+.farm-map-hint { margin: 0; color: var(--ds-text-2); font-size: var(--text-sm); }
+.farm-map-results { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); background: var(--ds-surface-raised); box-shadow: var(--shadow-elevated); }
+.farm-map-results button { width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ds-text); text-align: left; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .farm-map-results button:hover, .farm-map-results button:focus-visible { background: var(--ds-accent-soft); }
 .farm-map-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; }
 .farm-pin { background: none; border: 0; }
@@ -490,27 +511,24 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 
 /* Settings → Devices: sensor accounts, two equal cards side by side. */
 .sensor-accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.sensor-account { display: grid; align-content: start; gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--radius-lg); background: var(--ds-surface); }
+.sensor-account { display: grid; align-content: start; gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-card-radius); background: var(--ds-surface); }
 .sensor-account.is-connected { border-color: var(--ds-accent); }
 .sensor-account-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.sensor-account-head h4 { margin: 0; }
-.sensor-account-head p { margin: 2px 0 0; font-size: 13px; }
-.sensor-brand { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--ds-accent-soft); color: var(--ds-accent); font-weight: 800; }
-.sensor-status { padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--ds-border); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.sensor-status.on { border-color: var(--ds-accent); background: var(--ds-accent-soft); color: var(--ds-accent); }
+.settings-content .sensor-account-head h3 { margin: 0; }
+.sensor-account-head p { margin: 2px 0 0; font-size: var(--text-sm); }
+.sensor-brand { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--ds-control-radius); background: var(--ds-accent-soft); color: var(--ds-accent); font-weight: var(--weight-semibold); }
 .sensor-connect { display: grid; gap: 10px; }
 .sensor-connect label { display: grid; gap: 6px; margin: 0; }
-.sensor-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--ds-text-2); }
-.sensor-steps-note, .sensor-meta, .sensor-foot { margin: 0; font-size: 13px; color: var(--ds-text-2); }
+.sensor-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: var(--text-sm); color: var(--ds-text-2); }
+.sensor-steps-note, .sensor-meta, .sensor-foot { margin: 0; font-size: var(--text-sm); color: var(--ds-text-2); }
 .sensor-foot { margin-top: 12px; }
 .sensor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.sensor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--ds-border); border-radius: var(--radius-md); cursor: pointer; }
+.sensor-list .sensor-row { display: grid; align-content: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--ds-border); border-radius: var(--ds-control-radius); cursor: pointer; }
 .sensor-row.is-on { border-color: var(--ds-accent); background: var(--ds-accent-soft); }
 .sensor-row input { margin: 0; accent-color: var(--ds-accent); }
-.sensor-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.sensor-value { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ds-text); }
-.sensor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sensor-ok { margin: 0; color: var(--status-success); font-size: 13px; font-weight: 600; }
+.sensor-name { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-semibold); }
+.sensor-value { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); color: var(--ds-text); }
+.sensor-ok { margin: 0; color: var(--status-success); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 @media (max-width: 820px) { .sensor-accounts { grid-template-columns: minmax(0, 1fr); } }
 /* A two-way choice as two equal cards (sale kind, household kind). */
 .sale-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; padding: 0; border: 0; }
@@ -595,20 +613,18 @@ dialog.flock-detail { width: min(640px, calc(100vw - 24px)); }
 .fcy .mv-off { color: var(--status-warning); font-weight: 700; }
 .fcy .fd-total th, .fcy .fd-total td { font-weight: 800; }
 
-/* Settings → Devices → Sensors and pens. */
-.sensor-show { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; padding: 0; border: 0; }
-.sensor-show legend { font-weight: 700; margin-bottom: 6px; }
-.sensor-show label { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
-.sensor-layout-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.sensor-layout-table th, .sensor-layout-table td { padding: 8px; border-bottom: 1px solid var(--ds-border); text-align: left; vertical-align: top; }
-.sensor-layout-table input[type="number"] { width: 6.5em; min-height: 38px; }
-.sensor-layout-table select { min-height: 38px; max-width: 14em; }
-.sensor-layout-table input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ds-accent); }
-.sensor-layout-table tr.is-alert td { background: var(--ds-accent-soft); }
-.sensor-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.sensor-limits label { display: grid; gap: 6px; margin: 0; }
-.sensor-events { margin-top: 12px; font-size: 14px; }
-.sensor-events ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+/* Settings → Devices → Sensors and pens. Each sensor is a row; on a phone it stacks (.readings-table). */
+.settings-content .sensor-show { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); }
+.sensor-show label { align-items: center; margin: 0; }
+.sensor-layout-table :is(th, td) { padding-inline: var(--space-2); vertical-align: top; }
+.sensor-layout-table thead th { vertical-align: middle; }
+.sensor-layout-table td input[type="number"] { min-width: 80px; }
+.sensor-layout-table td select { min-width: 130px; }
+.sensor-layout-table tr.is-alert > * { background: var(--ds-warning-soft); }
+.sensor-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
+.sensor-limits label { margin: 0; }
+.sensor-events { margin-top: var(--space-3); font-size: var(--text-sm); }
+.sensor-events ul { margin: var(--space-2) 0 0; padding-left: 18px; display: grid; gap: 6px; }
 @media (max-width: 720px) { .sensor-limits { grid-template-columns: minmax(0, 1fr); } }
 
 /* Dashboard: pen sensor tiles under the cameras. */

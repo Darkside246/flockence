@@ -41,9 +41,9 @@ export function DashboardCameraPicker() {
   }
 
   return <section className="section card">
-    <div className="section-head"><div><div className="hero-kicker">Dashboard</div><h3>Cameras on the dashboard</h3>
+    <div className="section-head"><div><h2>Cameras on the dashboard</h2>
       <p>Tick the cameras to show on the dashboard. Unticked cameras are still on the Cameras page, in Farm Vision and in recordings. The dashboard shows up to four.</p></div></div>
-    {error && <p className="notice" role="status">{error}</p>}
+    {error && <p className="notice-danger" role="alert">{error}</p>}
     {!error && !loaded && <p className="muted" role="status">Loading cameras…</p>}
     {loaded && cams?.length === 0 && <p className="muted">No cameras are connected yet.</p>}
     {loaded && (cams?.length ?? 0) > 0 && <>
@@ -51,8 +51,8 @@ export function DashboardCameraPicker() {
         <input type="checkbox" checked={!hidden.includes(c.name)} onChange={(e) => setHidden((h) => e.target.checked ? h.filter((n) => n !== c.name) : [...h, c.name])} />
         <span><strong>{c.name}</strong><small className="muted"> {c.source === "blink" ? "Blink" : "Network camera"}</small></span>
       </label>)}</div>
-      <p className="muted" style={{ marginTop: 8 }}>{shownCount === 0 ? "No camera will show on the dashboard." : `${shownCount} ticked${shownCount > 4 ? "; the dashboard shows the first four and links to the rest" : ""}.`}</p>
-      <div className="row-actions">
+      <p className="muted cam-picks-count">{shownCount === 0 ? "No camera will show on the dashboard." : `${shownCount} ticked${shownCount > 4 ? "; the dashboard shows the first four and links to the rest" : ""}.`}</p>
+      <div className="ds-actions">
         <button type="button" className="button button-primary" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save dashboard cameras"}</button>
         <button type="button" className="button" disabled={busy} onClick={() => setHidden([])}>Tick all</button>
       </div>
