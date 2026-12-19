@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/studio/icons";
 import { useStudio } from "@/components/studio/studio-shell";
 import { ChartWidget } from "@/components/studio/widget";
 import { DemoBanner } from "@/components/studio/page-parts";
 import { chartsFor, checkQuery, type ChartType, type Dashboard, type Query } from "@/lib/studio-rules.mjs";
 
-const GROUP_OF: Record<string, string> = { FLOCK_POPULATION: "Flock population", MORTALITY: "Losses and health", FEED: "Feed and inputs", SLAUGHTER: "Slaughter and processing" };
+import { topicFor } from "../topics";
 const PRESET_LABEL: Record<string, string> = { published_12m: "Last 12 publishable months", published_24m: "Last 24 publishable months", previous_year: "Previous calendar year", ytd: "Year to date", last_12m: "Last 12 months", last_90d: "Last 90 days" };
 const CHART_LABEL: Record<string, string> = { line: "Line", area: "Area", bar: "Bars", barh: "Bars", stacked: "Stacked", donut: "Donut", heatmap: "Heatmap", map: "Map", table: "Table", kpi: "Figure" };
 
@@ -50,8 +50,8 @@ function Explorer() {
 
   const groups = useMemo(() => {
     const t = search.trim().toLowerCase();
-    const list = meta.measures.filter((x) => !t || (x.name + " " + x.definition).toLowerCase().includes(t));
-    return Object.entries(GROUP_OF).map(([key, label]) => ({ label, items: list.filter((x) => x.consent === key) })).filter((g) => g.items.length);
+    const list = meta.measures.filter((x) => !t || [topicFor(x.consent), x.name, x.definition, x.unit, x.source, x.id].join(" ").toLowerCase().includes(t));
+    return Array.from(new Set(list.map(x => topicFor(x.consent))), label => ({ label, items: list.filter(x => topicFor(x.consent) === label) }));
   }, [meta.measures, search]);
 
   async function ask() {
@@ -64,17 +64,29 @@ function Explorer() {
       setAsked({ via: d.via, understood: d.understood ?? [], message: d.ok ? undefined : d.message, aiFailed: d.aiFailed });
       if (d.ok && d.query) {
         const q = d.query as Query;
-        setMeasure(q.measure); setGrain(q.grain); setGroupBy(q.groupBy); setCompare(q.compare); setFilters(q.filters ?? {});
+        setMeasure(q.measure); setGrain(q.grain); setGroupBy(q.groupBy); setCompare(q.compare); setFilters(q.filters ?? {}); setPending(null); setMatch("");
         const match = Object.entries(meta.presets).find(([, p]) => p.from === q.period.from && p.to === q.period.to)?.[0];
         if (match) setPreset(match); else { setPreset("custom"); setCustom(q.period); }
       }
     } finally { setAsking(false); }
   }
-  const toggle = (dim: "parish" | "production", value: string) => setFilters((f) => {
-    const cur = new Set(f[dim] ?? []); if (cur.has(value)) cur.delete(value); else cur.add(value);
-    const next = { ...f }; if (cur.size) next[dim] = [...cur]; else delete next[dim]; return next;
+  // Missing key = unrestricted. An empty draft must never be sent to checkQuery
+  // because the server treats [] as absence of a restriction.
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState<Query["filters"] | null>(null);
+  const [match, setMatch] = useState("");
+  const selection = pending ?? filters ?? {};
+  const invalidSelection = meta.dimensions.some(d => selection[d.id]?.length === 0);
+  function choose(dim: "parish" | "production", values: string[]) {
+    setPending({ ...selection, [dim]: values });
+  }
+  const applied = meta.dimensions.flatMap(d => {
+    const list = filters?.[d.id];
+    if (!list?.length) return [];
+    const other = d.values.filter(v => !list.includes(v));
+    return [d.name + ": " + (other.length && other.length < list.length
+      ? "all except " + other.join(", ") : list.join(", "))];
   });
-  const activeChips = Object.entries(filters).flatMap(([dim, vals]) => (vals ?? []).map((v) => ({ dim: dim as "parish" | "production", v })));
 
   return <>
     <header className="st-page-head">
@@ -125,17 +137,46 @@ function Explorer() {
               <label className="st-field"><span>From</span><input className="st-input" type="date" value={custom.from} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} /></label>
               <label className="st-field"><span>To</span><input className="st-input" type="date" value={custom.to} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} /></label>
             </div>}
-            <details>
-              <summary style={{ cursor: "pointer", color: "var(--st-text-2)", fontSize: 13, fontWeight: 550 }}><Icon name="filter" /> Filters {activeChips.length ? `(${activeChips.length})` : ""}</summary>
-              <div className="st-query-row" style={{ marginTop: 12, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-                {meta.dimensions.map((d) => <fieldset key={d.id} className="st-field" style={{ border: 0, padding: 0, margin: 0 }}>
-                  <legend style={{ color: "var(--st-text-2)", fontSize: 12, fontWeight: 550, marginBottom: 6, display: "flex", justifyContent: "space-between", width: "100%" }}>{d.name}
-                    <span style={{ display: "inline-flex", gap: 6 }}><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => ({ ...f, [d.id]: [...d.values] }))}>All</button><button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters((f) => { const n = { ...f }; delete n[d.id]; return n; })}>Clear</button></span></legend>
-                  <div className="st-checks">{d.values.map((v) => <label key={v}><input type="checkbox" checked={Boolean(filters[d.id]?.includes(v))} onChange={() => toggle(d.id, v)} />{v}</label>)}</div>
-                </fieldset>)}
+            <button className="st-btn" type="button" aria-haspopup="dialog" onClick={() => {
+              setPending(null); setMatch(""); drawer.current?.showModal();
+            }}><Icon name="filter" /> Filters {applied.length ? "(" + applied.length + ")" : ""}</button>
+            <dialog ref={drawer} className="st-filter-drawer" aria-label="Filter records" onClose={() => { setPending(null); setMatch(""); }}>
+              <div className="st-page-actions"><h2>Filter records</h2>
+                <button type="button" className="st-btn st-btn-ghost" onClick={() => drawer.current?.close()}>Close</button>
               </div>
-            </details>
-            {activeChips.length > 0 && <div className="st-chips">{activeChips.map(({ dim, v }) => <span key={dim + v} className="st-chip is-brand">{v}<button type="button" aria-label={`Remove ${v}`} onClick={() => toggle(dim, v)}><Icon name="close" /></button></span>)}<button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => setFilters({})}>Clear all</button></div>}
+              <p>Tick any values within each group. Both groups must match. Charts and exports use applied filters.</p>
+              <input type="search" className="st-input" aria-label="Search filter choices" placeholder="Search choices" value={match} onChange={e => setMatch(e.target.value)} />
+              <div className="st-query-row" style={{marginTop:12,gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,100%),1fr))"}}>
+                {meta.dimensions.map(d => {
+                  const values = selection[d.id] ?? d.values;
+                  const visible = d.values.filter(v => v.toLowerCase().includes(match.trim().toLowerCase()));
+                  return <fieldset key={d.id} className="st-field" style={{border:0,padding:0,margin:0}}>
+                    <legend>{d.name} · {values.length} of {d.values.length}</legend>
+                    <div>
+                      <button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => choose(d.id,[...d.values])}>All</button>
+                      <button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => choose(d.id,[])}>None</button>
+                    </div>
+                    <div className="st-checks">{visible.map(v => <div key={v}><label>
+                      <input type="checkbox" checked={values.includes(v)} onChange={() => choose(d.id,values.includes(v) ? values.filter(x => x !== v) : [...values,v])} /> {v}</label>
+                      <button type="button" aria-label={"Only " + v} className="st-btn st-btn-ghost st-btn-sm" onClick={e => { e.preventDefault(); choose(d.id,[v]); }}>Only</button>
+                    </div>)}</div>
+                    {!visible.length && <small>No matching choices</small>}
+                  </fieldset>;
+                })}
+              </div>
+              <div role="status">{invalidSelection ? "Choose at least one value in each group before applying." : pending ? "Apply to update the report." : ""}</div>
+              <div className="st-chips st-filter-footer">
+                <button type="button" className="st-btn" disabled={!pending || invalidSelection} onClick={() => {
+                  if (!pending || invalidSelection) return;
+                  const next = {...pending};
+                  for (const d of meta.dimensions) if (d.values.every(v => next[d.id]?.includes(v))) delete next[d.id];
+                  setFilters(next); drawer.current?.close();
+                }}>Apply filters</button>
+                <button type="button" className="st-btn st-btn-ghost" onClick={() => drawer.current?.close()}>Cancel</button>
+              </div>
+            </dialog>
+            {applied.length > 0 && <div className="st-chips">{applied.map(label => <span className="st-chip is-brand" key={label}>{label}</span>)}<button type="button" className="st-btn st-btn-ghost st-btn-sm" onClick={() => {setFilters({});setPending(null);setMatch("");}}>Clear filters</button></div>}
+
             {checked.error && <div className="st-alert is-error" role="alert"><Icon name="warning" /><span>{checked.error}</span></div>}
             {query && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span style={{ color: "var(--st-muted)", fontSize: 12 }}>Chart</span>
